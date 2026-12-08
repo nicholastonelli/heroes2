@@ -25,7 +25,10 @@ slot_types_data = [
   { name: "Waist", category: "waist" },
   { name: "Feet", category: "feet" },
   { name: "Primary Hand", category: "weapon" },
-  { name: "Offhand", category: "weapon" }
+  { name: "Offhand", category: "weapon" },
+  { name: "Side Weapon", category: "weapon" },
+  { name: "Hidden Weapon", category: "weapon" },
+  { name: "Long Weapon", category: "weapon" }
 ]
 
 slot_types_data.each do |attrs|

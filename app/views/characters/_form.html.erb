@@ -1,10 +1,10 @@
-<%= form_with(model: charactersheet, class: "contents") do |form| %>
-  <% if charactersheet.errors.any? %>
+<%= form_with(model: character, class: "contents") do |form| %>
+  <% if character.errors.any? %>
     <div id="error_explanation" class="bg-red-50 text-red-500 px-3 py-2 font-medium rounded-lg mt-3">
-      <h2><%= pluralize(charactersheet.errors.count, "error") %> prohibited this charactersheet from being saved:</h2>
+      <h2><%= pluralize(character.errors.count, "error") %> prohibited this character from being saved:</h2>
 
       <ul>
-        <% charactersheet.errors.each do |error| %>
+        <% character.errors.each do |error| %>
           <li><%= error.full_message %></li>
         <% end %>
       </ul>
@@ -12,11 +12,72 @@
   <% end %>
 
   <div class="my-5">
-    <%= form.label :name %>
-    <%= form.text_field :name, class: "block shadow rounded-md border border-gray-400 outline-none focus:outline-blue-600 px-3 py-2 mt-2 w-full" %>
+    <%= form.label :name, class: "block text-sm font-medium text-gray-700" %>
+    <%= form.text_field :name, class: "block shadow rounded-md border border-gray-400 outline-none focus:outline-blue-600 px-3 py-2 mt-1 w-full" %>
   </div>
 
-  <div class="inline">
-    <%= form.submit class: "rounded-lg py-3 px-5 bg-blue-600 text-white inline-block font-medium cursor-pointer" %>
+  <%# Core Combat Stats %>
+  <div class="grid grid-cols-3 gap-4 mt-4">
+    <div>
+      <%= form.label :level, class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :level, min: 1, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+    </div>
+    <div>
+      <%= form.label :bab, "Base Attack Bonus", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :bab, min: 0, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+    </div>
+    <div>
+      <%= form.label :health, "Hit Points", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :health, min: 1, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+    </div>
+  </div>
+
+  <%# Ability Scores %>
+  <div class="grid grid-cols-2 sm:grid-cols-6 gap-3 mt-4">
+    <% %i[strength dexterity constitution intelligence wisdom charisma].each do |stat| %>
+      <div>
+        <%= form.label stat, stat.to_s.first(3).upcase, class: "block text-xs font-medium text-gray-700" %>
+        <%= form.number_field stat, min: 1, class: "mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm" %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Base Saving Throws %>
+  <div class="grid grid-cols-3 gap-4 mt-4">
+    <div>
+      <%= form.label :fortitude, "Base Fortitude", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :fortitude, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+    </div>
+    <div>
+      <%= form.label :reflex, "Base Reflex", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :reflex, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+    </div>
+    <div>
+      <%= form.label :will, "Base Will", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :will, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm" %>
+    </div>
+  </div>
+
+  <%# Skill Ranks %>
+  <div class="mt-6">
+    <h4 class="text-sm font-bold text-gray-900 mb-2">Skill Ranks</h4>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <% %w[climb diplomacy escape_artist hide jump move_silently open_lock search spot survival swim].each do |skill_key| %>
+        <div>
+          <label for="character_skill_ranks_<%= skill_key %>" class="block text-xs font-medium text-gray-700">
+            <%= skill_key.titleize %>
+          </label>
+          <%= number_field_tag "character[skill_ranks][#{skill_key}]",
+                               character.skill_ranks&.dig(skill_key).to_i,
+                               id: "character_skill_ranks_#{skill_key}",
+                               min: 0,
+                               class: "mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm" %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+
+  <div class="mt-6">
+    <%= form.submit class: "rounded-lg py-3 px-5 bg-blue-600 text-white inline-block font-medium cursor-pointer hover:bg-blue-500" %>
   </div>
 <% end %>

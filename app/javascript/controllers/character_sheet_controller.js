@@ -10,11 +10,19 @@ export default class extends Controller {
     }
 
     static targets = [
-        "slotSelect", "featToggle", "name", "results",
+        "slotSelect", "extraWeaponRow", "featToggle", "name", "results",
         "fullHit", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
-        "str", "dex", "con", "int", "wis", "cha", "specAbil"
+        "str", "dex", "con", "int", "wis", "cha", "specAbil",
+        "saves", "skills"
     ]
+
+    toggleExtraWeapons(event) {
+        const show = event.currentTarget.checked
+        this.extraWeaponRowTargets.forEach((row) => {
+            row.classList.toggle("hidden", !show)
+        })
+    }
 
     connect() {
         if (this.hasNameTarget) {
@@ -34,29 +42,46 @@ export default class extends Controller {
         const characterItemId = select.value || null
         const selectedItem = characterItemId ? this.itemsCatalogValue[characterItemId] : null
 
-        // Block equipping a two-handed weapon directly into Offhand
+        // 1. Block equipping a two-handed weapon directly into Offhand
         if (slotName === "Offhand" && selectedItem?.weaponStats?.twoHanded) {
             alert(`${selectedItem.name} is a two-handed weapon and must be equipped in Primary Hand.`)
             select.value = ""
             return
         }
 
-        // Prevent equipping the exact same physical item in two slots
+        // 2. Clear any other slot holding the exact same physical item and track its ID
+        const clearedSlotIds = []
         if (characterItemId) {
             this.slotSelectTargets.forEach((otherSelect) => {
                 if (otherSelect !== select && otherSelect.value === characterItemId) {
                     otherSelect.value = ""
+                    if (otherSelect.dataset.slotId) {
+                        clearedSlotIds.push(otherSelect.dataset.slotId)
+                    }
                 }
             })
         }
 
-        this.tabulate()
-        if (slotId) await this.persistSlotChange(slotId, characterItemId)
+        // 3. Lock/unlock Offhand if Primary Hand changed to/from a two-handed weapon
+        const offhandCleared = this.syncTwoHandedLock()
         if (offhandCleared) {
             const offhandSelect = this.slotSelectTargets.find((s) => s.dataset.slotName === "Offhand")
             if (offhandSelect?.dataset.slotId) {
-                await this.persistSlotChange(offhandSelect.dataset.slotId, null)
+                clearedSlotIds.push(offhandSelect.dataset.slotId)
             }
+        }
+
+        // 4. Recalculate all stats, AC, and attacks immediately
+        this.tabulate()
+
+        // 5. Clear emptied slots in Rails FIRST so unique item constraints don't collide
+        for (const clearedId of clearedSlotIds) {
+            await this.persistSlotChange(clearedId, null)
+        }
+
+        // 6. Save the newly equipped slot in Rails
+        if (slotId) {
+            await this.persistSlotChange(slotId, characterItemId)
         }
     }
 
@@ -105,23 +130,74 @@ export default class extends Controller {
 
     tabulate() {
         const equippedItems = this.currentlyEquippedItems()
+        const slotlessItems = Object.values(this.itemsCatalogValue).filter((item) => item.slotless)
+        const activeItems = [...equippedItems, ...slotlessItems]
 
-        this.strength = Number(this.dataValue.strength) + this.stackedBonus(equippedItems, "strength")
-        this.dexterity = Number(this.dataValue.dexterity) + this.stackedBonus(equippedItems, "dexterity")
-        this.constitution = Number(this.dataValue.constitution) + this.stackedBonus(equippedItems, "constitution")
-        this.intelligence = Number(this.dataValue.intelligence) + this.stackedBonus(equippedItems, "intelligence")
-        this.wisdom = Number(this.dataValue.wisdom) + this.stackedBonus(equippedItems, "wisdom")
-        this.charisma = Number(this.dataValue.charisma) + this.stackedBonus(equippedItems, "charisma")
+        this.strength = Number(this.dataValue.strength) + this.stackedBonus(activeItems, "strength")
+        this.dexterity = Number(this.dataValue.dexterity) + this.stackedBonus(activeItems, "dexterity")
+        this.constitution = Number(this.dataValue.constitution) + this.stackedBonus(activeItems, "constitution")
+        this.intelligence = Number(this.dataValue.intelligence) + this.stackedBonus(activeItems, "intelligence")
+        this.wisdom = Number(this.dataValue.wisdom) + this.stackedBonus(activeItems, "wisdom")
+        this.charisma = Number(this.dataValue.charisma) + this.stackedBonus(activeItems, "charisma")
         this.bab = Number(this.dataValue.bab)
 
         this.calculateAbilityMods()
         this.displayAbilityScores()
 
-        this.specAbil = this.collectSpecialAbilities(equippedItems)
+        this.specAbil = this.collectSpecialAbilities(activeItems)
         this.specAbilTargets.forEach((t) => (t.textContent = this.specAbil.join(", ")))
 
-        this.updateArmorClass(equippedItems)
-        this.updateWeaponsAndAttacks(equippedItems)
+        this.updateArmorClass(activeItems)
+        this.updateSaves(activeItems)
+        this.updateSkills(activeItems)
+        this.updateWeaponsAndAttacks(activeItems)
+    }
+
+    updateSaves(activeItems) {
+        const baseFort = Number(this.dataValue.fortitude || 0)
+        const baseRef = Number(this.dataValue.reflex || 0)
+        const baseWill = Number(this.dataValue.will || 0)
+
+        const totalFort = baseFort + this.conMod + this.stackedBonus(activeItems, "fortitude")
+        const totalRef = baseRef + this.dexMod + this.stackedBonus(activeItems, "reflex")
+        const totalWill = baseWill + this.wisMod + this.stackedBonus(activeItems, "will")
+
+        const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`)
+        const savesText = `Fort ${fmt(totalFort)}, Ref ${fmt(totalRef)}, Will ${fmt(totalWill)}`
+
+        this.savesTargets.forEach((t) => (t.textContent = savesText))
+    }
+
+    updateSkills(activeItems) {
+        const acp = this.armorCheckPenalty || 0
+        const chaCheckBonus = this.stackedBonus(activeItems, "charisma_checks")
+        const ranksMap = this.dataValue.skill_ranks || {}
+
+        const skillDefs = [
+            { key: "climb", label: "Climb", mod: this.strMod, acpFactor: 1 },
+            { key: "escape_artist", label: "Escape Artist", mod: this.dexMod, acpFactor: 1 },
+            { key: "hide", label: "Hide", mod: this.dexMod, acpFactor: 1 },
+            { key: "jump", label: "Jump", mod: this.strMod, acpFactor: 1 },
+            { key: "move_silently", label: "Move Silently", mod: this.dexMod, acpFactor: 1 },
+            { key: "open_lock", label: "Open Lock", mod: this.dexMod, acpFactor: 0 },
+            { key: "search", label: "Search", mod: this.intMod, acpFactor: 0 },
+            { key: "spot", label: "Spot", mod: this.wisMod, acpFactor: 0 },
+            { key: "survival", label: "Survival", mod: this.wisMod, acpFactor: 0 },
+            { key: "swim", label: "Swim", mod: this.strMod, acpFactor: 2 },
+            { key: "diplomacy", label: "Diplomacy", mod: this.chaMod + chaCheckBonus, acpFactor: 0 }
+        ]
+
+        const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`)
+        const skillsText = skillDefs
+            .map((s) => {
+                const ranks = Number(ranksMap[s.key] || 0)
+                const gearBonus = this.stackedBonus(activeItems, s.key)
+                const total = ranks + s.mod + gearBonus + (acp * s.acpFactor)
+                return `${s.label} ${fmt(total)}`
+            })
+            .join(", ")
+
+        this.skillsTargets.forEach((t) => (t.textContent = skillsText))
     }
 
     calculateAbilityMods() {
@@ -185,10 +261,12 @@ export default class extends Controller {
 
         const primaryWeapon = this.itemInSlot("Primary Hand")
         const offhandWeapon = this.itemInSlot("Offhand")
+        const sideWeapon = this.itemInSlot("Side Weapon")
         const hideWeapon = this.itemInSlot("Hidden Weapon")
-        const longWeapon = this.itemInSlot("Ranged Weapon")
+        const longWeapon = this.itemInSlot("Long Weapon")
 
-        const nonWeaponItems = equippedItems.filter((item) => item !== primaryWeapon && item !== offhandWeapon)
+        const equippedWeapons = [primaryWeapon, offhandWeapon, sideWeapon, hideWeapon, longWeapon].filter(Boolean)
+        const nonWeaponItems = equippedItems.filter((item) => !equippedWeapons.includes(item))
         const globalAtkBonus = this.stackedBonus(nonWeaponItems, "attack_roll")
         const globalDmgBonus = this.stackedBonus(nonWeaponItems, "damage_roll")
 
@@ -196,9 +274,12 @@ export default class extends Controller {
         const mainDie = primaryWeapon?.weaponStats?.damageDie || "1d4 bludgeoning"
         const mainFin = Boolean(primaryWeapon?.weaponStats?.finesse)
 
-        const sideEnh = offhandWeapon ? this.stackedBonus([offhandWeapon], "attack_roll") : 0
-        const sideDie = offhandWeapon?.weaponStats?.damageDie || ""
-        const sideFin = Boolean(offhandWeapon?.weaponStats?.finesse)
+        const offEnh = offhandWeapon ? this.stackedBonus([offhandWeapon], "attack_roll") : 0
+        const offFin = Boolean(offhandWeapon?.weaponStats?.finesse)
+
+        const sideEnh = sideWeapon ? this.stackedBonus([sideWeapon], "attack_roll") : 0
+        const sideDie = sideWeapon?.weaponStats?.damageDie || ""
+        const sideFin = Boolean(sideWeapon?.weaponStats?.finesse)
 
         const hideEnh = hideWeapon ? this.stackedBonus([hideWeapon], "attack_roll") : 0
         const hideDie = hideWeapon?.weaponStats?.damageDie || ""
@@ -209,34 +290,54 @@ export default class extends Controller {
         const longFin = longWeapon ? Boolean(longWeapon.weaponStats?.finesse ?? true) : true
 
         const mainAbil = mainFin ? this.dexMod : this.strMod
+        const offAbil = offFin ? this.dexMod : this.strMod
         const sideAbil = sideFin ? this.dexMod : this.strMod
         const hideAbil = hideFin ? this.dexMod : this.strMod
         const longAbil = longFin ? this.dexMod : this.strMod
 
-        this.mainHitTargets.forEach((t) => (t.textContent = `+${mainAbil + this.bab + mainEnh + globalAtkBonus} melee (${mainDie} + ${this.strMod + mainEnh + globalDmgBonus})`))
+        const isTwoHandedMelee = Boolean(primaryWeapon?.weaponStats?.twoHanded) && !mainFin
+        const mainStrDmg = isTwoHandedMelee ? Math.floor(this.strMod * 1.5) : this.strMod
+
+        this.mainHitTargets.forEach((t) => (t.textContent = `+${mainAbil + this.bab + mainEnh + globalAtkBonus} melee (${mainDie} + ${mainStrDmg + mainEnh + globalDmgBonus})`))
         this.sideHitTargets.forEach((t) => (t.textContent = sideDie ? `+${sideAbil + this.bab + sideEnh + globalAtkBonus} melee (${sideDie} + ${this.strMod + sideEnh + globalDmgBonus})` : ""))
         this.hideHitTargets.forEach((t) => (t.textContent = hideDie ? `+${hideAbil + this.bab + hideEnh + globalAtkBonus} melee (${hideDie} + ${this.strMod + hideEnh + globalDmgBonus})` : ""))
         this.longHitTargets.forEach((t) => (t.textContent = longDie ? `+${longAbil + this.bab + longEnh + globalAtkBonus} ranged (${longDie} + ${longEnh + globalDmgBonus})` : ""))
+
+
+        // Full Attack Routine (uses Primary Hand + Offhand weapon when Two-Weapon Fighting)
+        const offhandIsWeapon = Boolean(offhandWeapon?.weaponStats?.damageDie)
+        const activeTwf = this.feats.twf && offhandIsWeapon
 
         let OHPenalty = 0
         let MHPenalty = 0
         const snapKickPenalty = this.feats.snpk ? 2 : 0
         const danceBonus = this.feats.dance ? 2 : 0
 
-        if (this.feats.twf && !this.feats.twff) { OHPenalty = 8; MHPenalty = 4 }
-        else if (this.feats.twf && this.feats.twff) { OHPenalty = 2; MHPenalty = 2 }
+        if (activeTwf && !this.feats.twff) {
+            OHPenalty = 8
+            MHPenalty = 4
+        } else if (activeTwf && this.feats.twff) {
+            OHPenalty = 2
+            MHPenalty = 2
+        }
 
         const mainBon = this.bab + mainEnh + globalAtkBonus + mainAbil - MHPenalty - snapKickPenalty + danceBonus
-        const sideBon = this.bab + sideEnh + globalAtkBonus + sideAbil - OHPenalty - snapKickPenalty + danceBonus
+        const sideBon = this.bab + offEnh + globalAtkBonus + offAbil - OHPenalty - snapKickPenalty + danceBonus
 
         let fullHitText = `+ ${mainBon}`
         if (this.bab > 5 && this.bab <= 10) fullHitText = `+${mainBon} / +${mainBon - 5}`
         else if (this.bab > 10 && this.bab < 15) fullHitText = `+ ${mainBon} / +${mainBon - 5} / +${mainBon - 10}`
         else if (this.bab > 14) fullHitText = `+ ${mainBon} / +${mainBon - 5} / +${mainBon - 10} / +${mainBon - 15}`
 
-        if (this.feats.twf && this.feats.twff && this.feats.itwff) fullHitText += ` + ${sideBon} + ${sideBon - 5} `
-        else if (this.feats.twf) fullHitText += ` + ${sideBon} `
-        if (this.feats.snpk) fullHitText += ` + ${this.bab + this.strMod + globalAtkBonus - snapKickPenalty} `
+        if (activeTwf && this.feats.twff && this.feats.itwff) {
+            fullHitText += ` + ${sideBon} + ${sideBon - 5} `
+        } else if (activeTwf) {
+            fullHitText += ` + ${sideBon} `
+        }
+
+        if (this.feats.snpk) {
+            fullHitText += ` + ${this.bab + this.strMod + globalAtkBonus - snapKickPenalty} `
+        }
 
         this.fullHitTargets.forEach((t) => (t.textContent = fullHitText))
     }

@@ -65,6 +65,12 @@ class CharactersController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def character_params
-      params.expect(character: [ :name ])
+      params.expect(character: [
+        :name, :bab, :health, :level,
+        :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma,
+        :fortitude, :reflex, :will,
+        skill_ranks: {}
+      ])
     end
+
 end
