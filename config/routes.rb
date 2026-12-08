@@ -1,4 +1,10 @@
 Rails.application.routes.draw do
+  resources :loadout_slots
+  resources :loadouts
+  resources :character_slots
+  resources :character_items
+  resources :items
+  resources :slot_types
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

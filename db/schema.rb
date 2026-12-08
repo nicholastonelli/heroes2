@@ -10,30 +10,31 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_31_222950) do
-  create_table "categories", force: :cascade do |t|
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_172342) do
+  create_table "character_items", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.integer "charges"
     t.datetime "created_at", null: false
-    t.string "description"
-    t.string "name"
-    t.datetime "updated_at", null: false
-  end
-
-  create_table "category_items", force: :cascade do |t|
-    t.integer "category_id", null: false
-    t.datetime "created_at", null: false
+    t.json "custom_modifiers", default: []
+    t.string "custom_name"
     t.integer "item_id", null: false
+    t.text "notes"
+    t.integer "quantity"
     t.datetime "updated_at", null: false
-    t.index ["category_id"], name: "index_category_items_on_category_id"
-    t.index ["item_id"], name: "index_category_items_on_item_id"
+    t.index ["character_id"], name: "index_character_items_on_character_id"
+    t.index ["item_id"], name: "index_character_items_on_item_id"
   end
 
-  create_table "category_slots", force: :cascade do |t|
-    t.integer "category_id", null: false
+  create_table "character_slots", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.integer "character_item_id"
     t.datetime "created_at", null: false
-    t.integer "slot_id", null: false
+    t.integer "slot_type_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["category_id"], name: "index_category_slots_on_category_id"
-    t.index ["slot_id"], name: "index_category_slots_on_slot_id"
+    t.index ["character_id", "slot_type_id"], name: "index_character_slots_on_character_id_and_slot_type_id", unique: true
+    t.index ["character_id"], name: "index_character_slots_on_character_id"
+    t.index ["character_item_id"], name: "index_character_slots_on_character_item_id", unique: true, where: "character_item_id IS NOT NULL"
+    t.index ["slot_type_id"], name: "index_character_slots_on_slot_type_id"
   end
 
   create_table "characters", force: :cascade do |t|
@@ -52,29 +53,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_31_222950) do
   end
 
   create_table "items", force: :cascade do |t|
-    t.json "ability"
-    t.integer "category_id"
+    t.json "base_modifiers", default: [], null: false
     t.datetime "created_at", null: false
-    t.string "description"
+    t.text "description"
     t.string "name"
+    t.string "slot_category"
     t.datetime "updated_at", null: false
+  end
+
+  create_table "loadout_slots", force: :cascade do |t|
+    t.integer "character_item_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "loadout_id", null: false
+    t.integer "slot_type_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["character_item_id"], name: "index_loadout_slots_on_character_item_id"
+    t.index ["loadout_id", "character_item_id"], name: "index_loadout_slots_on_loadout_id_and_character_item_id", unique: true, where: "character_item_id IS NOT NULL"
+    t.index ["loadout_id", "slot_type_id"], name: "index_loadout_slots_on_loadout_id_and_slot_type_id", unique: true
+    t.index ["loadout_id"], name: "index_loadout_slots_on_loadout_id"
+    t.index ["slot_type_id"], name: "index_loadout_slots_on_slot_type_id"
   end
 
   create_table "loadouts", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "description"
-    t.string "name"
-    t.datetime "updated_at", null: false
-  end
-
-  create_table "slots", force: :cascade do |t|
+    t.integer "character_id", null: false
     t.datetime "created_at", null: false
     t.string "name"
     t.datetime "updated_at", null: false
+    t.index ["character_id"], name: "index_loadouts_on_character_id"
   end
 
-  add_foreign_key "category_items", "categories"
-  add_foreign_key "category_items", "items"
-  add_foreign_key "category_slots", "categories"
-  add_foreign_key "category_slots", "slots"
+  create_table "slot_types", force: :cascade do |t|
+    t.string "category"
+    t.datetime "created_at", null: false
+    t.string "name"
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_slot_types_on_name", unique: true
+  end
+
+  add_foreign_key "character_items", "characters"
+  add_foreign_key "character_items", "items"
+  add_foreign_key "character_slots", "character_items"
+  add_foreign_key "character_slots", "characters"
+  add_foreign_key "character_slots", "slot_types"
+  add_foreign_key "loadout_slots", "character_items"
+  add_foreign_key "loadout_slots", "loadouts"
+  add_foreign_key "loadout_slots", "slot_types"
+  add_foreign_key "loadouts", "characters"
 end

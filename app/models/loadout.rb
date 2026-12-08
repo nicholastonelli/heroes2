@@ -1,3 +1,3 @@
 class Loadout < ApplicationRecord
-  has_many :slots
+  belongs_to :character
 end

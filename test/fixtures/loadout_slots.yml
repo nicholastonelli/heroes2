@@ -1,0 +1,11 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  loadout: one
+  slot_type: one
+  character_item: one
+
+two:
+  loadout: two
+  slot_type: two
+  character_item: two
