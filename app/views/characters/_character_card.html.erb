@@ -1,0 +1,91 @@
+<div id="characterCard" class="p-4 bg-white">
+  <h2 data-character-sheet-target="name" class="text-2xl font-bold text-gray-900 mb-3">
+    <%= character.name %>
+  </h2>
+
+  <table class="w-full text-left text-sm border-collapse">
+    <tbody class="divide-y divide-gray-200">
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 w-44">Size/Type:</th>
+        <td class="py-1.5 text-gray-900">Medium Human</td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Hit Dice:</th>
+        <td class="py-1.5 text-gray-900">
+          <%= character.level %>d6 + <%= ((character.constitution.to_i - 10) / 2) * character.level.to_i %> (<%= character.health %>)
+        </td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Initiative:</th>
+        <td class="py-1.5 text-gray-900">+<%= (character.dexterity.to_i - 10) / 2 %></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Speed:</th>
+        <td class="py-1.5 text-gray-900">30 ft.</td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Armor Class:</th>
+        <td data-character-sheet-target="AC" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Base Attack/Grapple:</th>
+        <td data-character-sheet-target="bab" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Main Attack:</th>
+        <td data-character-sheet-target="mainHit" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Side Attack:</th>
+        <td data-character-sheet-target="sideHit" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Hidden Attack:</th>
+        <td data-character-sheet-target="hideHit" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Long Attack:</th>
+        <td data-character-sheet-target="longHit" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Full Attack:</th>
+        <td data-character-sheet-target="fullHit" class="py-1.5 font-semibold text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Sneak Attack:</th>
+        <td data-character-sheet-target="sneakDice" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Special Abilities:</th>
+        <td data-character-sheet-target="specAbil" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Saves:</th>
+        <td data-character-sheet-target="saves" class="py-1.5 text-gray-900">Fort , Ref , Will</td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Abilities:</th>
+        <td data-character-sheet-target="abil" class="py-1.5 text-gray-900"></td>
+      </tr>
+
+      <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700">Skills:</th>
+        <td data-character-sheet-target="skills" class="py-1.5 text-gray-900"></td>
+      </tr>
+    </tbody>
+  </table>
+</div>

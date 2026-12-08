@@ -1,23 +1,31 @@
 Rails.application.routes.draw do
-  resources :loadout_slots
-  resources :loadouts
   resources :character_slots
   resources :character_items
+  # Characters and everything owned by a specific character
+  resources :characters do
+    resources :character_items, only: [:create, :update, :destroy]
+    resources :character_slots, only: [:update]
+
+    resources :loadouts, only: [:create, :update, :destroy] do
+      member do
+        post :equip
+      end
+      resources :loadout_slots, only: [:update]
+    end
+  end
+
   resources :items
   resources :slot_types
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
-
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
+  # Keep your existing health check, PWA, root, and avery routes below:
   get "up" => "rails/health#show", as: :rails_health_check
+  get "manifest" => "rails/pwa#manifest", as: :rails_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :rails_service_worker
 
-   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
-   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
-   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
   # Defines the root path route ("/")
   # root "posts#index"
   root "main_page#index"
+  get "/character", to: redirect("/characters")
 
   get "/avery", to: "avery#index"
   get "/phearon", to: "phearon#index"

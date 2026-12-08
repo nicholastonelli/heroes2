@@ -1,0 +1,28 @@
+<div class="w-full max-w-4xl mx-auto px-4 py-8">
+  <% if notice.present? %>
+    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
+  <% end %>
+
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="font-bold text-4xl">Characters</h1>
+    <%= link_to "New character", new_character_path, class: "rounded-lg py-3 px-5 bg-blue-600 text-white block font-medium hover:bg-blue-500" %>
+  </div>
+
+  <div id="characters" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <% @characters.each do |character| %>
+      <div class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-gray-900"><%= character.name %></h2>
+          <p class="text-sm text-gray-500">
+            Level <%= character.level %> • BAB +<%= character.bab %> • HP <%= character.health %>
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <%= link_to "Open Sheet", character_path(character), class: "rounded-md bg-indigo-600 px-3.5 py-2 text-sm font-semibold shadow-sm hover:bg-indigo-500" %>
+          <%= link_to "Edit", edit_character_path(character), class: "rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

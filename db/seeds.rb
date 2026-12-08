@@ -9,7 +9,32 @@
 #   end
 
 
-puts "Begin"
+puts "Seeding SlotTypes..."
+
+slot_types_data = [
+  { name: "Head", category: "head" },
+  { name: "Face", category: "face" },
+  { name: "Throat", category: "throat" },
+  { name: "Shoulders", category: "shoulders" },
+  { name: "Body", category: "body" },
+  { name: "Torso", category: "torso" },
+  { name: "Arms", category: "arms" },
+  { name: "Hands", category: "hands" },
+  { name: "Left Ring", category: "ring" },
+  { name: "Right Ring", category: "ring" },
+  { name: "Waist", category: "waist" },
+  { name: "Feet", category: "feet" },
+  { name: "Primary Hand", category: "weapon" },
+  { name: "Offhand", category: "weapon" }
+]
+
+slot_types_data.each do |attrs|
+  SlotType.find_or_create_by!(name: attrs[:name]) do |slot_type|
+    slot_type.category = attrs[:category]
+  end
+end
+
+puts "Seeding Rulebook Items..."
 
 Dir[File.join(Rails.root, 'db', 'seeds', '*.rb')].sort.each do |seed|
   load seed
