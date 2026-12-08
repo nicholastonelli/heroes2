@@ -34,8 +34,9 @@ slot_types_data.each do |attrs|
   end
 end
 
-puts "Seeding Rulebook Items..."
+puts "Loading modular seed files..."
 
-Dir[File.join(Rails.root, 'db', 'seeds', '*.rb')].sort.each do |seed|
-  load seed
-end
+load Rails.root.join("db/seeds/items.rb")
+load Rails.root.join("db/seeds/characters.rb")
+
+puts "All seeds completed!"

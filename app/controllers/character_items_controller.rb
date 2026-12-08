@@ -1,45 +1,54 @@
 class CharacterItemsController < ApplicationController
+  before_action :set_character
   before_action :set_character_item, only: %i[ show edit update destroy ]
 
-  # GET /character_items or /character_items.json
+  # GET /characters/:character_id/character_items
   def index
-    @character_items = CharacterItem.all
+    @character_items = @character.character_items
   end
 
-  # GET /character_items/1 or /character_items/1.json
+  # GET /characters/:character_id/character_items/1
   def show
   end
 
-  # GET /character_items/new
+  # GET /characters/:character_id/character_items/new
   def new
-    @character_item = CharacterItem.new
+    @character_item = @character.character_items.new
   end
 
-  # GET /character_items/1/edit
+  # GET /characters/:character_id/character_items/1/edit
   def edit
   end
 
-  # POST /character_items or /character_items.json
+  # POST /characters/:character_id/character_items
   def create
-    @character_item = CharacterItem.new(character_item_params)
+    @character_item = @character.character_items.new(character_item_params)
+
+    enhancement = params[:enhancement_bonus].to_i
+    if enhancement > 0
+      @character_item.custom_modifiers = [
+        { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement },
+        { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
+      ]
+    end
 
     respond_to do |format|
       if @character_item.save
-        format.html { redirect_to @character_item, notice: "Character item was successfully created." }
-        format.json { render :show, status: :created, location: @character_item }
+        format.html { redirect_to character_path(@character), notice: "Added #{@character_item.display_name} to inventory." }
+        format.json { render :show, status: :created, location: [@character, @character_item] }
       else
-        format.html { render :new, status: :unprocessable_entity }
+        format.html { redirect_to character_path(@character), alert: @character_item.errors.full_messages.to_sentence }
         format.json { render json: @character_item.errors, status: :unprocessable_entity }
       end
     end
   end
 
-  # PATCH/PUT /character_items/1 or /character_items/1.json
+  # PATCH/PUT /characters/:character_id/character_items/1
   def update
     respond_to do |format|
       if @character_item.update(character_item_params)
-        format.html { redirect_to @character_item, notice: "Character item was successfully updated.", status: :see_other }
-        format.json { render :show, status: :ok, location: @character_item }
+        format.html { redirect_to character_path(@character), notice: "Item updated.", status: :see_other }
+        format.json { render :show, status: :ok, location: [@character, @character_item] }
       else
         format.html { render :edit, status: :unprocessable_entity }
         format.json { render json: @character_item.errors, status: :unprocessable_entity }
@@ -47,24 +56,28 @@ class CharacterItemsController < ApplicationController
     end
   end
 
-  # DELETE /character_items/1 or /character_items/1.json
+  # DELETE /characters/:character_id/character_items/1
   def destroy
+    name = @character_item.display_name
     @character_item.destroy!
 
     respond_to do |format|
-      format.html { redirect_to character_items_path, notice: "Character item was successfully destroyed.", status: :see_other }
+      format.html { redirect_to character_path(@character), notice: "Removed #{name} from inventory.", status: :see_other }
       format.json { head :no_content }
     end
   end
 
   private
-    # Use callbacks to share common setup or constraints between actions.
-    def set_character_item
-      @character_item = CharacterItem.find(params.expect(:id))
+
+    def set_character
+      @character = Character.find(params.expect(:character_id))
     end
 
-    # Only allow a list of trusted parameters through.
+    def set_character_item
+      @character_item = @character.character_items.find(params.expect(:id))
+    end
+
     def character_item_params
-      params.expect(character_item: [ :character_id, :item_id, :custom_name, :quantity, :charges, :custom_modifiers, :notes ])
+      params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes ])
     end
 end
