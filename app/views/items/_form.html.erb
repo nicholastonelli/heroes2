@@ -1,9 +1,65 @@
-<%= form_with(model: item, class: "contents") do |form| %>
-  <% if item.errors.any? %>
-    <div id="error_explanation" class="bg-red-50 text-red-500 px-3 py-2 font-medium rounded-md mt-3">
-      <h2><%= pluralize(item.errors.count, "error") %> prohibited this item from being saved:</h2>
+<%
+  slot_categories = [
+    ["Slotless / Consumable", ""],
+    ["Head", "head"],
+    ["Face (Eyes)", "face"],
+    ["Throat (Neck)", "throat"],
+    ["Shoulders", "shoulders"],
+    ["Body (Armor/Robes)", "body"],
+    ["Torso (Vest/Shirt)", "torso"],
+    ["Arms (Bracers)", "arms"],
+    ["Hands (Gloves)", "hands"],
+    ["Ring", "ring"],
+    ["Waist (Belt)", "waist"],
+    ["Feet (Boots)", "feet"],
+    ["Weapon / Shield", "weapon"]
+  ]
 
-      <ul class="list-disc ml-6">
+  stat_options = [
+    ["Armor Class", "armor_class"],
+    ["Max Dex Cap", "maxDex"],
+    ["Armor Check Penalty", "armorCheckPenalty"],
+    ["Attack Roll", "attack_roll"],
+    ["Damage Roll", "damage_roll"],
+    ["Weapon Damage Die (e.g. 1d8 slashing)", "weaponDamageDie"],
+    ["Weapon Finesse (true/false)", "weaponFinesse"],
+    ["Two-Handed Weapon (true/false)", "twoHanded"],
+    ["Strength", "strength"],
+    ["Dexterity", "dexterity"],
+    ["Constitution", "constitution"],
+    ["Intelligence", "intelligence"],
+    ["Wisdom", "wisdom"],
+    ["Charisma", "charisma"],
+    ["Fortitude Save", "fortitude"],
+    ["Reflex Save", "reflex"],
+    ["Will Save", "will"],
+    ["Hide", "hide"],
+    ["Move Silently", "move_silently"],
+    ["Spot", "spot"],
+    ["Search", "search"],
+    ["Survival", "survival"],
+    ["Open Lock", "open_lock"],
+    ["Escape Artist", "escape_artist"],
+    ["Jump", "jump"],
+    ["Climb", "climb"],
+    ["Swim", "swim"],
+    ["Diplomacy", "diplomacy"],
+    ["Charisma Checks", "charisma_checks"],
+    ["Special Ability Text", "specAbil"]
+  ]
+
+  bonus_types = %w[
+    enhancement deflection natural_armor armor shield dodge
+    resistance competence luck insight morale sacred profane
+    circumstance racial weapon item untyped
+  ]
+%>
+
+<%= form_with(model: item, data: { controller: "item-form" }, class: "space-y-5 max-w-2xl") do |form| %>
+  <% if item.errors.any? %>
+    <div class="bg-red-50 text-red-600 px-4 py-3 rounded-lg text-sm">
+      <p class="font-bold"><%= pluralize(item.errors.count, "error") %> prevented saving:</p>
+      <ul class="list-disc pl-5 mt-1">
         <% item.errors.each do |error| %>
           <li><%= error.full_message %></li>
         <% end %>
@@ -11,22 +67,108 @@
     </div>
   <% end %>
 
-  <div class="my-5">
-    <%= form.label :name %>
-    <%= form.text_field :name, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": item.errors[:name].none?, "border-red-400 focus:outline-red-600": item.errors[:name].any?}] %>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <%= form.label :name, "Item Name", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.text_field :name, required: true, placeholder: "e.g., Belt of Battle", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
+    </div>
+
+    <div>
+      <%= form.label :slot_category, "Equipment Slot Category", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.select :slot_category,
+                      options_for_select(slot_categories, item.slot_category.to_s),
+                      {},
+                      class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm bg-white" %>
+    </div>
   </div>
 
-  <div class="my-5">
-    <%= form.label :description %>
-    <%= form.textarea :description, rows: 4, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": item.errors[:description].none?, "border-red-400 focus:outline-red-600": item.errors[:description].any?}] %>
+  <div>
+    <%= form.label :description, "Rulebook / Item Description", class: "block text-sm font-medium text-gray-700" %>
+    <%= form.text_area :description, rows: 2, placeholder: "Describe what the item does...", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
   </div>
 
-  <div class="my-5">
-    <%= form.label :slot_category %>
-    <%= form.text_field :slot_category, class: ["block shadow-sm rounded-md border px-3 py-2 mt-2 w-full", {"border-gray-400 focus:outline-blue-600": item.errors[:slot_category].none?, "border-red-400 focus:outline-red-600": item.errors[:slot_category].any?}] %>
+  <%# Dynamic Typed Modifiers Builder %>
+  <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 space-y-3">
+    <div class="flex items-center justify-between">
+      <h4 class="text-sm font-bold text-gray-900">Item Modifiers & Properties</h4>
+      <button type="button"
+              data-action="click->item-form#addRow"
+              class="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer">
+        + Add Modifier
+      </button>
+    </div>
+
+    <div data-item-form-target="container" class="space-y-2">
+      <% existing_mods = Array(item.base_modifiers).presence || [{}] %>
+      <% existing_mods.each_with_index do |mod, idx| %>
+        <div data-modifier-row class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded border border-gray-200">
+          <div class="sm:col-span-5">
+            <%= select_tag "modifiers[#{idx}][stat]",
+                           options_for_select(stat_options, mod["stat"]),
+                           prompt: "Select stat/property...",
+                           class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+          </div>
+
+          <div class="sm:col-span-3">
+            <%= select_tag "modifiers[#{idx}][type]",
+                           options_for_select(bonus_types.map { |t| [t.titleize, t] }, mod["type"] || "enhancement"),
+                           class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+          </div>
+
+          <div class="sm:col-span-3">
+            <%= text_field_tag "modifiers[#{idx}][value]",
+                               mod["value"],
+                               placeholder: "e.g. 2 or 1d8 slashing",
+                               class: "w-full rounded border-gray-300 text-xs py-1.5 px-2" %>
+          </div>
+
+          <div class="sm:col-span-1 text-right">
+            <button type="button"
+                    data-action="click->item-form#removeRow"
+                    class="text-xs font-medium text-red-600 hover:text-red-800 px-1.5 py-1 cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Hidden template cloned by Stimulus when clicking "+ Add Modifier" %>
+    <template data-item-form-target="template">
+      <div data-modifier-row class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded border border-gray-200">
+        <div class="sm:col-span-5">
+          <%= select_tag "modifiers[NEW_RECORD][stat]",
+                         options_for_select(stat_options),
+                         prompt: "Select stat/property...",
+                         class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+        </div>
+
+        <div class="sm:col-span-3">
+          <%= select_tag "modifiers[NEW_RECORD][type]",
+                         options_for_select(bonus_types.map { |t| [t.titleize, t] }, "enhancement"),
+                         class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+        </div>
+
+        <div class="sm:col-span-3">
+          <%= text_field_tag "modifiers[NEW_RECORD][value]",
+                             nil,
+                             placeholder: "e.g. 2 or 1d8 slashing",
+                             class: "w-full rounded border-gray-300 text-xs py-1.5 px-2" %>
+        </div>
+
+        <div class="sm:col-span-1 text-right">
+          <button type="button"
+                  data-action="click->item-form#removeRow"
+                  class="text-xs font-medium text-red-600 hover:text-red-800 px-1.5 py-1 cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+    </template>
   </div>
 
-  <div class="inline">
-    <%= form.submit class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white inline-block font-medium cursor-pointer" %>
+  <div class="flex items-center gap-3">
+    <%= form.submit class: "rounded-lg py-2.5 px-5 bg-blue-600 text-white font-medium text-sm cursor-pointer hover:bg-blue-500" %>
+    <%= link_to "Cancel", items_path, class: "rounded-lg py-2.5 px-4 bg-gray-100 text-gray-700 font-medium text-sm hover:bg-gray-200" %>
   </div>
 <% end %>
