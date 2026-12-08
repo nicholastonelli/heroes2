@@ -441,6 +441,45 @@ base_modifiers: [
 description: "Allows the wearer to traverse vertical surfaces or ceilings at a speed of 20 feet."
 },
 
+# --- SHIELDS (Equippable in Offhand) ---
+{
+name: "Buckler",
+slot_category: "weapon",
+base_modifiers: [
+    { "stat" => "armor_class", "type" => "shield", "value" => 1 },
+    { "stat" => "armorCheckPenalty", "type" => "shield", "value" => -1 }
+],
+description: "Small metal shield strapped to the forearm (+1 shield bonus to AC, -1 ACP)."
+},
+{
+name: "Light Steel Shield",
+slot_category: "weapon",
+base_modifiers: [
+    { "stat" => "armor_class", "type" => "shield", "value" => 1 },
+    { "stat" => "armorCheckPenalty", "type" => "shield", "value" => -1 }
+],
+description: "Light shield strapped to the forearm and gripped (+1 shield bonus to AC, -1 ACP)."
+},
+{
+name: "Heavy Steel Shield",
+slot_category: "weapon",
+base_modifiers: [
+    { "stat" => "armor_class", "type" => "shield", "value" => 2 },
+    { "stat" => "armorCheckPenalty", "type" => "shield", "value" => -2 }
+],
+description: "Heavy shield strapped to the forearm and gripped (+2 shield bonus to AC, -2 ACP)."
+},
+{
+name: "Tower Shield",
+slot_category: "weapon",
+base_modifiers: [
+    { "stat" => "armor_class", "type" => "shield", "value" => 4 },
+    { "stat" => "maxDex", "type" => "shield", "value" => 2 },
+    { "stat" => "armorCheckPenalty", "type" => "shield", "value" => -10 }
+],
+description: "Massive wooden shield (+4 shield bonus to AC, Max Dex +2, -10 ACP, -2 attack penalty)."
+},
+
 #--- WEAPONS (D&D 3.5e SRD Weapons) ---
 
 {
@@ -522,7 +561,8 @@ name: "Shortbow",
 slot_category: "weapon",
 base_modifiers: [
 { "stat" => "weaponDamageDie", "type" => "weapon", "value" => "1d6 piercing" },
-{ "stat" => "weaponFinesse", "type" => "weapon", "value" => true }
+{ "stat" => "weaponFinesse", "type" => "weapon", "value" => true },
+{ "stat" => "twoHanded", "type" => "weapon", "value" => true }
 ],
 description: "Two-handed martial ranged weapon (1d6 damage, x3 crit, 60 ft. range increment)."
 },
@@ -531,7 +571,8 @@ name: "Longbow",
 slot_category: "weapon",
 base_modifiers: [
 { "stat" => "weaponDamageDie", "type" => "weapon", "value" => "1d8 piercing" },
-{ "stat" => "weaponFinesse", "type" => "weapon", "value" => true }
+{ "stat" => "weaponFinesse", "type" => "weapon", "value" => true },
+{ "stat" => "twoHanded", "type" => "weapon", "value" => true }
 ],
 description: "Two-handed martial ranged weapon (1d8 damage, x3 crit, 100 ft. range increment)."
 },

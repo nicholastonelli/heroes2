@@ -1,5 +1,4 @@
 <%
-  # Build a lookup map of all physical items this character owns so Stimulus has their stats
   items_catalog = @character.character_items.includes(:item).each_with_object({}) do |ci, hash|
     mods = ci.effective_modifiers
     damage_mod  = mods.find { |m| m["stat"] == "weaponDamageDie" }
@@ -10,11 +9,13 @@
       modifiers: mods,
       weaponStats: {
         damageDie: damage_mod&.dig("value"),
-        finesse: finesse_mod ? finesse_mod["value"] : false
+        finesse: finesse_mod ? finesse_mod["value"] : false,
+        twoHanded: ci.two_handed?
       }
     }
   end
 %>
+
 
 <div data-controller="character-sheet"
      data-character-sheet-data-value="<%= @character.to_json %>"
@@ -133,12 +134,13 @@
                        class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
     </div>
 
-    <div class="sm:col-span-2">
-      <label for="enhancement_bonus" class="block text-xs font-medium text-gray-700 mb-1">Weapon +Bonus</label>
-      <%= select_tag :enhancement_bonus,
-                     options_for_select([["None", 0], ["+1", 1], ["+2", 2], ["+3", 3], ["+4", 4], ["+5", 5]]),
-                     class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
-    </div>
+        <div class="sm:col-span-2">
+          <label for="enhancement_bonus" class="block text-xs font-medium text-gray-700 mb-1">Enhancement Bonus</label>
+          <%= select_tag :enhancement_bonus,
+                        options_for_select([["None", 0], ["+1", 1], ["+2", 2], ["+3", 3], ["+4", 4], ["+5", 5]]),
+                        class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
+        </div>
+
 
     <div class="sm:col-span-1">
       <%= f.label :quantity, "Qty", class: "block text-xs font-medium text-gray-700 mb-1" %>

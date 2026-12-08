@@ -25,11 +25,21 @@ class CharacterItemsController < ApplicationController
     @character_item = @character.character_items.new(character_item_params)
 
     enhancement = params[:enhancement_bonus].to_i
-    if enhancement > 0
-      @character_item.custom_modifiers = [
-        { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement },
-        { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
-      ]
+    if enhancement > 0 && @character_item.item.present?
+      if @character_item.item.shield?
+        @character_item.custom_modifiers = [
+          { "stat" => "armor_class", "type" => "shield_enhancement", "value" => enhancement }
+        ]
+      elsif @character_item.item.slot_category == "weapon"
+        @character_item.custom_modifiers = [
+          { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement },
+          { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
+        ]
+      elsif @character_item.item.slot_category == "body"
+        @character_item.custom_modifiers = [
+          { "stat" => "armor_class", "type" => "armor_enhancement", "value" => enhancement }
+        ]
+      end
     end
 
     respond_to do |format|

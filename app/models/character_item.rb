@@ -17,4 +17,8 @@ class CharacterItem < ApplicationRecord
   def effective_modifiers
     Array(item.base_modifiers) + Array(custom_modifiers)
   end
+
+  def two_handed?
+    effective_modifiers.any? { |m| m["stat"] == "twoHanded" && m["value"] == true }
+  end
 end
