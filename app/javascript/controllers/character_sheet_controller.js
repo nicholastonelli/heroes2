@@ -10,7 +10,8 @@ export default class extends Controller {
     }
 
     static targets = [
-        "slotSelect", "extraWeaponRow", "featToggle", "name", "results",
+        "slotSelect", "extraWeaponRow", "recordSheetBody", "recordSheetChevron",
+        "featToggle", "name", "results",
         "fullHit", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
@@ -22,6 +23,15 @@ export default class extends Controller {
         this.extraWeaponRowTargets.forEach((row) => {
             row.classList.toggle("hidden", !show)
         })
+    }
+
+    toggleRecordSheet() {
+        if (!this.hasRecordSheetBodyTarget) return
+
+        const isNowHidden = this.recordSheetBodyTarget.classList.toggle("hidden")
+        if (this.hasRecordSheetChevronTarget) {
+            this.recordSheetChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
+        }
     }
 
     connect() {

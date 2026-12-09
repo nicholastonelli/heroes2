@@ -1,0 +1,42 @@
+<%# Current Backpack Items List %>
+<% if character.backpack_items.any? %>
+  <ul class="divide-y divide-gray-200 border border-gray-200 rounded-lg bg-white">
+    <% character.backpack_items.includes(:item).each do |ci| %>
+      <li class="px-3 py-2 flex items-center justify-between text-sm">
+        <div>
+          <span class="font-semibold text-gray-900"><%= ci.display_name %></span>
+          <% if ci.custom_name.present? %>
+            <span class="text-xs text-gray-400">(<%= ci.item.name %>)</span>
+          <% end %>
+          <% if ci.quantity > 1 %>
+            <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">x<%= ci.quantity %></span>
+          <% end %>
+          <% if ci.charges.present? %>
+            <span class="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700"><%= ci.charges %> charges</span>
+          <% end %>
+          <% if ci.item.slot_category.present? %>
+            <span class="ml-2 text-xs text-indigo-600">[<%= ci.item.slot_category.titleize %>]</span>
+          <% end %>
+          <p class="text-xs text-gray-500"><%= ci.notes.presence || ci.item.description %></p>
+        </div>
+
+        <div class="inline-flex items-center gap-2">
+          <% if ci.consumable? %>
+            <%= button_to "Use",
+                          consume_character_character_item_path(character, ci),
+                          method: :post,
+                          class: "rounded bg-green-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-green-500 cursor-pointer" %>
+          <% end %>
+
+          <%= button_to "Drop",
+                        character_character_item_path(character, ci),
+                        method: :delete,
+                        data: { turbo_confirm: "Remove #{ci.display_name} from inventory?" },
+                        class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-sm italic text-gray-400">Backpack is empty.</p>
+<% end %>

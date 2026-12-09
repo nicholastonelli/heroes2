@@ -41,5 +41,6 @@ puts "Loading modular seed files..."
 
 load Rails.root.join("db/seeds/items.rb")
 load Rails.root.join("db/seeds/characters.rb")
+load Rails.root.join("db/seeds/phearon_items.rb")
 
 puts "All seeds completed!"

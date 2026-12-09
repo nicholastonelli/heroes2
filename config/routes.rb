@@ -3,7 +3,11 @@ Rails.application.routes.draw do
   resources :character_items
   # Characters and everything owned by a specific character
   resources :characters do
-    resources :character_items, only: [:create, :update, :destroy]
+    resources :character_items, only: [:create, :update, :destroy] do
+      member do
+        post :consume
+      end
+    end
     resources :character_slots, only: [:update]
 
     resources :loadouts, only: [:create, :update, :destroy] do

@@ -1,6 +1,7 @@
 class CharacterItemsController < ApplicationController
   before_action :set_character
-  before_action :set_character_item, only: %i[ show edit update destroy ]
+  before_action :set_character_item, only: %i[ show edit update destroy consume ]
+
 
   # GET /characters/:character_id/character_items
   def index
@@ -22,34 +23,37 @@ class CharacterItemsController < ApplicationController
 
   # POST /characters/:character_id/character_items
   def create
-    @character_item = @character.character_items.new(character_item_params)
+    new_item = @character.character_items.new(character_item_params)
 
     enhancement = params[:enhancement_bonus].to_i
-    if enhancement > 0 && @character_item.item.present?
-      if @character_item.item.shield?
-        @character_item.custom_modifiers = [
+    if enhancement > 0 && new_item.item.present?
+      if new_item.item.shield?
+        new_item.custom_modifiers = [
           { "stat" => "armor_class", "type" => "shield_enhancement", "value" => enhancement }
         ]
-      elsif @character_item.item.slot_category == "weapon"
-        @character_item.custom_modifiers = [
+      elsif new_item.item.slot_category == "weapon"
+        new_item.custom_modifiers = [
           { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement },
           { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
         ]
-      elsif @character_item.item.slot_category == "body"
-        @character_item.custom_modifiers = [
+      elsif new_item.item.slot_category == "body"
+        new_item.custom_modifiers = [
           { "stat" => "armor_class", "type" => "armor_enhancement", "value" => enhancement }
         ]
       end
     end
 
-    respond_to do |format|
-      if @character_item.save
-        format.html { redirect_to character_path(@character), notice: "Added #{@character_item.display_name} to inventory." }
-        format.json { render :show, status: :created, location: [@character, @character_item] }
-      else
-        format.html { redirect_to character_path(@character), alert: @character_item.errors.full_messages.to_sentence }
-        format.json { render json: @character_item.errors, status: :unprocessable_entity }
-      end
+    # Check if an identical unequipped stack already exists in the backpack
+    existing_stack = find_matching_backpack_stack(new_item)
+
+    if existing_stack
+      added_qty = [new_item.quantity.to_i, 1].max
+      existing_stack.update!(quantity: existing_stack.quantity.to_i + added_qty)
+      redirect_to character_path(@character), notice: "Added #{added_qty}x #{existing_stack.display_name} (now x#{existing_stack.quantity})."
+    elsif new_item.save
+      redirect_to character_path(@character), notice: "Added #{new_item.display_name} to inventory."
+    else
+      redirect_to character_path(@character), alert: new_item.errors.full_messages.to_sentence
     end
   end
 
@@ -77,8 +81,36 @@ class CharacterItemsController < ApplicationController
     end
   end
 
+  # POST /characters/:character_id/character_items/:id/consume
+  def consume
+    name = @character_item.display_name
+    remaining_qty = @character_item.quantity.to_i - 1
+
+    @character_item.consume!
+
+    notice_msg =
+      if remaining_qty > 0
+        "Used #{name} (#{remaining_qty} remaining)."
+      else
+        "Used your last #{name}!"
+      end
+
+    redirect_to character_path(@character), notice: notice_msg
+  end
+
   private
 
+    def find_matching_backpack_stack(new_item)
+      return nil unless new_item.item&.slot_category.nil?
+
+      normalized_name = new_item.custom_name.to_s.strip.presence
+      @character.backpack_items.find do |ci|
+        ci.item_id == new_item.item_id &&
+          ci.custom_name.to_s.strip.presence == normalized_name &&
+          Array(ci.custom_modifiers) == Array(new_item.custom_modifiers)
+      end
+    end
+    
     def set_character
       @character = Character.find(params.expect(:character_id))
     end

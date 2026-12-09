@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_230543) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_152601) do
   create_table "character_items", force: :cascade do |t|
     t.integer "character_id", null: false
     t.integer "charges"
@@ -66,7 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_230543) do
   end
 
   create_table "loadout_slots", force: :cascade do |t|
-    t.integer "character_item_id", null: false
+    t.integer "character_item_id"
     t.datetime "created_at", null: false
     t.integer "loadout_id", null: false
     t.integer "slot_type_id", null: false

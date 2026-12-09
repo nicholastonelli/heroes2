@@ -1,5 +1,6 @@
 class LoadoutsController < ApplicationController
-  before_action :set_loadout, only: %i[ show edit update destroy ]
+  before_action :set_character
+  before_action :set_loadout, only: %i[ show edit update destroy equip ]
 
   # GET /loadouts or /loadouts.json
   def index
@@ -21,17 +22,26 @@ class LoadoutsController < ApplicationController
 
   # POST /loadouts or /loadouts.json
   def create
-    @loadout = Loadout.new(loadout_params)
+    loadout_name = params[:name].presence || params.dig(:loadout, :name).presence || "Loadout #{@character.loadouts.count + 1}"
+    @loadout = @character.loadouts.new(name: loadout_name)
 
-    respond_to do |format|
-      if @loadout.save
-        format.html { redirect_to @loadout, notice: "Loadout was successfully created." }
-        format.json { render :show, status: :created, location: @loadout }
-      else
-        format.html { render :new, status: :unprocessable_entity }
-        format.json { render json: @loadout.errors, status: :unprocessable_entity }
-      end
+    if @loadout.save
+      @loadout.save_current_gear!
+      redirect_to character_path(@character), notice: "Saved loadout '#{@loadout.name}'."
+    else
+      redirect_to character_path(@character), alert: @loadout.errors.full_messages.to_sentence
     end
+  end
+
+  def equip
+    @loadout.equip!
+    redirect_to character_path(@character), notice: "Equipped loadout '#{@loadout.name}'."
+  end
+
+  def destroy
+    name = @loadout.name
+    @loadout.destroy!
+    redirect_to character_path(@character), notice: "Deleted loadout '#{name}'.", status: :see_other
   end
 
   # PATCH/PUT /loadouts/1 or /loadouts/1.json
@@ -47,20 +57,13 @@ class LoadoutsController < ApplicationController
     end
   end
 
-  # DELETE /loadouts/1 or /loadouts/1.json
-  def destroy
-    @loadout.destroy!
-
-    respond_to do |format|
-      format.html { redirect_to loadouts_path, notice: "Loadout was successfully destroyed.", status: :see_other }
-      format.json { head :no_content }
-    end
-  end
-
   private
-    # Use callbacks to share common setup or constraints between actions.
+    def set_character
+      @character = Character.find(params.expect(:character_id))
+    end
+
     def set_loadout
-      @loadout = Loadout.find(params.expect(:id))
+      @loadout = @character.loadouts.find(params.expect(:id))
     end
 
     # Only allow a list of trusted parameters through.

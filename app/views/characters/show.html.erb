@@ -27,21 +27,7 @@
   <%= render partial: "character_card", locals: { character: @character } %>
 
   <%# Quick-Switch Loadouts Bar %>
-  <div class="px-4 py-4 sm:px-6 bg-gray-50 flex flex-wrap items-center gap-3">
-    <span class="font-semibold text-sm text-gray-700">Loadouts:</span>
-    <% @character.loadouts.each do |loadout| %>
-      <%= button_to loadout.name,
-                    equip_character_loadout_path(@character, loadout),
-                    method: :post,
-                    class: "rounded bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-500" %>
-    <% end %>
-
-    <%= form_with url: character_loadouts_path(@character), method: :post, class: "inline-flex items-center gap-2 ml-auto" do |f| %>
-      <%= f.text_field :name, placeholder: "New loadout name...", class: "rounded border-gray-300 text-xs py-1 px-2" %>
-      <%= f.submit "Save Current Gear", class: "rounded bg-gray-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-700 cursor-pointer" %>
-    <% end %>
-  </div>
-
+  <%= render "loadouts", character: @character %>
 
   <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
 
@@ -128,35 +114,8 @@
   <% end %>
 
   <%# Current Backpack Items List %>
-  <% if @character.backpack_items.any? %>
-    <ul class="divide-y divide-gray-200 border border-gray-200 rounded-lg bg-white">
-      <% @character.backpack_items.includes(:item).each do |ci| %>
-        <li class="px-3 py-2 flex items-center justify-between text-sm">
-          <div>
-            <span class="font-semibold text-gray-900"><%= ci.display_name %></span>
-            <% if ci.custom_name.present? %>
-              <span class="text-xs text-gray-400">(<%= ci.item.name %>)</span>
-            <% end %>
-            <% if ci.quantity > 1 %>
-              <span class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 text-xs font-medium text-gray-700">x<%= ci.quantity %></span>
-            <% end %>
-            <% if ci.item.slot_category.present? %>
-              <span class="ml-2 text-xs text-indigo-600">[<%= ci.item.slot_category.titleize %>]</span>
-            <% end %>
-            <p class="text-xs text-gray-500"><%= ci.notes.presence || ci.item.description %></p>
-          </div>
+  <%= render "backpack", character: @character %>
 
-          <%= button_to "Drop",
-                        character_character_item_path(@character, ci),
-                        method: :delete,
-                        data: { turbo_confirm: "Remove #{ci.display_name} from inventory?" },
-                        class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
-        </li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="text-sm italic text-gray-400">Backpack is empty.</p>
-  <% end %>
 </div>
 
 

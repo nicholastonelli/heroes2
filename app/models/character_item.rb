@@ -21,4 +21,19 @@ class CharacterItem < ApplicationRecord
   def two_handed?
     effective_modifiers.any? { |m| m["stat"] == "twoHanded" && m["value"] == true }
   end
+
+  def consumable?
+    slot_category.nil? && (quantity.to_i > 0 || charges.to_i > 0)
+  end
+
+  def consume!
+    if charges.present? && charges > 1
+      update!(charges: charges - 1)
+    elsif quantity.to_i > 1
+      update!(quantity: quantity - 1)
+    else
+      destroy!
+    end
+  end
+
 end

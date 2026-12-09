@@ -1,10 +1,24 @@
-<% content_for :title, "Editing item" %>
+<div class="w-full max-w-2xl mx-auto px-4 py-8 space-y-6">
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 flex items-center justify-between">
+      <h1 class="font-bold text-lg tracking-wide">Edit Rulebook Item</h1>
+      <span class="rounded bg-gray-700 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gray-200">
+        <%= @item.slot_category.presence&.titleize || "Slotless / Consumable" %>
+      </span>
+    </div>
 
-<div class="md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl">Editing item</h1>
+    <div class="p-5">
+      <%= render "form", item: @item %>
+    </div>
+  </div>
 
-  <%= render "form", item: @item %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= link_to "← Back to Rulebook Items",
+                items_path,
+                class: "rounded-lg py-2 px-4 bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200" %>
 
-  <%= link_to "Show this item", @item, class: "w-full sm:w-auto text-center mt-2 sm:mt-0 sm:ml-2 rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= link_to "Back to items", items_path, class: "w-full sm:w-auto text-center mt-2 sm:mt-0 sm:ml-2 rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
+    <%= link_to "View Item Card",
+                @item,
+                class: "rounded-lg py-2 px-4 bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200" %>
+  </div>
 </div>
