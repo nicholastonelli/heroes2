@@ -42,53 +42,9 @@
     <% end %>
   </div>
 
-<%# Dynamic Equipment Slots from Database %>
-<div class="px-4 py-5 sm:p-6 space-y-3">
-  <div class="flex items-center justify-between">
-    <h3 class="font-bold text-gray-900">Equipment Slots</h3>
 
-    <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer select-none">
-      <input type="checkbox"
-             data-action="change->character-sheet#toggleExtraWeapons"
-             class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-      Show Offhand / Hidden / Long Weapons
-    </label>
-  </div>
+  <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
 
-  <% extra_weapon_slots = ["Offhand", "Hidden Weapon", "Long Weapon", "Side Weapon"] %>
-  <% existing_slots = @character.character_slots.index_by(&:slot_type_id) %>
-
-  <% SlotType.order(:id).each do |slot_type| %>
-    <% slot = existing_slots[slot_type.id] || @character.character_slots.create!(slot_type: slot_type) %>
-    <% matching_items = @character.character_items.select { |ci| ci.slot_category == slot_type.category } %>
-    <% is_extra_weapon = extra_weapon_slots.include?(slot_type.name) %>
-
-    <div <%= 'data-character-sheet-target="extraWeaponRow"'.html_safe if is_extra_weapon %>
-         class="<%= 'hidden ' if is_extra_weapon %>flex items-center gap-3">
-      <label for="slot_<%= slot.id %>" class="w-36 font-medium text-sm text-gray-700">
-        <%= slot_type.name %>:
-      </label>
-
-      <select id="slot_<%= slot.id %>"
-              data-character-sheet-target="slotSelect"
-              data-slot-id="<%= slot.id %>"
-              data-slot-name="<%= slot_type.name %>"
-              data-action="change->character-sheet#equipSlot"
-              class="rounded border-gray-300 text-sm py-1 px-2 <%= slot.character_item_id.nil? ? 'text-gray-400 bg-gray-50' : 'text-gray-900 bg-white font-medium' %>">
-        <option value="">-- Empty --</option>
-        <% matching_items.each do |ci| %>
-          <option value="<%= ci.id %>" <%= "selected" if slot.character_item_id == ci.id %>>
-            <%= ci.display_name %>
-          </option>
-        <% end %>
-      </select>
-
-      <% if matching_items.empty? %>
-        <span class="text-xs italic text-gray-400">(No matching gear in inventory)</span>
-      <% end %>
-    </div>
-  <% end %>
-</div>
 
 
   <%# Combat Feats & Toggles %>

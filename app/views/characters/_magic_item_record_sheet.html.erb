@@ -1,0 +1,131 @@
+<%
+  left_slot_names  = ["Face", "Throat", "Body", "Hands", "Waist", "Feet"]
+  right_slot_names = ["Head", "Shoulders", "Torso", "Arms", "Left Ring", "Right Ring"]
+  weapon_slot_names = ["Primary Hand", "Offhand", "Side Weapon", "Hidden Weapon", "Long Weapon"]
+  extra_weapon_slots = ["Side Weapon", "Hidden Weapon", "Long Weapon"]
+
+  slots_by_name = @character.character_slots.includes(:slot_type).index_by { |s| s.slot_type.name }
+%>
+
+<div class="px-4 py-6 sm:p-6 bg-white space-y-6">
+  <div class="bg-gray-900 text-white text-center py-2 px-4 rounded font-bold tracking-wider uppercase text-sm">
+    Magic Item Record Sheet
+  </div>
+
+  <%# 3-Column Paper-Doll Grid %>
+  <div class="grid grid-cols-3 gap-6 items-center">
+    
+    <%# Left Column: Face, Throat, Body, Hands, Waist, Feet %>
+    <div class="col-span-1 space-y-4">
+      <% left_slot_names.each do |slot_name| %>
+        <% slot = slots_by_name[slot_name] %>
+        <% next unless slot %>
+        <% matching_items = @character.character_items.select { |ci| ci.slot_category == slot.slot_type.category } %>
+
+        <div class="border-t-2 border-gray-900 pt-1">
+          <div class="flex justify-between items-center bg-gray-900 text-white text-[10px] font-bold uppercase px-2 py-0.5 mb-1">
+            <span>Magic Item</span>
+            <span><%= slot_name %></span>
+          </div>
+          <select id="slot_<%= slot.id %>"
+                  data-character-sheet-target="slotSelect"
+                  data-slot-id="<%= slot.id %>"
+                  data-slot-name="<%= slot_name %>"
+                  data-action="change->character-sheet#equipSlot"
+                  class="w-full rounded border-gray-300 text-xs py-1 px-2 <%= slot.character_item_id.nil? ? 'text-gray-400 bg-gray-50' : 'text-gray-900 bg-white font-semibold' %>">
+            <option value="">-- Empty --</option>
+            <% matching_items.each do |ci| %>
+              <option value="<%= ci.id %>" <%= "selected" if slot.character_item_id == ci.id %>>
+                <%= ci.display_name %>
+              </option>
+            <% end %>
+          </select>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Center Column: Character Silhouette / Summary Badge %>
+    <div class="col-span-1 flex flex-col items-center justify-center py-4">
+      <div class="w-48 h-80 rounded-full bg-gray-100 border-2 border-dashed border-gray-300 flex flex-col items-center justify-center p-4 text-center">
+        <svg class="w-32 h-56 text-gray-400" viewBox="0 0 100 200" fill="currentColor" aria-hidden="true">
+          <circle cx="50" cy="24" r="14" />
+          <path d="M30 46 C30 40, 70 40, 70 46 L78 105 L66 108 L62 65 L62 125 L68 190 L54 190 L50 135 L46 190 L32 190 L38 125 L38 65 L34 108 L22 105 Z" />
+        </svg>
+        <span class="mt-2 text-xs font-bold uppercase tracking-wider text-gray-600"><%= @character.name %></span>
+      </div>
+    </div>
+
+    <%# Right Column: Head, Shoulders, Torso, Arms, Left Ring, Right Ring %>
+    <div class="col-span-1 space-y-4">
+      <% right_slot_names.each do |slot_name| %>
+        <% slot = slots_by_name[slot_name] %>
+        <% next unless slot %>
+        <% matching_items = @character.character_items.select { |ci| ci.slot_category == slot.slot_type.category } %>
+
+        <div class="border-t-2 border-gray-900 pt-1">
+          <div class="flex justify-between items-center bg-gray-900 text-white text-[10px] font-bold uppercase px-2 py-0.5 mb-1">
+            <span>Magic Item</span>
+            <span><%= slot_name %></span>
+          </div>
+          <select id="slot_<%= slot.id %>"
+                  data-character-sheet-target="slotSelect"
+                  data-slot-id="<%= slot.id %>"
+                  data-slot-name="<%= slot_name %>"
+                  data-action="change->character-sheet#equipSlot"
+                  class="w-full rounded border-gray-300 text-xs py-1 px-2 <%= slot.character_item_id.nil? ? 'text-gray-400 bg-gray-50' : 'text-gray-900 bg-white font-semibold' %>">
+            <option value="">-- Empty --</option>
+            <% matching_items.each do |ci| %>
+              <option value="<%= ci.id %>" <%= "selected" if slot.character_item_id == ci.id %>>
+                <%= ci.display_name %>
+              </option>
+            <% end %>
+          </select>
+        </div>
+      <% end %>
+    </div>
+
+  </div>
+
+  <%# Bottom Section: Weapons, Shields, and Other Items %>
+  <div class="border-t-2 border-gray-900 pt-3 space-y-3">
+    <div class="flex items-center justify-between">
+      <h4 class="font-bold text-sm uppercase tracking-wide text-gray-900">Weapons, Shields, and Equipped Gear</h4>
+
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer select-none">
+        <input type="checkbox"
+               data-action="change->character-sheet#toggleExtraWeapons"
+               class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+         Show Side / Hidden / Long Weapons
+      </label>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <% weapon_slot_names.each do |slot_name| %>
+        <% slot = slots_by_name[slot_name] %>
+        <% next unless slot %>
+        <% matching_items = @character.character_items.select { |ci| ci.slot_category == slot.slot_type.category } %>
+        <% is_extra_weapon = extra_weapon_slots.include?(slot_name) %>
+
+        <div <%= 'data-character-sheet-target="extraWeaponRow"'.html_safe if is_extra_weapon %>
+             class="<%= 'hidden ' if is_extra_weapon %>bg-gray-50 p-2 rounded border border-gray-200">
+          <label for="slot_<%= slot.id %>" class="block text-xs font-bold text-gray-700 mb-1">
+            <%= slot_name %>
+          </label>
+          <select id="slot_<%= slot.id %>"
+                  data-character-sheet-target="slotSelect"
+                  data-slot-id="<%= slot.id %>"
+                  data-slot-name="<%= slot_name %>"
+                  data-action="change->character-sheet#equipSlot"
+                  class="w-full rounded border-gray-300 text-xs py-1 px-2 <%= slot.character_item_id.nil? ? 'text-gray-400 bg-white' : 'text-gray-900 bg-white font-semibold' %>">
+            <option value="">-- Empty --</option>
+            <% matching_items.each do |ci| %>
+              <option value="<%= ci.id %>" <%= "selected" if slot.character_item_id == ci.id %>>
+                <%= ci.display_name %>
+              </option>
+            <% end %>
+          </select>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
