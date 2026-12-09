@@ -10,7 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_152601) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_161304) do
+  create_table "character_item_special_abilities", force: :cascade do |t|
+    t.integer "character_item_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "special_ability_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["character_item_id", "special_ability_id"], name: "idx_char_item_special_abilities_unique", unique: true
+    t.index ["character_item_id"], name: "index_character_item_special_abilities_on_character_item_id"
+    t.index ["special_ability_id"], name: "index_character_item_special_abilities_on_special_ability_id"
+  end
+
   create_table "character_items", force: :cascade do |t|
     t.integer "character_id", null: false
     t.integer "charges"
@@ -94,6 +104,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_152601) do
     t.index ["name"], name: "index_slot_types_on_name", unique: true
   end
 
+  create_table "special_abilities", force: :cascade do |t|
+    t.integer "bonus_equivalent", default: 1, null: false
+    t.string "category", default: "weapon", null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.json "modifiers", default: [], null: false
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_special_abilities_on_name", unique: true
+  end
+
+  add_foreign_key "character_item_special_abilities", "character_items"
+  add_foreign_key "character_item_special_abilities", "special_abilities"
   add_foreign_key "character_items", "characters"
   add_foreign_key "character_items", "items"
   add_foreign_key "character_slots", "character_items"

@@ -305,15 +305,35 @@ export default class extends Controller {
         const hideAbil = hideFin ? this.dexMod : this.strMod
         const longAbil = longFin ? this.dexMod : this.strMod
 
+        const formatExtra = (weapon) => {
+            const extras = weapon?.weaponStats?.extraDamage || []
+            return extras.length > 0 ? ` ${extras.join(" ")}` : ""
+        }
+
         const isTwoHandedMelee = Boolean(primaryWeapon?.weaponStats?.twoHanded) && !mainFin
         const mainStrDmg = isTwoHandedMelee ? Math.floor(this.strMod * 1.5) : this.strMod
 
-        this.mainHitTargets.forEach((t) => (t.textContent = `+${mainAbil + this.bab + mainEnh + globalAtkBonus} melee (${mainDie} + ${mainStrDmg + mainEnh + globalDmgBonus})`))
-        this.sideHitTargets.forEach((t) => (t.textContent = sideDie ? `+${sideAbil + this.bab + sideEnh + globalAtkBonus} melee (${sideDie} + ${this.strMod + sideEnh + globalDmgBonus})` : ""))
-        this.hideHitTargets.forEach((t) => (t.textContent = hideDie ? `+${hideAbil + this.bab + hideEnh + globalAtkBonus} melee (${hideDie} + ${this.strMod + hideEnh + globalDmgBonus})` : ""))
-        this.longHitTargets.forEach((t) => (t.textContent = longDie ? `+${longAbil + this.bab + longEnh + globalAtkBonus} ranged (${longDie} + ${longEnh + globalDmgBonus})` : ""))
+        this.mainHitTargets.forEach((t) => {
+            t.textContent = `+${mainAbil + this.bab + mainEnh + globalAtkBonus} melee (${mainDie} + ${mainStrDmg + mainEnh + globalDmgBonus}${formatExtra(primaryWeapon)})`
+        })
 
+        this.sideHitTargets.forEach((t) => {
+            t.textContent = sideDie
+                ? `+${sideAbil + this.bab + sideEnh + globalAtkBonus} melee (${sideDie} + ${this.strMod + sideEnh + globalDmgBonus}${formatExtra(sideWeapon)})`
+                : ""
+        })
 
+        this.hideHitTargets.forEach((t) => {
+            t.textContent = hideDie
+                ? `+${hideAbil + this.bab + hideEnh + globalAtkBonus} melee (${hideDie} + ${this.strMod + hideEnh + globalDmgBonus}${formatExtra(hideWeapon)})`
+                : ""
+        })
+
+        this.longHitTargets.forEach((t) => {
+            t.textContent = longDie
+                ? `+${longAbil + this.bab + longEnh + globalAtkBonus} ranged (${longDie} + ${longEnh + globalDmgBonus}${formatExtra(longWeapon)})`
+                : ""
+        })
         // Full Attack Routine (uses Primary Hand + Offhand weapon when Two-Weapon Fighting)
         const offhandIsWeapon = Boolean(offhandWeapon?.weaponStats?.damageDie)
         const activeTwf = this.feats.twf && offhandIsWeapon

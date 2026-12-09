@@ -4,10 +4,31 @@ class CharacterItem < ApplicationRecord
   has_one :character_slot, dependent: :nullify
   has_many :loadout_slots, dependent: :nullify
 
+  has_many :character_item_special_abilities, dependent: :destroy
+  has_many :special_abilities, through: :character_item_special_abilities
+
   delegate :slot_category, :description, to: :item
 
+  def enhancement_bonus
+    Array(custom_modifiers)
+      .select { |m| m["stat"] == "attack_roll" && m["type"] == "enhancement" }
+      .map { |m| m["value"].to_i }
+      .max || 0
+  end
+
+  def effective_bonus_equivalent
+    enhancement_bonus + special_abilities.sum(:bonus_equivalent)
+  end
+
   def display_name
-    custom_name.presence || item.name
+    return custom_name if custom_name.present?
+
+    base = enhancement_bonus > 0 ? "#{item.name} +#{enhancement_bonus}" : item.name
+    if special_abilities.any?
+      "#{base} (#{special_abilities.pluck(:name).join(' ')})"
+    else
+      base
+    end
   end
 
   def equipped?
@@ -16,6 +37,11 @@ class CharacterItem < ApplicationRecord
 
   def effective_modifiers
     Array(item.base_modifiers) + Array(custom_modifiers)
+  end
+
+  def effective_modifiers
+    ability_mods = special_abilities.flat_map { |sa| Array(sa.modifiers) }
+    Array(item.base_modifiers) + Array(custom_modifiers) + ability_mods
   end
 
   def two_handed?

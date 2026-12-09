@@ -110,7 +110,7 @@ class CharacterItemsController < ApplicationController
           Array(ci.custom_modifiers) == Array(new_item.custom_modifiers)
       end
     end
-    
+
     def set_character
       @character = Character.find(params.expect(:character_id))
     end
@@ -120,6 +120,12 @@ class CharacterItemsController < ApplicationController
     end
 
     def character_item_params
-      params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes ])
+    permitted = params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes, special_ability_ids: [] ])
+    # Only attach weapon special abilities if the selected item is a weapon (and not a shield)
+    selected_item = Item.find_by(id: permitted[:item_id])
+    unless selected_item&.slot_category == "weapon" && !selected_item.shield?
+      permitted.delete(:special_ability_ids)
     end
+    permitted
+  end
 end
