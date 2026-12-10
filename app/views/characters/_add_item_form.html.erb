@@ -4,12 +4,25 @@
 
   <div class="sm:col-span-4">
     <%= f.label :item_id, "Rulebook Item", class: "block text-xs font-medium text-gray-700 mb-1" %>
+    <%
+      category_order = ["Weapon", "Shield", "Body", "Head", "Face", "Throat", "Shoulders", "Torso", "Arms", "Hands", "Ring", "Waist", "Feet", "Consumables & Slotless"]
+
+      grouped_items = Item.order(:name)
+                          .group_by do |i|
+                            if i.shield?
+                              "Shield"
+                            elsif i.slot_category.present?
+                              i.slot_category.titleize
+                            else
+                              "Consumables & Slotless"
+                            end
+                          end
+                          .sort_by { |group_name, _| category_order.index(group_name) || 99 }
+                          .to_h
+                          .transform_values { |items| items.map { |i| [i.name, i.id] } }
+    %>
     <%= f.select :item_id,
-                 grouped_options_for_select(
-                   Item.order(:slot_category, :name)
-                       .group_by { |i| i.slot_category&.titleize || "Consumables & Slotless" }
-                       .transform_values { |items| items.map { |i| [i.name, i.id] } }
-                 ),
+                 grouped_options_for_select(grouped_items),
                  { prompt: "Select an SRD item..." },
                  required: true,
                  class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
@@ -42,15 +55,22 @@
                  class: "w-full rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-500 cursor-pointer" %>
   </div>
 
-  <div class="sm:col-span-12 pt-1">
+    <div class="sm:col-span-12 pt-1">
     <%= f.label :special_ability_ids,
-                "Weapon Special Abilities (Requires +1 or higher Enhancement Bonus — Hold Ctrl/Cmd to select multiple)",
+                "Weapon / Armor / Shield Special Abilities (Requires +1 or higher Enhancement Bonus — Hold Ctrl/Cmd to select multiple)",
                 class: "block text-xs font-medium text-gray-700 mb-1" %>
-    <%= f.collection_select :special_ability_ids,
-                            SpecialAbility.where(category: "weapon").order(:bonus_equivalent, :name),
-                            :id,
-                            ->(sa) { "#{sa.name} (+#{sa.bonus_equivalent} equiv.)" },
-                            { include_hidden: false },
-                            { multiple: true, size: 10, class: "w-full rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900" } %>
+    <%= f.select :special_ability_ids,
+                 grouped_options_for_select(
+                   SpecialAbility.order(:category, :bonus_equivalent, :name)
+                                 .group_by { |sa| "#{sa.category.titleize} Abilities" }
+                                 .transform_values { |list| list.map { |sa| ["#{sa.name} (+#{sa.bonus_equivalent} equiv.)", sa.id] } }
+                 ),
+                 { include_hidden: false },
+                 {
+                   multiple: true,
+                   size: 6,
+                   style: "color: #111827; background-color: #ffffff; min-height: 7.5rem;",
+                   class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900"
+                 } %>
   </div>
 <% end %>

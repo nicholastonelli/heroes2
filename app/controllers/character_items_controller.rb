@@ -120,12 +120,25 @@ class CharacterItemsController < ApplicationController
     end
 
     def character_item_params
-    permitted = params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes, special_ability_ids: [] ])
-    # Only attach weapon special abilities if the selected item is a weapon (and not a shield)
-    selected_item = Item.find_by(id: permitted[:item_id])
-    unless selected_item&.slot_category == "weapon" && !selected_item.shield?
-      permitted.delete(:special_ability_ids)
+      permitted = params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes, special_ability_ids: [] ])
+      selected_item = Item.find_by(id: permitted[:item_id])
+
+      expected_category =
+        if selected_item&.shield?
+          "shield"
+        elsif selected_item&.slot_category == "body"
+          "armor"
+        elsif selected_item&.slot_category == "weapon"
+          "weapon"
+        end
+
+      if expected_category && permitted[:special_ability_ids].present?
+        valid_ids = SpecialAbility.where(id: permitted[:special_ability_ids], category: expected_category).pluck(:id).map(&:to_s)
+        permitted[:special_ability_ids] = valid_ids
+      else
+        permitted.delete(:special_ability_ids)
+      end
+
+      permitted
     end
-    permitted
-  end
 end

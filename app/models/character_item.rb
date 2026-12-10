@@ -11,9 +11,16 @@ class CharacterItem < ApplicationRecord
 
   def enhancement_bonus
     Array(custom_modifiers)
-      .select { |m| m["stat"] == "attack_roll" && m["type"] == "enhancement" }
+      .select { |m| %w[enhancement armor_enhancement shield_enhancement].include?(m["type"]) }
       .map { |m| m["value"].to_i }
       .max || 0
+  end
+
+  def gear_type
+    return "shield" if item.shield?
+    return "armor" if slot_category == "body"
+    return "weapon" if slot_category == "weapon"
+    nil
   end
 
   def effective_bonus_equivalent
