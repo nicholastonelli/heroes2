@@ -7,6 +7,9 @@ Rails.application.routes.draw do
 
   # Characters and everything owned by a specific character
   resources :characters do
+    member do
+      post :claim
+    end
     resources :character_items, only: [:create, :edit, :update, :destroy] do
       member do
         post :consume

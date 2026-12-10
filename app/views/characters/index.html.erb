@@ -18,7 +18,22 @@
           </p>
         </div>
 
+        <p class="text-xs mt-1">
+          <% if character.user.present? %>
+            <span class="text-gray-500">Player: <strong><%= character.user.email_address %></strong></span>
+          <% else %>
+            <span class="text-amber-600 font-medium">Unclaimed Character</span>
+          <% end %>
+        </p>
+
         <div class="flex items-center gap-2">
+
+        <% if authenticated? && character.user_id.nil? %>
+          <%= button_to "Claim",
+                        claim_character_path(character),
+                        method: :post,
+                        class: "rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-500 cursor-pointer" %>
+        <% end %>
           <%= link_to "Open Sheet", character_path(character), class: "rounded-md bg-indigo-600 px-3.5 py-2 text-sm font-semibold shadow-sm hover:bg-indigo-500" %>
           <%= link_to "Edit", edit_character_path(character), class: "rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200" %>
         </div>

@@ -1,5 +1,6 @@
 class CharactersController < ApplicationController
-  before_action :set_character, only: %i[ show edit update destroy ]
+   before_action :set_character, only: %i[ show edit update destroy claim ]
+  before_action :authorize_character_owner!, only: %i[ edit update destroy ]
 
   # GET /characters or /characters.json
   def index
@@ -57,6 +58,15 @@ class CharactersController < ApplicationController
     end
   end
 
+  def claim
+    if @character.user_id.present?
+      redirect_to character_path(@character), alert: "#{@character.name} is already claimed by another player."
+    else
+      @character.update!(user: Current.user)
+      redirect_to character_path(@character), notice: "You have claimed #{@character.name}!"
+    end
+  end
+
   private
     # Use callbacks to share common setup or constraints between actions.
     def set_character
@@ -65,13 +75,18 @@ class CharactersController < ApplicationController
 
     # Only allow a list of trusted parameters through.
     def character_params
-  params.expect(character: [
-    :name, :bab, :health, :level, :gold,
-    :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma,
-    :fortitude, :reflex, :will,
-    skill_ranks: {}
-  ])
-end
+      params.expect(character: [
+        :name, :bab, :health, :level, :gold,
+        :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma,
+        :fortitude, :reflex, :will,
+        skill_ranks: {}
+      ])
+    end
 
 
+    def authorize_character_owner!
+    unless Current.user&.can_manage_character?(@character)
+      redirect_to character_path(@character), alert: "You do not have permission to modify #{@character.name}."
+    end
+  end
 end

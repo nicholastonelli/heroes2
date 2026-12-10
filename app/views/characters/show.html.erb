@@ -26,12 +26,28 @@
 
 
 
+
 <div data-controller="character-sheet"
      data-character-sheet-data-value="<%= @character.to_json %>"
      data-character-sheet-items-catalog-value="<%= items_catalog.to_json %>"
      class="divide-y divide-gray-200 overflow-hidden rounded-lg shadow-sm">
 
   <%# Make sure targets inside _character_card use data-character-sheet-target="..." %>
+
+  <div class="px-4 py-3 sm:px-6 bg-gray-100 border-b border-gray-200 flex items-center justify-between text-xs">
+    <% if @character.user.present? %>
+      <span class="text-gray-700">
+        Controlled by: <strong><%= @character.user.email_address %></strong>
+        <%= "(You)" if Current.user == @character.user %>
+      </span>
+    <% elsif authenticated? %>
+      <span class="text-amber-800 font-medium">This character is currently unowned.</span>
+      <%= button_to "Claim #{@character.name}",
+                    claim_character_path(@character),
+                    method: :post,
+                    class: "rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-500 cursor-pointer" %>
+    <% end %>
+  </div>
   <%= render partial: "character_card", locals: { character: @character } %>
 
   <%# Quick-Switch Loadouts Bar %>
