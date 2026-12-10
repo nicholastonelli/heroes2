@@ -15,8 +15,9 @@ export default class extends Controller {
         "fullHit", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
-        "saves", "skills"
+        "saves", "skills", "equippedValue"
     ]
+
 
     toggleExtraWeapons(event) {
         const show = event.currentTarget.checked
@@ -161,6 +162,7 @@ export default class extends Controller {
         this.updateSaves(activeItems)
         this.updateSkills(activeItems)
         this.updateWeaponsAndAttacks(activeItems)
+        this.updateGearValue(equippedItems)
     }
 
     updateSaves(activeItems) {
@@ -208,6 +210,17 @@ export default class extends Controller {
             .join(", ")
 
         this.skillsTargets.forEach((t) => (t.textContent = skillsText))
+    }
+
+    updateGearValue(equippedItems) {
+        if (!this.hasEquippedValueTarget) return
+
+        const totalGp = equippedItems.reduce((sum, item) => sum + (Number(item.totalCost) || 0), 0)
+        const formatted = Number.isInteger(totalGp)
+            ? `${totalGp.toLocaleString("en-US")} gp`
+            : `${totalGp.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} gp`
+
+        this.equippedValueTargets.forEach((t) => (t.textContent = formatted))
     }
 
     calculateAbilityMods() {

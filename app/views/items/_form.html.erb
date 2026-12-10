@@ -80,6 +80,12 @@
                       {},
                       class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm bg-white" %>
     </div>
+
+    <div>
+      <%= form.label :cost, "Cost (gp)", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :cost, step: 0.01, min: 0, placeholder: "e.g., 2000", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
+    </div>
+
   </div>
 
   <div>

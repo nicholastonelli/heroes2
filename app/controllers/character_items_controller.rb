@@ -142,7 +142,7 @@ class CharacterItemsController < ApplicationController
     end
 
     def character_item_params
-      permitted = params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes, special_ability_ids: [] ])
+      permitted = params.expect(character_item: [ :item_id, :custom_name, :quantity, :charges, :notes, :cost, special_ability_ids: [] ])
       selected_item = Item.find_by(id: permitted[:item_id])
 
       expected_category =

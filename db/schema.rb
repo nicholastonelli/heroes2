@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_161304) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_164711) do
   create_table "character_item_special_abilities", force: :cascade do |t|
     t.integer "character_item_id", null: false
     t.datetime "created_at", null: false
@@ -24,6 +24,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_161304) do
   create_table "character_items", force: :cascade do |t|
     t.integer "character_id", null: false
     t.integer "charges"
+    t.decimal "cost", precision: 10, scale: 2
     t.datetime "created_at", null: false
     t.json "custom_modifiers", default: []
     t.string "custom_name"
@@ -68,6 +69,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_161304) do
 
   create_table "items", force: :cascade do |t|
     t.json "base_modifiers", default: [], null: false
+    t.decimal "cost", precision: 10, scale: 2, default: "0.0", null: false
     t.datetime "created_at", null: false
     t.text "description"
     t.string "name"

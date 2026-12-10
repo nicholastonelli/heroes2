@@ -23,6 +23,31 @@ class CharacterItem < ApplicationRecord
     nil
   end
 
+  def unit_cost
+    return cost if cost.present?
+
+    base = item.cost.to_d
+    eff_bonus = effective_bonus_equivalent
+
+    if eff_bonus > 0 && gear_type.present?
+      multiplier = gear_type == "weapon" ? 2000 : 1000
+      masterwork_fee = gear_type == "weapon" ? 300 : 150
+      base + masterwork_fee + (eff_bonus**2 * multiplier)
+    else
+      base
+    end
+  end
+
+  def total_cost
+    unit_cost * [quantity.to_i, 1].max
+  end
+
+  def formatted_cost
+    val = total_cost
+    return "0 gp" if val.to_f.zero?
+    val % 1 == 0 ? "#{val.to_i.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse} gp" : "#{val} gp"
+  end
+
   def effective_bonus_equivalent
     enhancement_bonus + special_abilities.sum(:bonus_equivalent)
   end

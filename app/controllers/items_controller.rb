@@ -63,7 +63,7 @@ end
   end
 
   def item_params
-    permitted = params.expect(item: [ :name, :description, :slot_category ])
+    permitted = params.expect(item: [ :name, :description, :slot_category, :cost ])
     permitted[:slot_category] = nil if permitted[:slot_category].blank?
     permitted[:base_modifiers] = parsed_modifiers if params.key?(:modifiers)
     permitted
