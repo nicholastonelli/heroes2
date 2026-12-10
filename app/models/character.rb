@@ -1,6 +1,7 @@
 class Character < ApplicationRecord
   STACKABLE_BONUS_TYPES = %w[dodge circumstance racial untyped].freeze
 
+  belongs_to :user, optional: true
   has_many :character_items, dependent: :destroy
   has_many :items, through: :character_items
   has_many :character_slots, dependent: :destroy

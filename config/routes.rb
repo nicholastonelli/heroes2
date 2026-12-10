@@ -1,6 +1,10 @@
 Rails.application.routes.draw do
+  resource :session
+  resources :passwords, param: :token
   resources :character_slots
   resources :character_items
+  resource :registration, only: [:new, :create]
+
   # Characters and everything owned by a specific character
   resources :characters do
     resources :character_items, only: [:create, :edit, :update, :destroy] do
