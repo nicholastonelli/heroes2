@@ -1,0 +1,110 @@
+<%
+  stat_options = [
+    ["Extra Weapon Damage (e.g. +1d6 fire)", "extraDamage"],
+    ["Special Ability Text", "specAbil"],
+    ["Armor Class", "armor_class"],
+    ["Attack Roll", "attack_roll"],
+    ["Damage Roll", "damage_roll"],
+    ["Hide", "hide"],
+    ["Move Silently", "move_silently"],
+    ["Escape Artist", "escape_artist"],
+    ["Spot", "spot"],
+    ["Fortitude Save", "fortitude"],
+    ["Reflex Save", "reflex"],
+    ["Will Save", "will"]
+  ]
+
+  bonus_types = %w[fire cold electricity acid sonic holy unholy nonlethal weapon armor shield deflection competence enhancement untyped]
+%>
+
+<%= form_with(model: special_ability, data: { controller: "item-form" }, class: "space-y-5") do |form| %>
+  <% if special_ability.errors.any? %>
+    <div class="bg-red-50 text-red-600 px-4 py-3 rounded-lg text-sm">
+      <p class="font-bold"><%= pluralize(special_ability.errors.count, "error") %> prevented saving:</p>
+      <ul class="list-disc pl-5 mt-1">
+        <% special_ability.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+    <div class="sm:col-span-6">
+      <%= form.label :name, "Enchantment Name", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.text_field :name, required: true, placeholder: "e.g., Flaming Burst", class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
+    </div>
+
+    <div class="sm:col-span-3">
+      <%= form.label :category, "Gear Type", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.select :category,
+                      [["Weapon", "weapon"], ["Armor", "armor"], ["Shield", "shield"]],
+                      {},
+                      class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm bg-white" %>
+    </div>
+
+    <div class="sm:col-span-3">
+      <%= form.label :bonus_equivalent, "Bonus Cost (+0 to +5)", class: "block text-sm font-medium text-gray-700" %>
+      <%= form.number_field :bonus_equivalent, min: 0, max: 5, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
+    </div>
+  </div>
+
+  <div>
+    <%= form.label :description, "Rulebook Description", class: "block text-sm font-medium text-gray-700" %>
+    <%= form.text_area :description, rows: 2, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
+  </div>
+
+  <%# Dynamic Modifiers Builder (Reuses item-form Stimulus controller) %>
+  <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 space-y-3">
+    <div class="flex items-center justify-between">
+      <h4 class="text-sm font-bold text-gray-900">Mechanical Modifiers &amp; Special Rules</h4>
+      <button type="button"
+              data-action="click->item-form#addRow"
+              class="rounded bg-blue-600 px-3 py-1 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer">
+        + Add Modifier
+      </button>
+    </div>
+
+    <div data-item-form-target="container" class="space-y-2">
+      <% existing_mods = Array(special_ability.modifiers).presence || [{}] %>
+      <% existing_mods.each_with_index do |mod, idx| %>
+        <div data-modifier-row class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded border border-gray-200">
+          <div class="sm:col-span-5">
+            <%= select_tag "modifiers[#{idx}][stat]", options_for_select(stat_options, mod["stat"]), prompt: "Select effect...", class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+          </div>
+          <div class="sm:col-span-3">
+            <%= select_tag "modifiers[#{idx}][type]", options_for_select(bonus_types.map { |t| [t.titleize, t] }, mod["type"] || "weapon"), class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+          </div>
+          <div class="sm:col-span-3">
+            <%= text_field_tag "modifiers[#{idx}][value]", mod["value"], placeholder: "e.g. +1d6 fire or 5", class: "w-full rounded border-gray-300 text-xs py-1.5 px-2" %>
+          </div>
+          <div class="sm:col-span-1 text-right">
+            <button type="button" data-action="click->item-form#removeRow" class="text-xs font-medium text-red-600 hover:text-red-800 px-1.5 py-1 cursor-pointer">✕</button>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <template data-item-form-target="template">
+      <div data-modifier-row class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2 rounded border border-gray-200">
+        <div class="sm:col-span-5">
+          <%= select_tag "modifiers[NEW_RECORD][stat]", options_for_select(stat_options), prompt: "Select effect...", class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+        </div>
+        <div class="sm:col-span-3">
+          <%= select_tag "modifiers[NEW_RECORD][type]", options_for_select(bonus_types.map { |t| [t.titleize, t] }, "weapon"), class: "w-full rounded border-gray-300 text-xs py-1.5 px-2 bg-white" %>
+        </div>
+        <div class="sm:col-span-3">
+          <%= text_field_tag "modifiers[NEW_RECORD][value]", nil, placeholder: "e.g. +1d6 fire or 5", class: "w-full rounded border-gray-300 text-xs py-1.5 px-2" %>
+        </div>
+        <div class="sm:col-span-1 text-right">
+          <button type="button" data-action="click->item-form#removeRow" class="text-xs font-medium text-red-600 hover:text-red-800 px-1.5 py-1 cursor-pointer">✕</button>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <div class="flex items-center gap-3">
+    <%= form.submit class: "rounded-lg py-2.5 px-5 bg-blue-600 text-white font-medium text-sm cursor-pointer hover:bg-blue-500" %>
+    <%= link_to "Cancel", special_abilities_path, class: "rounded-lg py-2.5 px-4 bg-gray-100 text-gray-700 font-medium text-sm hover:bg-gray-200" %>
+  </div>
+<% end %>

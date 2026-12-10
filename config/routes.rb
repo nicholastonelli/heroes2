@@ -3,7 +3,7 @@ Rails.application.routes.draw do
   resources :character_items
   # Characters and everything owned by a specific character
   resources :characters do
-    resources :character_items, only: [:create, :update, :destroy] do
+    resources :character_items, only: [:create, :edit, :update, :destroy] do
       member do
         post :consume
       end
@@ -18,8 +18,11 @@ Rails.application.routes.draw do
     end
   end
 
+    # Global rulebook / system tables
   resources :items
   resources :slot_types
+  resources :special_abilities, except: [:show]
+
   # Keep your existing health check, PWA, root, and avery routes below:
   get "up" => "rails/health#show", as: :rails_health_check
   get "manifest" => "rails/pwa#manifest", as: :rails_manifest

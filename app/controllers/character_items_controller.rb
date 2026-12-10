@@ -57,16 +57,15 @@ class CharacterItemsController < ApplicationController
     end
   end
 
-  # PATCH/PUT /characters/:character_id/character_items/1
+  # PATCH/PUT /characters/:character_id/character_items/:id
   def update
-    respond_to do |format|
-      if @character_item.update(character_item_params)
-        format.html { redirect_to character_path(@character), notice: "Item updated.", status: :see_other }
-        format.json { render :show, status: :ok, location: [@character, @character_item] }
-      else
-        format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: @character_item.errors, status: :unprocessable_entity }
-      end
+    @character_item.assign_attributes(character_item_params)
+    apply_enhancement_bonus(@character_item) if params.key?(:enhancement_bonus)
+
+    if @character_item.save
+      redirect_to character_path(@character), notice: "Updated #{@character_item.display_name}.", status: :see_other
+    else
+      render :edit, status: :unprocessable_entity
     end
   end
 
@@ -99,6 +98,29 @@ class CharacterItemsController < ApplicationController
   end
 
   private
+
+    def apply_enhancement_bonus(record)
+      enhancement = params[:enhancement_bonus].to_i
+
+      # Remove any prior enhancement entries before applying the new level
+      remaining_mods = Array(record.custom_modifiers).reject do |m|
+        %w[enhancement armor_enhancement shield_enhancement].include?(m["type"])
+      end
+
+      if enhancement > 0 && record.item.present?
+        if record.item.shield?
+          remaining_mods << { "stat" => "armor_class", "type" => "shield_enhancement", "value" => enhancement }
+        elsif record.item.slot_category == "weapon"
+          remaining_mods << { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement }
+          remaining_mods << { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
+        elsif record.item.slot_category == "body"
+          remaining_mods << { "stat" => "armor_class", "type" => "armor_enhancement", "value" => enhancement }
+        end
+      end
+
+      record.custom_modifiers = remaining_mods
+    end
+
 
     def find_matching_backpack_stack(new_item)
       return nil unless new_item.item&.slot_category.nil?

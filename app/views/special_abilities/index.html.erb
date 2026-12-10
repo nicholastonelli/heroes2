@@ -1,0 +1,104 @@
+<div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
+  <% if notice.present? %>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
+  <% end %>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+    <div>
+      <h1 class="font-bold text-3xl text-gray-900">Special Abilities Catalog</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        D&amp;D 3.5e Weapon, Armor, and Shield Enchantments (<%= @special_abilities.count %> total)
+      </p>
+    </div>
+
+    <%= link_to "+ New Special Ability",
+                new_special_ability_path,
+                class: "rounded-lg py-2.5 px-4 bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-500" %>
+  </div>
+
+  <% @special_abilities.group_by(&:category).each do |category, abilities| %>
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div class="bg-gray-900 text-white px-4 py-2 flex items-center justify-between">
+        <h2 class="font-bold text-xs uppercase tracking-wider"><%= category.titleize %> Special Abilities</h2>
+        <span class="text-xs text-gray-400"><%= pluralize(abilities.count, "enchantment") %></span>
+      </div>
+
+      <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
+          <tr>
+            <th class="py-2.5 px-4 w-52">Name</th>
+            <th class="py-2.5 px-4 w-28">Cost</th>
+            <th class="py-2.5 px-4">Modifiers &amp; Effects</th>
+            <th class="py-2.5 px-4">Description</th>
+            <th class="py-2.5 px-4 text-right w-36">Actions</th>
+          </tr>
+        </thead>
+                <tbody class="divide-y divide-gray-100 bg-white">
+          <% abilities.each do |sa| %>
+            <tr class="hover:bg-gray-50">
+              <td class="py-3 px-4 font-semibold text-gray-900 align-top">
+                <%= sa.name %>
+              </td>
+
+              <td class="py-3 px-4 align-top">
+                <span class="inline-flex items-center rounded bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+                  +<%= sa.bonus_equivalent %> bonus
+                </span>
+              </td>
+
+              <td class="py-3 px-4 align-top">
+                <% mods = Array(sa.modifiers) %>
+                <% if mods.any? %>
+                  <div class="flex flex-wrap gap-1.5">
+                    <% mods.each do |mod| %>
+                      <%
+                        stat_label = mod["stat"].to_s.titleize
+                        val = mod["value"]
+                        badge_text =
+                          if val.is_a?(Integer)
+                            "#{val >= 0 ? "+#{val}" : val} #{stat_label}"
+                          elsif mod["stat"] == "extraDamage"
+                            val.to_s
+                          elsif mod["stat"] == "specAbil"
+                            "Special Rule"
+                          else
+                            "#{stat_label}: #{val}"
+                          end
+                      %>
+                      <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10">
+                        <%= badge_text %>
+                      </span>
+                    <% end %>
+                  </div>
+                <% else %>
+                  <span class="text-xs italic text-gray-400">None</span>
+                <% end %>
+              </td>
+
+              <td class="py-3 px-4 text-xs text-gray-600 align-top">
+                <%= sa.description %>
+              </td>
+
+              <td class="py-3 px-4 text-right align-top whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <%= link_to "Edit",
+                              edit_special_ability_path(sa),
+                              class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200" %>
+                  <%= button_to "Delete",
+                                special_ability_path(sa),
+                                method: :delete,
+                                data: { turbo_confirm: "Delete '#{sa.name}'?" },
+                                class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>
+
