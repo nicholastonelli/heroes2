@@ -9,7 +9,7 @@ class RegistrationsController < ApplicationController
     @user = User.new(registration_params)
     if @user.save
       start_new_session_for(@user)
-      redirect_to root_path, notice: "Welcome to Heroes 2, #{@user.email_address}!"
+      redirect_to root_path, notice: "Welcome to Heroes App, #{@user.email_address}!"
     else
       render :new, status: :unprocessable_entity
     end

@@ -67,3 +67,5 @@ end
 
 gem "tailwindcss-rails", "~> 4.4"
 
+
+gem "letter_opener", "~> 1.10", group: :development

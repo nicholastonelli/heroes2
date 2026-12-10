@@ -1,43 +1,123 @@
-<div class="w-full max-w-4xl mx-auto px-4 py-8">
+<div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
   <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice">
+      <%= notice %>
+    </p>
+  <% end %>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert">
+      <%= alert %>
+    </p>
   <% end %>
 
-  <div class="flex justify-between items-center mb-6">
-    <h1 class="font-bold text-4xl">Characters</h1>
-    <%= link_to "New character", new_character_path, class: "rounded-lg py-3 px-5 bg-blue-600 text-white block font-medium hover:bg-blue-500" %>
+  <%# Page Header %>
+  <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+    <div>
+      <h1 class="font-bold text-3xl text-gray-900">Party Roster</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Manage character sheets, equipment loadouts, and player assignments
+      </p>
+    </div>
+
+    <%= link_to "+ New Character",
+                new_character_path,
+                class: "rounded-lg py-2.5 px-4 bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-500" %>
   </div>
 
-  <div id="characters" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    <% @characters.each do |character| %>
-      <div class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm flex items-center justify-between">
-        <div>
-          <h2 class="text-xl font-bold text-gray-900"><%= character.name %></h2>
-          <p class="text-sm text-gray-500">
-            Level <%= character.level %> • BAB +<%= character.bab %> • HP <%= character.health %>
-          </p>
-        </div>
+  <%# Full-Width Roster Table %>
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-2.5 flex items-center justify-between">
+      <span class="font-bold text-xs uppercase tracking-wider">Active Characters</span>
+      <span class="text-xs text-gray-400"><%= pluralize(@characters.count, "hero") %></span>
+    </div>
 
-        <p class="text-xs mt-1">
-          <% if character.user.present? %>
-            <span class="text-gray-500">Player: <strong><%= character.user.email_address %></strong></span>
-          <% else %>
-            <span class="text-amber-600 font-medium">Unclaimed Character</span>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
+          <tr>
+            <th class="py-3 px-5">Character</th>
+            <th class="py-3 px-4">Combat Vitals</th>
+            <th class="py-3 px-4">Ability Scores</th>
+            <th class="py-3 px-4">Purse</th>
+            <th class="py-3 px-4">Controlled By</th>
+            <th class="py-3 px-5 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200 bg-white">
+          <% @characters.includes(:user).order(:id).each do |character| %>
+            <tr class="hover:bg-gray-50 transition-colors">
+              <%# Name & Avatar Initial %>
+              <td class="py-4 px-5 whitespace-nowrap">
+                <div class="flex items-center gap-3">
+                  <div class="size-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                    <%= character.name.first.upcase %>
+                  </div>
+                  <div>
+                    <%= link_to character.name, character_path(character), class: "font-bold text-base text-gray-900 hover:text-blue-600" %>
+                    <div class="text-xs text-gray-500">Level <%= character.level %> Human</div>
+                  </div>
+                </div>
+              </td>
+
+              <%# HP & BAB %>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <div class="flex items-center gap-2 text-xs">
+                  <span class="rounded bg-red-50 px-2 py-0.5 font-semibold text-red-700 ring-1 ring-inset ring-red-600/10">
+                    HP <%= character.health %>
+                  </span>
+                  <span class="rounded bg-gray-100 px-2 py-0.5 font-semibold text-gray-700">
+                    BAB +<%= character.bab %>
+                  </span>
+                </div>
+              </td>
+
+              <%# Compact Ability Scores %>
+              <td class="py-4 px-4 whitespace-nowrap font-mono text-xs text-gray-700">
+                STR <%= character.strength %> • DEX <%= character.dexterity %> • CON <%= character.constitution %><br>
+                INT <%= character.intelligence %> • WIS <%= character.wisdom %> • CHA <%= character.charisma %>
+              </td>
+
+              <%# Gold Purse %>
+              <td class="py-4 px-4 whitespace-nowrap font-mono text-xs font-semibold text-amber-700">
+                <%= character.gold % 1 == 0 ? "#{character.gold.to_i} gp" : "#{character.gold} gp" %>
+              </td>
+
+              <%# Player Assignment %>
+              <td class="py-4 px-4 whitespace-nowrap text-xs">
+                <% if character.user.present? %>
+                  <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-1 font-medium text-indigo-700">
+                    <%= character.user.email_address %>
+                  </span>
+                <% else %>
+                  <span class="inline-flex items-center rounded-md bg-amber-50 px-2 py-1 font-medium text-amber-800">
+                    Unclaimed
+                  </span>
+                <% end %>
+              </td>
+
+              <%# Actions %>
+              <td class="py-4 px-5 whitespace-nowrap text-right">
+                <div class="inline-flex items-center gap-2">
+                  <% if authenticated? && character.user_id.nil? %>
+                    <%= button_to "Claim",
+                                  claim_character_path(character),
+                                  method: :post,
+                                  class: "rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-500 cursor-pointer" %>
+                  <% end %>
+
+                  <%= link_to "Open Sheet",
+                              character_path(character),
+                              class: "rounded bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-500" %>
+
+                  <%= link_to "Edit",
+                              edit_character_path(character),
+                              class: "rounded bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-200" %>
+                </div>
+              </td>
+            </tr>
           <% end %>
-        </p>
-
-        <div class="flex items-center gap-2">
-
-        <% if authenticated? && character.user_id.nil? %>
-          <%= button_to "Claim",
-                        claim_character_path(character),
-                        method: :post,
-                        class: "rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-500 cursor-pointer" %>
-        <% end %>
-          <%= link_to "Open Sheet", character_path(character), class: "rounded-md bg-indigo-600 px-3.5 py-2 text-sm font-semibold shadow-sm hover:bg-indigo-500" %>
-          <%= link_to "Edit", edit_character_path(character), class: "rounded-md bg-gray-100 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200" %>
-        </div>
-      </div>
-    <% end %>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>

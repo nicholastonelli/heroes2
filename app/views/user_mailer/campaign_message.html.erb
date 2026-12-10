@@ -1,0 +1,9 @@
+<p><strong>From:</strong> <%= @sender.email_address %> (<%= @sender.role.upcase %>)</p>
+<hr>
+<div style="white-space: pre-line; font-family: sans-serif; line-height: 1.5;">
+  <%= @body %>
+</div>
+<hr>
+<p style="font-size: 12px; color: #666;">
+  Sent via <%= link_to "Heroes App", root_url %>
+</p>
