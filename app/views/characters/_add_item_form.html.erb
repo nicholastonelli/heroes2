@@ -55,6 +55,13 @@
                  class: "w-full rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-500 cursor-pointer" %>
   </div>
 
+  <div class="sm:col-span-12 flex items-center justify-between pt-1">
+    <label class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-900 cursor-pointer select-none">
+      <%= check_box_tag :pay_with_gold, "1", false, class: "rounded border-amber-400 text-amber-600 focus:ring-amber-500" %>
+      Deduct item cost from <%= character.name %>'s gold purse (<%= character.gold.to_i %> gp available)
+    </label>
+  </div>
+
     <div class="sm:col-span-12 pt-1">
     <%= f.label :special_ability_ids,
                 "Weapon / Armor / Shield Special Abilities (Requires +1 or higher Enhancement Bonus — Hold Ctrl/Cmd to select multiple)",

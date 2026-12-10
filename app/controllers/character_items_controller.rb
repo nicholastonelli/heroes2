@@ -43,6 +43,16 @@ class CharacterItemsController < ApplicationController
       end
     end
 
+    item_cost = new_item.total_cost
+
+    if params[:pay_with_gold] == "1"
+      if @character.gold < item_cost
+        redirect_to character_path(@character), alert: "Not enough gold! Needs #{new_item.formatted_cost}, but #{@character.name} only has #{@character.gold} gp."
+        return
+      end
+      @character.update!(gold: @character.gold - item_cost)
+    end
+
     # Check if an identical unequipped stack already exists in the backpack
     existing_stack = find_matching_backpack_stack(new_item)
 
