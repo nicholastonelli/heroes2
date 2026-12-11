@@ -7,26 +7,36 @@
 %>
 
 <div class="px-5 py-4 space-y-4 bg-white">
-  <%# 1. Situational Combat Stances (Toggled per round) %>
+  <%# 1. Situational Combat Stances & Actions (Toggled per round) %>
   <div class="space-y-2">
-    <h3 class="font-bold text-xs uppercase tracking-wider text-gray-700">Active Combat Stances</h3>
+    <h3 class="font-bold text-xs uppercase tracking-wider text-gray-700">Active Combat Stances &amp; Actions</h3>
     <div class="flex flex-wrap gap-5 text-sm text-gray-800">
       <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
         <input type="checkbox" data-feat="twf" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
-        Two-Weapon Fighting (Attacking with Offhand)
+        Two-Weapon Fighting (Offhand)
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+        <input type="checkbox" data-feat="fightDef" data-character-sheet-target="combatToggle" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+        Fight Defensively (-4 Attack, +2 Dodge AC)
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+        <input type="checkbox" data-feat="totalDef" data-character-sheet-target="combatToggle" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+        Total Defense (+4 Dodge AC, No Attack)
       </label>
 
       <% if owned_keys.include?("snpk") %>
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input type="checkbox" data-feat="snpk" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
-          Snap Kick Active (+1 Unarmed Strike, -2 All Attacks)
+          Snap Kick (+1 Unarmed Strike, -2 All Attacks)
         </label>
       <% end %>
 
       <% if owned_keys.include?("dance") %>
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input type="checkbox" data-feat="dance" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
-          Dervish Dance Active (+2 Melee Attack)
+          Dervish Dance (+2 Melee Attack)
         </label>
       <% end %>
     </div>
