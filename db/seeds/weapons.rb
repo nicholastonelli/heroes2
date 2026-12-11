@@ -4,7 +4,7 @@ path = Pathname.new File.join Rails.root, 'db', 'seeds', 'templates'
 
 
 weapon_items = [
-    
+
 #--- WEAPONS (D&D 3.5e SRD Weapons) ---
 
 {
@@ -194,7 +194,7 @@ base_modifiers: [
 { "stat" => "twoHanded", "type" => "weapon", "value" => true }
 ],
 description: "At its simplest, a longspear is little more than a sharp pointed blade mounted on the end of a 10-foot-long pole. A longspear has reach. You can strike opponents 10 feet away with it, but you can't use it against an adjacent foe. If you use a ready action to set a longspear against a charge, you deal double damage on a successful hit against a charging character."
-},
+}
 ]
 
 

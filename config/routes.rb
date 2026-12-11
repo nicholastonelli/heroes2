@@ -7,6 +7,9 @@ Rails.application.routes.draw do
   resource :registration, only: [ :new, :create ]
   resource :profile, only: [ :edit, :update ]
   resources :user_messages, only: [ :new, :create ]
+
+  get "ogl", to: "pages#ogl", as: :ogl
+
   # Characters and everything owned by a specific character
   resources :characters do
     member do
@@ -36,8 +39,9 @@ Rails.application.routes.draw do
 
   # Keep your existing health check, PWA, root, and avery routes below:
   get "up" => "rails/health#show", as: :rails_health_check
-  get "manifest" => "rails/pwa#manifest", as: :rails_manifest
-  get "service-worker" => "rails/pwa#service_worker", as: :rails_service_worker
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+
 
 
   # Defines the root path route ("/")

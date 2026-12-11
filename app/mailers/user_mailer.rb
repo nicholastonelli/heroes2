@@ -1,5 +1,5 @@
 class UserMailer < ApplicationMailer
-  default from: "noreply@heroes2.local"
+  default from: "noreply@heroes.local"
 
   def welcome_email(user)
     @user = user
