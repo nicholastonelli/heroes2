@@ -13,6 +13,11 @@
         <% end %>
 
         <div>
+          <%= f.label :username, "Username", class: "block text-sm font-medium text-gray-700" %>
+          <%= f.text_field :username, required: true, autofocus: true, placeholder: "e.g., ShadowRogue", class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
+        </div>
+
+        <div>
           <%= f.label :email_address, "Email", class: "block text-sm font-medium text-gray-700" %>
           <%= f.email_field :email_address, required: true, autofocus: true, class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
         </div>

@@ -5,7 +5,7 @@ Rails.application.routes.draw do
   resources :character_slots
   resources :character_items
   resource :registration, only: [ :new, :create ]
-
+  resource :profile, only: [ :edit, :update ]
   resources :user_messages, only: [ :new, :create ]
   # Characters and everything owned by a specific character
   resources :characters do

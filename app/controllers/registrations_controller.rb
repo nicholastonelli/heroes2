@@ -9,7 +9,7 @@ class RegistrationsController < ApplicationController
     @user = User.new(registration_params)
     if @user.save
       start_new_session_for(@user)
-      redirect_to root_path, notice: "Welcome to Heroes App, #{@user.email_address}!"
+      redirect_to root_path, notice: "Welcome to Heroes App, #{@user.display_name}!"
     else
       render :new, status: :unprocessable_entity
     end
@@ -18,6 +18,6 @@ class RegistrationsController < ApplicationController
   private
 
   def registration_params
-    params.expect(user: [:email_address, :password, :password_confirmation, :role])
+    params.expect(user: [ :username, :email_address, :password, :password_confirmation, :role ])
   end
 end

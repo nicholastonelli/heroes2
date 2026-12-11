@@ -1,0 +1,89 @@
+<div class="w-full max-w-2xl mx-auto px-4 py-8 space-y-6">
+  <% if notice.present? %>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice">
+      <%= notice %>
+    </p>
+  <% end %>
+
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 flex items-center justify-between">
+      <h1 class="font-bold text-lg tracking-wide">Account Settings &amp; Profile</h1>
+      <span class="rounded bg-indigo-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+        <%= @user.role %>
+      </span>
+    </div>
+
+    <div class="p-6 space-y-6">
+      <%= form_with model: @user, url: profile_path, method: :patch, class: "space-y-4" do |f| %>
+        <% if @user.errors.any? %>
+          <div class="bg-red-50 text-red-600 px-4 py-3 rounded-lg text-xs">
+            <p class="font-bold"><%= pluralize(@user.errors.count, "error") %> prevented saving:</p>
+            <ul class="list-disc pl-5 mt-1">
+              <% @user.errors.each do |error| %>
+                <li><%= error.full_message %></li>
+              <% end %>
+            </ul>
+          </div>
+        <% end %>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <%= f.label :username, "Username", class: "block text-sm font-medium text-gray-700" %>
+            <%= f.text_field :username, required: true, class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
+          </div>
+
+          <div>
+            <%= f.label :email_address, "Email Address", class: "block text-sm font-medium text-gray-700" %>
+            <%= f.email_field :email_address, required: true, class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
+          </div>
+        </div>
+
+        <div class="border-t border-gray-200 pt-4 space-y-4">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">
+            Change Password (Leave blank to keep current password)
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <%= f.label :password, "New Password", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.password_field :password, autocomplete: "new-password", class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
+            </div>
+
+            <div>
+              <%= f.label :password_confirmation, "Confirm New Password", class: "block text-sm font-medium text-gray-700" %>
+              <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
+            </div>
+          </div>
+
+          <div>
+            <%= f.label :current_password, "Current Password (Required when changing email or password)", class: "block text-sm font-medium text-gray-700" %>
+            <%= f.password_field :current_password, autocomplete: "current-password", class: "mt-1 block w-full rounded-md border-gray-300 text-sm" %>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 pt-2">
+          <%= f.submit "Save Account Changes", class: "rounded-lg py-2.5 px-5 bg-blue-600 text-white font-semibold text-sm hover:bg-blue-500 cursor-pointer" %>
+          <%= link_to "Back to Dashboard", root_path, class: "rounded-lg py-2.5 px-4 bg-gray-100 text-gray-700 font-medium text-sm hover:bg-gray-200" %>
+        </div>
+      <% end %>
+
+      <%# Claimed Characters Summary %>
+      <div class="border-t border-gray-200 pt-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">Your Claimed Characters</h2>
+        <% if @user.characters.any? %>
+          <div class="flex flex-wrap gap-2">
+            <% @user.characters.order(:name).each do |char| %>
+              <%= link_to "#{char.name} (Lvl #{char.level})",
+                          character_path(char),
+                          class: "rounded-md bg-gray-100 border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-900 hover:bg-blue-50 hover:text-blue-700" %>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-xs italic text-gray-400">
+            You haven't claimed any characters yet. <%= link_to "Browse Party Roster →", characters_path, class: "text-blue-600 hover:underline" %>
+          </p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

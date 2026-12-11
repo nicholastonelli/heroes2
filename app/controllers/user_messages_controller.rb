@@ -44,7 +44,7 @@ class UserMessagesController < ApplicationController
         body: body
       ).deliver_now
 
-      redirect_to root_path, notice: "Email sent to #{recipient.email_address}!"
+      redirect_to root_path, notice: "Email sent to #{recipient.display_name}!"
     end
   end
 end
