@@ -1,27 +1,38 @@
 Rails.application.routes.draw do
+  resources :feats
+  resource :session
+  resources :passwords, param: :token
   resources :character_slots
   resources :character_items
+  resource :registration, only: [ :new, :create ]
+  resource :profile, only: [ :edit, :update ]
+  resources :user_messages, only: [ :new, :create ]
   # Characters and everything owned by a specific character
   resources :characters do
-    resources :character_items, only: [:create, :edit, :update, :destroy] do
+    member do
+      post :claim
+    end
+    resources :character_items, only: [ :create, :edit, :update, :destroy ] do
       member do
         post :consume
       end
     end
-    resources :character_slots, only: [:update]
+    resources :character_slots, only: [ :update ]
 
-    resources :loadouts, only: [:create, :update, :destroy] do
+    resources :loadouts, only: [ :create, :update, :destroy ] do
       member do
         post :equip
       end
-      resources :loadout_slots, only: [:update]
+      resources :loadout_slots, only: [ :update ]
     end
+
+    resources :character_feats, only: [ :create, :destroy ]
   end
 
-    # Global rulebook / system tables
+  # Global rulebook / system tables
   resources :items
   resources :slot_types
-  resources :special_abilities, except: [:show]
+  resources :special_abilities, except: [ :show ]
 
   # Keep your existing health check, PWA, root, and avery routes below:
   get "up" => "rails/health#show", as: :rails_health_check
@@ -42,5 +53,4 @@ Rails.application.routes.draw do
   get "/ritza", to: "ritza#index"
   get "/gerald", to: "gerald#index"
   get "/francis", to: "francis#index"
-
 end

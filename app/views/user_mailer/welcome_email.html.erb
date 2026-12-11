@@ -1,0 +1,3 @@
+<h1>Welcome to Heroes, <%= @user.email_address %>!</h1>
+<p>Your account is active with the role: <strong><%= @user.role.upcase %></strong>.</p>
+<p><%= link_to "View Party Roster & Character Sheets", characters_url %></p>

@@ -10,7 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_172640) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_193052) do
+  create_table "character_feats", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "feat_id", null: false
+    t.string "notes"
+    t.datetime "updated_at", null: false
+    t.index ["character_id", "feat_id"], name: "index_character_feats_on_character_id_and_feat_id", unique: true
+    t.index ["character_id"], name: "index_character_feats_on_character_id"
+    t.index ["feat_id"], name: "index_character_feats_on_feat_id"
+  end
+
   create_table "character_item_special_abilities", force: :cascade do |t|
     t.integer "character_item_id", null: false
     t.datetime "created_at", null: false
@@ -64,8 +75,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_172640) do
     t.json "skill_ranks", default: {}, null: false
     t.integer "strength"
     t.datetime "updated_at", null: false
+    t.integer "user_id"
     t.integer "will", default: 0, null: false
     t.integer "wisdom"
+    t.index ["user_id"], name: "index_characters_on_user_id"
+  end
+
+  create_table "feats", force: :cascade do |t|
+    t.string "category", default: "General", null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.string "key"
+    t.json "modifiers", default: [], null: false
+    t.string "name", null: false
+    t.string "prerequisites"
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_feats_on_name", unique: true
   end
 
   create_table "items", force: :cascade do |t|
@@ -99,6 +124,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_172640) do
     t.index ["character_id"], name: "index_loadouts_on_character_id"
   end
 
+  create_table "sessions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "ip_address"
+    t.datetime "updated_at", null: false
+    t.string "user_agent"
+    t.integer "user_id", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
   create_table "slot_types", force: :cascade do |t|
     t.string "category"
     t.datetime "created_at", null: false
@@ -118,6 +152,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_172640) do
     t.index ["name"], name: "index_special_abilities_on_name", unique: true
   end
 
+  create_table "users", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "email_address", null: false
+    t.string "password_digest", null: false
+    t.string "role", default: "player", null: false
+    t.datetime "updated_at", null: false
+    t.string "username", null: false
+    t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["username"], name: "index_users_on_username", unique: true
+  end
+
+  add_foreign_key "character_feats", "characters"
+  add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"
   add_foreign_key "character_item_special_abilities", "special_abilities"
   add_foreign_key "character_items", "characters"
@@ -125,8 +172,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_172640) do
   add_foreign_key "character_slots", "character_items"
   add_foreign_key "character_slots", "characters"
   add_foreign_key "character_slots", "slot_types"
+  add_foreign_key "characters", "users"
   add_foreign_key "loadout_slots", "character_items"
   add_foreign_key "loadout_slots", "loadouts"
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
+  add_foreign_key "sessions", "users"
 end

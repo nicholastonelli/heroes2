@@ -36,6 +36,8 @@ class CharacterSlotsController < ApplicationController
 
   # PATCH/PUT /character_slots/1 or /character_slots/1.json
   def update
+    @character = Character.find(params[:character_id])
+    return require_character_access! unless can_manage_character?(@character)
     respond_to do |format|
       if @character_slot.update(character_slot_params)
         format.html { redirect_to @character_slot, notice: "Character slot was successfully updated.", status: :see_other }

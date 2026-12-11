@@ -1,5 +1,6 @@
 class SlotTypesController < ApplicationController
   before_action :set_slot_type, only: %i[ show edit update destroy ]
+  before_action :require_dm!, except: %i[ index show ]
 
   # GET /slot_types or /slot_types.json
   def index

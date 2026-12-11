@@ -1,5 +1,6 @@
 class LoadoutsController < ApplicationController
   before_action :set_character
+  before_action :require_character_access!
   before_action :set_loadout, only: %i[ show edit update destroy equip ]
 
   # GET /loadouts or /loadouts.json
