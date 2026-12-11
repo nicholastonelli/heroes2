@@ -1,11 +1,16 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Heroes2" %></title>
+    <title><%= content_for(:title) || "Heroes App" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Heroes2">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#111827">
+    <meta name="application-name" content="Heroes">
     <meta name="mobile-web-app-capable" content="yes">
+
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= yield :head %>
