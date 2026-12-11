@@ -71,3 +71,5 @@ gem "tailwindcss-rails", "~> 4.4"
 
 
 gem "letter_opener", "~> 1.10", group: :development
+
+gem "dockerfile-rails", ">= 1.7", group: :development
