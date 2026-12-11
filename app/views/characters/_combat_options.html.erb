@@ -5,34 +5,54 @@
   owned_keys = learned_feats.map { |cf| cf.feat.key }.compact
   available_feats = Feat.where.not(id: character.feat_ids).order(:category, :name)
 %>
-
 <div class="px-5 py-4 space-y-4 bg-white">
   <%# 1. Situational Combat Stances & Actions (Toggled per round) %>
   <div class="space-y-2">
     <h3 class="font-bold text-xs uppercase tracking-wider text-gray-700">Active Combat Stances &amp; Actions</h3>
     <div class="flex flex-wrap gap-5 text-sm text-gray-800">
+      <% if owned_keys.include?("powerAtk") && character.bab.to_i > 0 %>
+        <label class="inline-flex items-center gap-1.5 text-sm text-gray-800">
+          <span class="font-medium">Power Attack:</span>
+          <select data-feat="powerAtk"
+                  data-action="change->character-sheet#toggleFeat"
+            class="rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900">
+            <% (0..character.bab.to_i).each do |pts| %>
+              <option value="<%= pts %>"><%= pts == 0 ? "Off (0)" : "-#{pts} Atk / +#{pts} (+#{pts * 2} 2H) Dmg" %></option>
+            <% end %>
+          </select>
+        </label>
+      <% end %>
+      <% if owned_keys.include?("combatExp") && character.bab.to_i > 0 %>
+        <% max_ce = [character.bab.to_i, 5].min %>
+        <label class="inline-flex items-center gap-1.5 text-sm text-gray-800">
+          <span class="font-medium">Combat Expertise:</span>
+          <select data-feat="combatExp"
+                  data-action="change->character-sheet#toggleFeat"
+            class="rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900">
+            <% (0..max_ce).each do |pts| %>
+              <option value="<%= pts %>"><%= pts == 0 ? "Off (0)" : "-#{pts} Atk / +#{pts} Dodge AC" %></option>
+            <% end %>
+          </select>
+        </label>
+      <% end %>
       <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
         <input type="checkbox" data-feat="twf" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
         Two-Weapon Fighting (Offhand)
       </label>
-
       <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
         <input type="checkbox" data-feat="fightDef" data-character-sheet-target="combatToggle" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
         Fight Defensively (-4 Attack, +2 Dodge AC)
       </label>
-
       <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
         <input type="checkbox" data-feat="totalDef" data-character-sheet-target="combatToggle" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
         Total Defense (+4 Dodge AC, No Attack)
       </label>
-
       <% if owned_keys.include?("snpk") %>
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input type="checkbox" data-feat="snpk" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
           Snap Kick (+1 Unarmed Strike, -2 All Attacks)
         </label>
       <% end %>
-
       <% if owned_keys.include?("dance") %>
         <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <input type="checkbox" data-feat="dance" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
@@ -41,7 +61,6 @@
       <% end %>
     </div>
   </div>
-
   <%# 2. Permanent Character Feats %>
   <div class="border-t border-gray-200 pt-3 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -50,7 +69,6 @@
       </h3>
       <%= link_to "Browse Feat Catalog →", feats_path, class: "text-xs font-semibold text-blue-600 hover:underline" %>
     </div>
-
     <% if learned_feats.any? %>
       <div class="flex flex-wrap gap-2">
         <% learned_feats.each do |cf| %>
@@ -73,7 +91,6 @@
     <% else %>
       <p class="text-xs italic text-gray-400">No feats added yet.</p>
     <% end %>
-
     <%# Add Feat Form (Owner / DM only) %>
     <% if can_manage && available_feats.any? %>
       <%= form_with model: [character, CharacterFeat.new], class: "flex flex-wrap items-center gap-2 pt-1" do |f| %>
@@ -84,11 +101,9 @@
                      { prompt: "Select a feat to learn..." },
                      required: true,
                      class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
-
         <%= f.text_field :notes,
                          placeholder: "Notes (e.g., Weapon Focus: Rapier)",
                          class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900 w-56" %>
-
         <%= f.submit "+ Add Feat",
                      class: "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer" %>
       <% end %>

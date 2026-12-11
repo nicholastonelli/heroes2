@@ -57,6 +57,22 @@ core_feats = [
     prerequisites: "Dex 13",
     description: "Grants a +1 dodge bonus to Armor Class.",
     modifiers: [ { "stat" => "armor_class", "type" => "dodge", "value" => 1 } ]
+  },
+  {
+    name: "Power Attack",
+    key: "powerAtk",
+    category: "General",
+    prerequisites: "Str 13",
+    description: "Subtract a number from all melee attack rolls (up to your BAB) and add the same number to melee damage rolls (x2 for two-handed melee weapons; no bonus on light weapons).",
+    modifiers: []
+  },
+  {
+    name: "Combat Expertise",
+    key: "combatExp",
+    category: "General",
+    prerequisites: "Int 13",
+    description: "Subtract a number from all attack rolls (up to +5, not exceeding BAB) to add the same number as a dodge bonus to Armor Class.",
+    modifiers: []
   }
 ]
 
