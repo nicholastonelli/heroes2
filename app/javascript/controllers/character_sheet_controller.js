@@ -396,7 +396,7 @@ export default class extends Controller {
                 ? `+${longAbil + this.bab + longEnh + globalAtkBonus - fightDefPenalty} ranged (${longDie} + ${longEnh + globalDmgBonus}${formatExtra(longWeapon)})`
                 : ""
         })
-        // Full Attack Routine (uses Primary Hand + Offhand weapon when Two-Weapon Fighting)
+        // Full Attack Routine with per-strike hover tooltips
         const offhandIsWeapon = Boolean(offhandWeapon?.weaponStats?.damageDie)
         const activeTwf = this.feats.twf && offhandIsWeapon
 
@@ -413,27 +413,67 @@ export default class extends Controller {
             MHPenalty = 2
         }
 
+        const fmtMod = (n) => (n >= 0 ? `+${n}` : `${n}`)
+        const escapeAttr = (str) => String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
+
+        const mainName = primaryWeapon?.name || "Unarmed Strike"
+        const mainDmgTotal = mainStrDmg + mainEnh + globalDmgBonus
+        const mainDmgStr = `${mainDie} ${fmtMod(mainDmgTotal)}${formatExtra(primaryWeapon)}`
+
+        const offName = offhandWeapon?.name || "Offhand Weapon"
+        const offDie = offhandWeapon?.weaponStats?.damageDie || "1d4 bludgeoning"
+        const offStrDmg = this.strMod > 0 ? Math.floor(this.strMod * 0.5) : this.strMod
+        const offDmgTotal = offStrDmg + offEnh + globalDmgBonus
+        const offDmgStr = `${offDie} ${fmtMod(offDmgTotal)}${formatExtra(offhandWeapon)}`
+
         const mainBon = this.bab + mainEnh + globalAtkBonus + mainAbil - MHPenalty - snapKickPenalty - fightDefPenalty + danceBonus
         const sideBon = this.bab + offEnh + globalAtkBonus + offAbil - OHPenalty - snapKickPenalty - fightDefPenalty + danceBonus
 
-        let fullHitText = `+ ${mainBon}`
-        if (this.bab > 5 && this.bab <= 10) fullHitText = `+${mainBon} / +${mainBon - 5}`
-        else if (this.bab > 10 && this.bab < 15) fullHitText = `+ ${mainBon} / +${mainBon - 5} / +${mainBon - 10}`
-        else if (this.bab > 14) fullHitText = `+ ${mainBon} / +${mainBon - 5} / +${mainBon - 10} / +${mainBon - 15}`
+        const strikes = []
 
-        if (activeTwf && this.feats.twff && this.feats.itwff) {
-            fullHitText += ` + ${sideBon} + ${sideBon - 5} `
-        } else if (activeTwf) {
-            fullHitText += ` + ${sideBon} `
+        // 1. Primary Hand iterative attacks
+        const numMainAttacks = this.bab > 14 ? 4 : this.bab > 10 ? 3 : this.bab > 5 ? 2 : 1
+        for (let i = 0; i < numMainAttacks; i++) {
+            strikes.push({
+                bonus: mainBon - (i * 5),
+                separator: i === 0 ? "" : " / ",
+                tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`
+            })
         }
 
+        // 2. Offhand attacks (Two-Weapon Fighting)
+        if (activeTwf) {
+            strikes.push({
+                bonus: sideBon,
+                separator: " + ",
+                tooltip: `Offhand (${offName}): ${offDmgStr}`
+            })
+            if (this.feats.twff && this.feats.itwff) {
+                strikes.push({
+                    bonus: sideBon - 5,
+                    separator: " + ",
+                    tooltip: `Offhand Iterative (${offName}): ${offDmgStr}`
+                })
+            }
+        }
+
+        // 3. Snap Kick bonus unarmed strike
         if (this.feats.snpk) {
-            fullHitText += ` + ${this.bab + this.strMod + globalAtkBonus - snapKickPenalty - fightDefPenalty} `
+            const snapBon = this.bab + this.strMod + globalAtkBonus - snapKickPenalty - fightDefPenalty
+            const snapDmgStr = `1d3 bludgeoning ${fmtMod(this.strMod + globalDmgBonus)}`
+            strikes.push({
+                bonus: snapBon,
+                separator: " + ",
+                tooltip: `Snap Kick (Unarmed Strike): ${snapDmgStr}`
+            })
         }
 
-        this.fullHitTargets.forEach((t) => (t.textContent = fullHitText))
-    }
+        const fullHitHtml = strikes
+            .map((s) => `${s.separator}<span title="${escapeAttr(s.tooltip)}" class="cursor-help underline decoration-dotted decoration-gray-400 hover:bg-amber-100 rounded px-0.5">${fmtMod(s.bonus)}</span>`)
+            .join("")
 
+        this.fullHitTargets.forEach((t) => (t.innerHTML = fullHitHtml))
+    }
 
     currentlyEquippedItems() {
         return this.slotSelectTargets.map((s) => s.value).filter(Boolean).map((id) => this.itemsCatalogValue[id]).filter(Boolean)
