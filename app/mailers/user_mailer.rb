@@ -1,5 +1,6 @@
 class UserMailer < ApplicationMailer
-  default from: "noreply@heroes.local"
+    default from: -> { ENV.fetch("MAILER_FROM") { ENV.fetch("SMTP_USERNAME", "noreply@heroes2.local") } }
+
 
   def welcome_email(user)
     @user = user
