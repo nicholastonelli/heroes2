@@ -7,6 +7,9 @@ Rails.application.routes.draw do
   resource :registration, only: [ :new, :create ]
   resource :profile, only: [ :edit, :update ]
   resources :user_messages, only: [ :new, :create ]
+
+  get "ogl", to: "pages#ogl", as: :ogl
+
   # Characters and everything owned by a specific character
   resources :characters do
     member do
