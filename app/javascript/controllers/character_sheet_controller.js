@@ -13,7 +13,7 @@ export default class extends Controller {
     static targets = [
         "slotSelect", "extraWeaponRow", "recordSheetBody", "recordSheetChevron",
         "backpackBody", "backpackChevron", "featToggle", "combatToggle", "name", "results",
-        "fullHit", "mainHit", "sideHit", "hideHit", "longHit",
+        "fullHit", "strikeDetail", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
         "saves", "skills", "equippedValue"
@@ -42,6 +42,35 @@ export default class extends Controller {
         const isNowHidden = this.backpackBodyTarget.classList.toggle("hidden")
         if (this.hasBackpackChevronTarget) {
             this.backpackChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
+        }
+    }
+
+    showStrikeDetail(event) {
+        if (!this.hasStrikeDetailTarget) return
+
+        const btn = event.currentTarget
+        const detail = btn.dataset.detail
+        const isSameActive = btn.dataset.active === "true"
+
+        this.fullHitTargets.forEach((container) => {
+            container.querySelectorAll("button[data-detail]").forEach((b) => {
+                b.dataset.active = "false"
+                b.classList.remove("bg-amber-200", "font-bold")
+            })
+        })
+
+        if (isSameActive) {
+            this.strikeDetailTargets.forEach((t) => {
+                t.textContent = ""
+                t.classList.add("hidden")
+            })
+        } else {
+            btn.dataset.active = "true"
+            btn.classList.add("bg-amber-200", "font-bold")
+            this.strikeDetailTargets.forEach((t) => {
+                t.textContent = detail
+                t.classList.remove("hidden")
+            })
         }
     }
 
@@ -469,10 +498,20 @@ export default class extends Controller {
         }
 
         const fullHitHtml = strikes
-            .map((s) => `${s.separator}<span title="${escapeAttr(s.tooltip)}" class="cursor-help underline decoration-dotted decoration-gray-400 hover:bg-amber-100 rounded px-0.5">${fmtMod(s.bonus)}</span>`)
+            .map((s) => {
+                const escaped = escapeAttr(s.tooltip)
+                return `${s.separator}<button type="button" title="${escaped}" data-detail="${escaped}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors">${fmtMod(s.bonus)}</button>`
+            })
             .join("")
 
         this.fullHitTargets.forEach((t) => (t.innerHTML = fullHitHtml))
+
+        if (this.hasStrikeDetailTarget) {
+            this.strikeDetailTargets.forEach((t) => {
+                t.textContent = ""
+                t.classList.add("hidden")
+            })
+        }
     }
 
     currentlyEquippedItems() {
