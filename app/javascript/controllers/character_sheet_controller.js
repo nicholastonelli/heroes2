@@ -6,12 +6,13 @@ const STACKABLE_TYPES = ["dodge", "circumstance", "racial", "untyped"]
 export default class extends Controller {
     static values = {
         data: Object,
-        itemsCatalog: Object
+        itemsCatalog: Object,
+        feats: Array
     }
 
     static targets = [
         "slotSelect", "extraWeaponRow", "recordSheetBody", "recordSheetChevron",
-        "featToggle", "name", "results",
+        "backpackBody", "backpackChevron", "featToggle", "name", "results",
         "fullHit", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
@@ -35,13 +36,33 @@ export default class extends Controller {
         }
     }
 
+    toggleBackpack() {
+        if (!this.hasBackpackBodyTarget) return
+
+        const isNowHidden = this.backpackBodyTarget.classList.toggle("hidden")
+        if (this.hasBackpackChevronTarget) {
+            this.backpackChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
+        }
+    }
+
     connect() {
         if (this.hasNameTarget) {
             this.nameTarget.textContent = this.dataValue.name
         }
         this.sneakDice = 3
         this.sneakDie = "d6"
-        this.feats = { twf: false, twff: false, itwff: false, snpk: false, dance: false }
+
+        // Automatically activate permanent combat feats owned by this character
+        const ownedKeys = (this.featsValue || []).map((f) => f.key).filter(Boolean)
+        this.feats = {
+            twf: false,     // Situational combat toggle
+            dance: false,   // Situational stance toggle (unlocked by "dance")
+            snpk: false,    // Situational stance toggle (unlocked by "snpk")
+            twff: ownedKeys.includes("twff"),
+            itwff: ownedKeys.includes("itwff"),
+            finesse: ownedKeys.includes("finesse")
+        }
+
         this.syncTwoHandedLock()
         this.tabulate()
     }
@@ -142,7 +163,9 @@ export default class extends Controller {
     tabulate() {
         const equippedItems = this.currentlyEquippedItems()
         const slotlessItems = Object.values(this.itemsCatalogValue).filter((item) => item.slotless)
-        const activeItems = [...equippedItems, ...slotlessItems]
+        const passiveFeats = (this.featsValue || []).filter((f) => (f.modifiers || []).length > 0)
+        const activeItems = [...equippedItems, ...slotlessItems, ...passiveFeats]
+
 
         this.strength = Number(this.dataValue.strength) + this.stackedBonus(activeItems, "strength")
         this.dexterity = Number(this.dataValue.dexterity) + this.stackedBonus(activeItems, "dexterity")

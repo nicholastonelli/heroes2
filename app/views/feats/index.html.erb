@@ -1,0 +1,68 @@
+<div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
+  <% if notice.present? %>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
+  <% end %>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
+    <div>
+      <h1 class="font-bold text-3xl text-gray-900">Feats Catalog</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        D&amp;D 3.5e Character Feats &amp; Combat Styles (<%= @feats.count %> total)
+      </p>
+    </div>
+
+    <% if can_edit_rulebook? %>
+      <%= link_to "+ New Feat",
+                  new_feat_path,
+                  class: "rounded-lg py-2.5 px-4 bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-500" %>
+    <% end %>
+  </div>
+
+  <% @feats.order(:category, :name).group_by(&:category).each do |category, feats| %>
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+      <div class="bg-gray-900 text-white px-4 py-2 flex items-center justify-between">
+        <h2 class="font-bold text-xs uppercase tracking-wider"><%= category.titleize %> Feats</h2>
+        <span class="text-xs text-gray-400"><%= pluralize(feats.count, "feat") %></span>
+      </div>
+
+      <table class="min-w-full divide-y divide-gray-200 text-sm">
+        <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
+          <tr>
+            <th class="py-2.5 px-4 w-56">Name</th>
+            <th class="py-2.5 px-4 w-48">Prerequisites</th>
+            <th class="py-2.5 px-4">Description</th>
+            <% if can_edit_rulebook? %>
+              <th class="py-2.5 px-4 text-right w-36">Actions</th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 bg-white">
+          <% feats.each do |feat| %>
+            <tr class="hover:bg-gray-50">
+              <td class="py-3 px-4 font-semibold text-gray-900 align-top">
+                <%= link_to feat.name, feat_path(feat), class: "hover:text-blue-600" %>
+              </td>
+              <td class="py-3 px-4 text-xs text-gray-600 align-top">
+                <%= feat.prerequisites.presence || "None" %>
+              </td>
+              <td class="py-3 px-4 text-xs text-gray-600 align-top">
+                <%= feat.description %>
+              </td>
+              <% if can_edit_rulebook? %>
+                <td class="py-3 px-4 text-right align-top whitespace-nowrap">
+                  <div class="inline-flex items-center gap-2">
+                    <%= link_to "Edit", edit_feat_path(feat), class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200" %>
+                    <%= button_to "Delete", feat_path(feat), method: :delete, data: { turbo_confirm: "Delete '#{feat.name}'?" }, class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+                  </div>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

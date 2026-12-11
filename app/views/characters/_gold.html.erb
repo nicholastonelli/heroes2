@@ -1,0 +1,35 @@
+<%# app/views/characters/_gold.html.erb %>
+<%
+  gear_net_worth_gp  = character.character_items.includes(:item, :special_abilities).sum(&:total_cost)
+  total_net_worth_gp = gear_net_worth_gp + character.gold.to_d
+  fmt_gp = ->(val) { val % 1 == 0 ? "#{val.to_i.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse} gp" : "#{val} gp" }
+%>
+
+<%# Gold Purse & Net Worth Summary %>
+<div class="px-5 py-3 bg-amber-50/70 flex flex-wrap items-center justify-between gap-4 text-xs">
+  <div class="flex flex-wrap items-center gap-6">
+    <div>
+      <span class="font-semibold uppercase tracking-wider text-gray-500">Gold Purse:</span>
+      <span class="ml-1.5 font-mono font-bold text-sm text-amber-700"><%= fmt_gp.call(character.gold) %></span>
+    </div>
+
+    <div>
+      <span class="font-semibold uppercase tracking-wider text-gray-500">Equipped Gear:</span>
+      <span data-character-sheet-target="equippedValue" class="ml-1.5 font-mono font-bold text-sm text-gray-900">0 gp</span>
+    </div>
+
+    <div>
+      <span class="font-semibold uppercase tracking-wider text-gray-500">Total Net Worth:</span>
+      <span class="ml-1.5 font-mono font-bold text-sm text-gray-900"><%= fmt_gp.call(total_net_worth_gp) %></span>
+    </div>
+  </div>
+
+  <%# Quick Inline Gold Purse Editor (Owner / DM only) %>
+  <% if can_manage_character?(character) %>
+    <%= form_with model: character, url: character_path(character), method: :patch, class: "inline-flex items-center gap-1.5" do |f| %>
+      <%= f.label :gold, "Set Purse (gp):", class: "text-xs font-medium text-gray-600" %>
+      <%= f.number_field :gold, step: 0.01, min: 0, class: "w-24 rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+      <%= f.submit "Update", class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer" %>
+    <% end %>
+  <% end %>
+</div>

@@ -10,7 +10,18 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_174636) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_175843) do
+  create_table "character_feats", force: :cascade do |t|
+    t.integer "character_id", null: false
+    t.datetime "created_at", null: false
+    t.integer "feat_id", null: false
+    t.string "notes"
+    t.datetime "updated_at", null: false
+    t.index ["character_id", "feat_id"], name: "index_character_feats_on_character_id_and_feat_id", unique: true
+    t.index ["character_id"], name: "index_character_feats_on_character_id"
+    t.index ["feat_id"], name: "index_character_feats_on_feat_id"
+  end
+
   create_table "character_item_special_abilities", force: :cascade do |t|
     t.integer "character_item_id", null: false
     t.datetime "created_at", null: false
@@ -68,6 +79,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_174636) do
     t.integer "will", default: 0, null: false
     t.integer "wisdom"
     t.index ["user_id"], name: "index_characters_on_user_id"
+  end
+
+  create_table "feats", force: :cascade do |t|
+    t.string "category", default: "General", null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.string "key"
+    t.json "modifiers", default: [], null: false
+    t.string "name", null: false
+    t.string "prerequisites"
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_feats_on_name", unique: true
   end
 
   create_table "items", force: :cascade do |t|
@@ -138,6 +161,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_174636) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "character_feats", "characters"
+  add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"
   add_foreign_key "character_item_special_abilities", "special_abilities"
   add_foreign_key "character_items", "characters"

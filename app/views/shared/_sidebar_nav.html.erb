@@ -2,7 +2,6 @@
   <div class="flex h-16 shrink-0 items-center gap-x-3">
     <span class="text-lg font-bold tracking-wide text-white">Heroes 2</span>
   </div>
-
   <nav class="flex flex-1 flex-col">
     <ul role="list" class="flex flex-1 flex-col gap-y-7">
       <%# Core Navigation %>
@@ -16,7 +15,6 @@
               Dashboard
             <% end %>
           </li>
-
           <li>
             <%= link_to characters_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'characters' && action_name == 'index' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -25,7 +23,6 @@
               All Characters
             <% end %>
           </li>
-
           <% if authenticated? %>
             <li>
               <%= link_to new_user_message_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'user_messages' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
@@ -38,7 +35,6 @@
           <% end %>
         </ul>
       </li>
-
       <%# Dynamic Party Roster %>
       <li>
         <div class="text-xs/6 font-semibold text-gray-400">Party Roster</div>
@@ -55,7 +51,6 @@
           <% end %>
         </ul>
       </li>
-
       <%# Rulebook & Gear %>
       <li>
         <div class="text-xs/6 font-semibold text-gray-400">Rulebook &amp; Gear</div>
@@ -73,6 +68,12 @@
             <% end %>
           </li>
           <li>
+            <%= link_to feats_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'feats' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+              <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">F</span>
+              <span class="truncate">Feats</span>
+            <% end %>
+          </li>
+          <li>
             <%= link_to slot_types_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'slot_types' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">S</span>
               <span class="truncate">Equipment Slot Types</span>
@@ -86,7 +87,6 @@
           </li>
         </ul>
       </li>
-
       <%# Account Footer %>
       <li class="mt-auto border-t border-gray-800 pt-4 space-y-2">
         <% if authenticated? %>
