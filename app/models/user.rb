@@ -18,9 +18,10 @@ class User < ApplicationRecord
   end
 
   # DMs can manage any character; players can manage their own characters (or unclaimed ones)
-  def can_manage_character?(character)
-    dm? || character.user_id == id || character.user_id.nil?
+    def can_manage_character?(character)
+    dm? || character.user_id == id
   end
+
 
   # Only DMs can create/edit/delete global SRD Items, Special Abilities, and Slot Types
   def can_edit_rulebook?

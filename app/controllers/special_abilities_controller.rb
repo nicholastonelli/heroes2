@@ -1,5 +1,7 @@
 class SpecialAbilitiesController < ApplicationController
   before_action :set_special_ability, only: %i[ edit update destroy ]
+  before_action :require_dm!, except: %i[ index ]
+
 
   def index
     @special_abilities = SpecialAbility.order(:category, :bonus_equivalent, :name)

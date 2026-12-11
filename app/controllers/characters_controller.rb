@@ -1,5 +1,6 @@
 class CharactersController < ApplicationController
-   before_action :set_character, only: %i[ show edit update destroy claim ]
+  before_action :set_character, only: %i[ show edit update destroy claim ]
+  before_action :require_character_access!, only: %i[ edit update destroy ]
   before_action :authorize_character_owner!, only: %i[ edit update destroy ]
 
   # GET /characters or /characters.json

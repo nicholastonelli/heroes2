@@ -1,5 +1,7 @@
 <%
-  items_catalog = @character.character_items.includes(:item, :special_abilities).each_with_object({}) do |ci, hash|
+  owned_items = @character.character_items.includes(:item, :special_abilities)
+
+  items_catalog = owned_items.each_with_object({}) do |ci, hash|
     mods = ci.effective_modifiers
     damage_mod  = mods.find { |m| m["stat"] == "weaponDamageDie" }
     finesse_mod = mods.find { |m| m["stat"] == "weaponFinesse" }
@@ -19,114 +21,144 @@
     }
   end
 
-  gear_net_worth_gp = @character.character_items.includes(:item, :special_abilities).sum(&:total_cost)
+  gear_net_worth_gp  = owned_items.sum(&:total_cost)
   total_net_worth_gp = gear_net_worth_gp + @character.gold.to_d
   fmt_gp = ->(val) { val % 1 == 0 ? "#{val.to_i.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse} gp" : "#{val} gp" }
+  can_manage = can_manage_character?(@character)
 %>
 
-
-
-
-<div data-controller="character-sheet"
-     data-character-sheet-data-value="<%= @character.to_json %>"
-     data-character-sheet-items-catalog-value="<%= items_catalog.to_json %>"
-     class="divide-y divide-gray-200 overflow-hidden rounded-lg shadow-sm">
-
-  <%# Make sure targets inside _character_card use data-character-sheet-target="..." %>
-
-  <div class="px-4 py-3 sm:px-6 bg-gray-100 border-b border-gray-200 flex items-center justify-between text-xs">
-    <% if @character.user.present? %>
-      <span class="text-gray-700">
-        Controlled by: <strong><%= @character.user.email_address %></strong>
-        <%= "(You)" if Current.user == @character.user %>
-      </span>
-    <% elsif authenticated? %>
-      <span class="text-amber-800 font-medium">This character is currently unowned.</span>
-      <%= button_to "Claim #{@character.name}",
-                    claim_character_path(@character),
-                    method: :post,
-                    class: "rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-500 cursor-pointer" %>
-    <% end %>
-  </div>
-  <%= render partial: "character_card", locals: { character: @character } %>
-
-  <%# Quick-Switch Loadouts Bar %>
-  <%= render "loadouts", character: @character %>
-
-  <%# Gear Value & Total Net Worth Summary %>
-  <div class="px-4 py-3 sm:px-6 bg-amber-50/70 border-y border-amber-200 flex flex-wrap items-center justify-between gap-4 text-xs">
-  <div class="flex flex-wrap items-center gap-6">
-    <div>
-      <span class="font-semibold uppercase tracking-wider text-gray-500">Gold Purse:</span>
-      <span class="ml-1.5 font-mono font-bold text-sm text-amber-700"><%= fmt_gp.call(@character.gold) %></span>
-    </div>
-
-    <div>
-      <span class="font-semibold uppercase tracking-wider text-gray-500">Equipped Gear:</span>
-      <span data-character-sheet-target="equippedValue" class="ml-1.5 font-mono font-bold text-sm text-gray-900">0 gp</span>
-    </div>
-
-    <div>
-      <span class="font-semibold uppercase tracking-wider text-gray-500">Total Net Worth:</span>
-      <span class="ml-1.5 font-mono font-bold text-sm text-gray-900"><%= fmt_gp.call(total_net_worth_gp) %></span>
-    </div>
-  </div>
-
-  <%# Quick Inline Gold Purse Editor %>
-  <%= form_with model: @character, url: character_path(@character), method: :patch, class: "inline-flex items-center gap-1.5" do |f| %>
-    <%= f.label :gold, "Set Purse (gp):", class: "text-xs font-medium text-gray-600" %>
-    <%= f.number_field :gold, step: 0.01, min: 0, class: "w-24 rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
-    <%= f.submit "Update", class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer" %>
+<div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
+  <% if notice.present? %>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
   <% end %>
-  
-</div>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
+  <% end %>
 
-  <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
+  <div data-controller="character-sheet"
+       data-character-sheet-data-value="<%= @character.to_json %>"
+       data-character-sheet-items-catalog-value="<%= items_catalog.to_json %>"
+       class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
 
+    <%# Unified Dark Header & Ownership Controls %>
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-base tracking-wide"><%= @character.name %></span>
 
+        <% if @character.user.present? %>
+          <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs text-gray-300 border border-gray-700">
+            Player: <strong class="text-white"><%= @character.user.email_address %></strong>
+            <%= "(You)" if Current.user == @character.user %>
+          </span>
+        <% else %>
+          <span class="rounded bg-amber-900/60 px-2.5 py-0.5 text-xs font-medium text-amber-200 border border-amber-700">
+            Unclaimed Character
+          </span>
+        <% end %>
+      </div>
 
-  <%# Combat Feats & Toggles %>
-  <div class="px-4 py-5 sm:p-6 space-y-2">
-    <h3 class="font-bold text-gray-900">Combat Feats</h3>
-    <div class="flex flex-wrap gap-4 text-sm">
-      <label class="inline-flex items-center gap-1.5">
-        <input type="checkbox" data-feat="twf" data-action="change->character-sheet#toggleFeat">
-        Two-Weapon Fighting
-      </label>
-      <label class="inline-flex items-center gap-1.5">
-        <input type="checkbox" data-feat="twff" data-action="change->character-sheet#toggleFeat">
-        Two-Weapon Fighting (Feat)
-      </label>
-      <label class="inline-flex items-center gap-1.5">
-        <input type="checkbox" data-feat="itwff" data-action="change->character-sheet#toggleFeat">
-        Improved Two-Weapon Fighting
-      </label>
-      <label class="inline-flex items-center gap-1.5">
-        <input type="checkbox" data-feat="snpk" data-action="change->character-sheet#toggleFeat">
-        Snap Kick
-      </label>
-      <label class="inline-flex items-center gap-1.5">
-        <input type="checkbox" data-feat="dance" data-action="change->character-sheet#toggleFeat">
-        Dervish Dance
-      </label>
+      <div class="flex flex-wrap items-center gap-2">
+        <% if authenticated? && @character.user_id.nil? %>
+          <%= button_to "Claim Character",
+                        claim_character_path(@character),
+                        method: :post,
+                        class: "rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-50 cursor-pointer" %>
+        <% end %>
+
+        <% if authenticated? && @character.user.present? && Current.user != @character.user %>
+          <%= link_to "Email Player",
+                      new_user_message_path(recipient_id: @character.user.id),
+                      class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+        <% end %>
+
+        <% if can_manage %>
+          <%= link_to "Edit Stats & Ranks",
+                      edit_character_path(@character),
+                      class: "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500" %>
+        <% end %>
+      </div>
     </div>
-  </div>
 
-  <%# Backpack / Unequipped Inventory & Add Item Form %>
-  <div class="px-4 py-5 sm:p-6 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="font-bold text-gray-900">Backpack / Unequipped Inventory</h3>
-      <%= link_to "+ Create New Rulebook Item", new_item_path, class: "text-xs font-semibold text-blue-600 hover:text-blue-500" %>
+    <%# Core Stat Block %>
+    <%= render partial: "character_card", locals: { character: @character } %>
+
+    <%# Quick-Switch Loadouts Bar (Owner / DM only) %>
+    <% if can_manage %>
+      <%= render "loadouts", character: @character %>
+    <% end %>
+    <%# Gold Purse & Net Worth Summary %>
+    <div class="px-5 py-3 bg-amber-50/70 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div class="flex flex-wrap items-center gap-6">
+        <div>
+          <span class="font-semibold uppercase tracking-wider text-gray-500">Gold Purse:</span>
+          <span class="ml-1.5 font-mono font-bold text-sm text-amber-700"><%= fmt_gp.call(@character.gold) %></span>
+        </div>
+
+        <div>
+          <span class="font-semibold uppercase tracking-wider text-gray-500">Equipped Gear:</span>
+          <span data-character-sheet-target="equippedValue" class="ml-1.5 font-mono font-bold text-sm text-gray-900">0 gp</span>
+        </div>
+
+        <div>
+          <span class="font-semibold uppercase tracking-wider text-gray-500">Total Net Worth:</span>
+          <span class="ml-1.5 font-mono font-bold text-sm text-gray-900"><%= fmt_gp.call(total_net_worth_gp) %></span>
+        </div>
+      </div>
+
+      <% if can_manage %>
+        <%= form_with model: @character, url: character_path(@character), method: :patch, class: "inline-flex items-center gap-1.5" do |f| %>
+          <%= f.label :gold, "Set Purse (gp):", class: "text-xs font-medium text-gray-600" %>
+          <%= f.number_field :gold, step: 0.01, min: 0, class: "w-24 rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+          <%= f.submit "Update", class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer" %>
+        <% end %>
+      <% end %>
     </div>
 
-    <%# Add Item to Inventory Form %>
-    <%= render "add_item_form", character: @character %>
+    <%# Collapsible Magic Item Record Sheet %>
+    <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
 
-    <%# Current Backpack Items List %>
-    <%= render "backpack", character: @character %>
+    <%# Combat Feats & Toggles %>
+    <div class="px-5 py-4 space-y-2.5 bg-white">
+      <h3 class="font-bold text-xs uppercase tracking-wider text-gray-700">Combat Feats &amp; Stances</h3>
+      <div class="flex flex-wrap gap-5 text-sm text-gray-800">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" data-feat="twf" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+          Two-Weapon Fighting
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" data-feat="twff" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+          Two-Weapon Fighting (Feat)
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" data-feat="itwff" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+          Improved Two-Weapon Fighting
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" data-feat="snpk" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+          Snap Kick
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" data-feat="dance" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+          Dervish Dance
+        </label>
+      </div>
+    </div>
+
+    <%# Backpack / Unequipped Inventory & Add Item Form %>
+    <div class="px-5 py-5 space-y-4 bg-white">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-bold text-xs uppercase tracking-wider text-gray-700">Backpack / Unequipped Inventory</h3>
+        <% if can_edit_rulebook? %>
+          <%= link_to "+ Create New Rulebook Item", new_item_path, class: "text-xs font-semibold text-blue-600 hover:text-blue-500" %>
+        <% end %>
+      </div>
+
+      <% if can_manage %>
+        <%= render "add_item_form", character: @character %>
+      <% end %>
+
+      <%= render "backpack", character: @character %>
+    </div>
 
   </div>
-
-
-
 </div>

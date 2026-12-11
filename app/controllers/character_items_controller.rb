@@ -1,5 +1,6 @@
 class CharacterItemsController < ApplicationController
   before_action :set_character
+  before_action :require_character_access!
   before_action :set_character_item, only: %i[ show edit update destroy consume ]
 
 
