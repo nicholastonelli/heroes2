@@ -10,8 +10,14 @@ class Character < ApplicationRecord
   has_many :character_feats, dependent: :destroy
   has_many :feats, through: :character_feats
   has_many :loadouts, dependent: :destroy
+  has_many :character_assets, dependent: :destroy
+
 
   after_create :initialize_default_slots
+
+  def assets_total_value
+    character_assets.sum("quantity * unit_value").to_d
+  end
 
   def backpack_items
     character_items.where.missing(:character_slot)

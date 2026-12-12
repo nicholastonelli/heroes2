@@ -10,7 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_193052) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_004537) do
+  create_table "character_assets", force: :cascade do |t|
+    t.string "category", default: "Goods", null: false
+    t.integer "character_id", null: false
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.integer "quantity", default: 1, null: false
+    t.decimal "unit_value", precision: 10, scale: 2, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.index ["character_id"], name: "index_character_assets_on_character_id"
+  end
+
   create_table "character_feats", force: :cascade do |t|
     t.integer "character_id", null: false
     t.datetime "created_at", null: false
@@ -163,6 +175,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_193052) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "character_assets", "characters"
   add_foreign_key "character_feats", "characters"
   add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"

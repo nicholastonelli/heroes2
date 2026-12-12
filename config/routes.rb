@@ -30,6 +30,7 @@ Rails.application.routes.draw do
     end
 
     resources :character_feats, only: [ :create, :destroy ]
+    resources :character_assets, only: [ :create, :update, :destroy ]
   end
 
   # Global rulebook / system tables

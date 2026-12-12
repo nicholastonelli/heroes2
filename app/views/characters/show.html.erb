@@ -114,5 +114,28 @@
         <%= render "backpack", character: @character %>
       </div>
     </div>
+
+    <%# Collapsible Property & Assets %>
+    <% assets_count = @character.character_assets.count %>
+    <% total_assets_gp = @character.character_assets.sum { |a| a.quantity.to_i * a.unit_value.to_f } %>
+    <div class="px-5 py-5 space-y-4 bg-white">
+      <button type="button"
+              data-action="click->character-sheet#toggleAssets"
+              class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+        <span id="property_assets_header_summary">
+          Property &amp; Assets (<%= assets_count %>)
+          <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
+            — <%= number_with_precision(total_assets_gp, precision: 2, strip_insignificant_zeros: true) %> gp
+          </span>
+        </span>
+        <span data-character-sheet-target="assetsChevron" class="text-xs font-normal tracking-normal text-gray-300">
+          Show ▼
+        </span>
+      </button>
+
+      <div id="property_assets_body" data-character-sheet-target="assetsBody" class="hidden space-y-4">
+        <%= render partial: "property_assets", locals: { character: @character } %>
+      </div>
+    </div>
   </div>
 </div>
