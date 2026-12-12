@@ -1,0 +1,87 @@
+<%
+  can_manage = character.present? ? can_manage_character?(character) : authenticated?
+  sections = vehicle.section_hp_list
+  max_hp = vehicle.hull_section_hp.to_i
+  adjust_url = ->(idx) { character.present? ? adjust_section_character_vehicle_path(character, vehicle) : adjust_section_vehicle_path(vehicle) }
+  repair_all_url = character.present? ? repair_all_character_vehicle_path(character, vehicle) : repair_all_vehicle_path(vehicle)
+%>
+
+<div class="space-y-4">
+  <%# Summary & Sinking Alert Header %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <span class="font-bold uppercase tracking-wider text-gray-500">
+        Hull Integrity:
+        <strong class="font-mono text-sm text-gray-900 ml-1">
+          <%= number_with_delimiter(vehicle.current_total_hull_hp) %> / <%= number_with_delimiter(vehicle.total_hull_hp) %> hp
+        </strong>
+      </span>
+
+      <span class="rounded px-2 py-0.5 font-mono font-semibold <%= vehicle.breached_sections_count > 0 ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-gray-100 text-gray-700' %>">
+        Breached: <%= vehicle.breached_sections_count %> / <%= vehicle.hull_sections %> (Sinks at <%= vehicle.sinking_threshold %>)
+      </span>
+
+      <% if vehicle.sinking? %>
+        <span class="rounded bg-red-600 px-2.5 py-0.5 font-bold uppercase tracking-wider text-white animate-pulse">
+          Sinking!
+        </span>
+      <% end %>
+    </div>
+
+    <% if can_manage && vehicle.current_total_hull_hp < vehicle.total_hull_hp %>
+      <%= button_to "Repair All Sections",
+                    repair_all_url,
+                    method: :post,
+                    class: "rounded bg-emerald-700 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-600 cursor-pointer" %>
+    <% end %>
+  </div>
+
+  <%# Individual Hull Section Cards %>
+  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+    <% sections.each_with_index do |hp, idx| %>
+      <%
+        pct = max_hp > 0 ? ((hp.to_f / max_hp) * 100).clamp(0, 100) : 0
+        breached = hp <= 0 && max_hp > 0
+        bar_color = breached ? "bg-red-600" : (pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+      %>
+      <div class="border-2 <%= breached ? 'border-red-600 bg-red-50/40' : 'border-gray-900 bg-white' %> rounded-lg p-2.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold uppercase tracking-wider text-gray-700">Sec #<%= idx + 1 %></span>
+          <span class="font-mono font-bold <%= breached ? 'text-red-700' : 'text-gray-900' %>">
+            <%= hp %>/<%= max_hp %>
+          </span>
+        </div>
+
+        <%# Health Bar %>
+        <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div class="h-full <%= bar_color %> transition-all duration-150" style="width: <%= pct %>%"></div>
+        </div>
+
+        <% if can_manage %>
+          <div class="flex items-center justify-between gap-1 pt-0.5">
+            <%= button_to "-5",
+                          adjust_url.call(idx),
+                          method: :patch,
+                          params: { section_index: idx, delta: -5 },
+                          title: "Deal 5 damage (bypasses hardness)",
+                          class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+            <%= button_to "-1",
+                          adjust_url.call(idx),
+                          method: :patch,
+                          params: { section_index: idx, delta: -1 },
+                          title: "Deal 1 damage (bypasses hardness)",
+                          class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+            <%= button_to "+5",
+                          adjust_url.call(idx),
+                          method: :patch,
+                          params: { section_index: idx, delta: 5 },
+                          title: "Repair 5 HP",
+                          class: "flex-1 rounded bg-emerald-50 border border-emerald-200 py-0.5 font-mono font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

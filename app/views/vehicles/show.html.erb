@@ -153,6 +153,22 @@
       </div>
     </div>
 
+    <%# Hull Sections & Rigging Structural Stats %>
+    <div class="px-5 py-5 space-y-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Structure, Hull &amp; Rigging</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <%# Hull Card %>
+        <div id="vehicle_hull_sections_board">
+            <%= render "hull_sections_board", vehicle: @vehicle, character: @character %>
+        </div>
+        <%# Rigging Card %>
+        <div id="vehicle_rigging_sections_board">
+            <%= render "rigging_sections_board", vehicle: @vehicle, character: @character %>
+        </div>
+      </div>
+    </div>
+
     <%# Armaments, Crew Complement & Cargo Capacity %>
     <div class="px-5 py-5 space-y-4">
       <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Armaments, Crew &amp; Capacity</h2>
@@ -200,3 +216,9 @@ Notes & Manifest
 <% else %>
 No notes, siege weapons, or manifest details recorded for this vessel.
 <% end %>
+
+</div>
+</div>
+</div>
+</div>
+</div>

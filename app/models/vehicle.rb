@@ -1,5 +1,6 @@
 class Vehicle < ApplicationRecord
   belongs_to :character
+  before_save :sync_hull_and_rigging_hp
 
   VEHICLE_TYPES = [ "Ship", "Land Vehicle", "Airship", "Submersible" ].freeze
   SIZES = %w[Medium Large Huge Gargantuan Colossal].freeze
@@ -146,11 +147,105 @@ class Vehicle < ApplicationRecord
     }
   ].freeze
 
+  # Returns an array of current HP integers for each hull section (e.g., [50, 32, 0, 50])
+  def section_hp_list
+    count = [ hull_sections.to_i, 1 ].max
+    max_hp = hull_section_hp.to_i
+    raw = Array(hull_sections_current_hp).map(&:to_i)
+
+    if raw.size == count
+      raw
+    elsif raw.size > count
+      raw.first(count)
+    else
+      raw + Array.new(count - raw.size, max_hp)
+    end
+  end
+
+  def current_total_hull_hp
+    section_hp_list.sum
+  end
+
   def total_hull_hp
     hull_sections.to_i * hull_section_hp.to_i
   end
 
+  def breached_sections_count
+    section_hp_list.count { |hp| hp <= 0 }
+  end
+
+  # Stormwrack sinking rule: ship sinks if 1/4 of its hull sections (min 1) are reduced to 0 HP
+  def sinking_threshold
+    [ (hull_sections.to_i / 4.0).floor, 1 ].max
+  end
+
+  def sinking?
+    hull_section_hp.to_i > 0 && breached_sections_count >= sinking_threshold
+  end
+
+  # Apply damage to a specific 0-based section index (optionally subtracting hardness)
+  def damage_section!(index, raw_damage, bypass_hardness: false)
+    list = section_hp_list.dup
+    return unless index.between?(0, list.size - 1)
+
+    effective_damage = bypass_hardness ? raw_damage.to_i : [ raw_damage.to_i - hull_section_hardness.to_i, 0 ].max
+    list[index] = [ list[index] - effective_damage, 0 ].max
+    update!(hull_sections_current_hp: list)
+  end
+
+  # Repair a specific section up to hull_section_hp
+  def repair_section!(index, amount)
+    list = section_hp_list.dup
+    return unless index.between?(0, list.size - 1)
+
+    list[index] = [ list[index] + amount.to_i, hull_section_hp.to_i ].min
+    update!(hull_sections_current_hp: list)
+  end
+
+  def repair_all!
+    update!(
+      hull_sections_current_hp: Array.new([ hull_sections.to_i, 1 ].max, hull_section_hp.to_i),
+      current_rigging_hp: rigging_hp.to_i
+    )
+  end
+
   def undercrewed?
     current_complement.to_i < complement.to_i
+  end
+
+  def effective_current_rigging_hp
+    return 0 if rigging_hp.to_i <= 0
+    current_rigging_hp.nil? ? rigging_hp.to_i : current_rigging_hp.to_i
+  end
+
+  def rigging_disabled?
+    rigging_hp.to_i > 0 && effective_current_rigging_hp <= 0
+  end
+
+  def damage_rigging!(raw_damage, bypass_hardness: false)
+    return if rigging_hp.to_i <= 0
+
+    effective_damage = bypass_hardness ? raw_damage.to_i : [ raw_damage.to_i - rigging_hardness.to_i, 0 ].max
+    updated_hp = [ effective_current_rigging_hp - effective_damage, 0 ].max
+    update!(current_rigging_hp: updated_hp)
+  end
+
+  def repair_rigging!(amount)
+    return if rigging_hp.to_i <= 0
+
+    updated_hp = [ effective_current_rigging_hp + amount.to_i, rigging_hp.to_i ].min
+    update!(current_rigging_hp: updated_hp)
+  end
+
+  private
+
+  def sync_hull_and_rigging_hp
+    if new_record? || hull_sections_changed? || hull_section_hp_changed? || hull_sections_current_hp.blank?
+      self.hull_sections_current_hp = section_hp_list.map { |hp| [ hp, hull_section_hp.to_i ].min }
+    end
+
+    if new_record? || (rigging_hp_changed? && current_rigging_hp.nil?)
+      self.current_rigging_hp = rigging_hp.to_i
+    end
   end
 end

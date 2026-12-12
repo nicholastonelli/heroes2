@@ -1,0 +1,90 @@
+<%
+  can_manage = character.present? ? can_manage_character?(character) : authenticated?
+  rig_hp = vehicle.effective_current_rigging_hp
+  rig_max = vehicle.rigging_hp.to_i
+  rig_pct = rig_max > 0 ? ((rig_hp.to_f / rig_max) * 100).clamp(0, 100) : 0
+  rig_disabled = vehicle.rigging_disabled?
+  rig_bar_color = rig_disabled ? "bg-red-600" : (rig_pct <= 50 ? "bg-amber-500" : "bg-blue-600")
+
+  adjust_url = character.present? ? adjust_section_character_vehicle_path(character, vehicle) : adjust_section_vehicle_path(vehicle)
+%>
+
+<div class="space-y-4">
+  <%# Rigging Integrity Header %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <span class="font-bold uppercase tracking-wider text-gray-500">
+        Rigging &amp; Sails Integrity:
+        <strong class="font-mono text-sm text-gray-900 ml-1">
+          <%= number_with_delimiter(rig_hp) %> / <%= number_with_delimiter(rig_max) %> hp
+        </strong>
+      </span>
+
+      <span class="rounded bg-gray-100 px-2 py-0.5 font-mono font-semibold text-gray-700">
+        AC <%= vehicle.rigging_ac.presence || "—" %> &bull; Hardness <%= vehicle.rigging_hardness %>
+      </span>
+
+      <% if rig_disabled %>
+        <span class="rounded bg-amber-600 px-2.5 py-0.5 font-bold uppercase tracking-wider text-white">
+          Sails Fouled (No Wind Speed)
+        </span>
+      <% end %>
+    </div>
+
+    <% if can_manage %>
+      <div class="inline-flex items-center gap-1.5 shrink-0 text-xs">
+        <%= button_to "-5",
+                      adjust_url,
+                      method: :patch,
+                      params: { target: "rigging", delta: -5, apply_hardness: "0" },
+                      title: "Deal 5 net rigging damage",
+                      class: "rounded bg-red-50 border border-red-200 px-2.5 py-1 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+        <%= button_to "-1",
+                      adjust_url,
+                      method: :patch,
+                      params: { target: "rigging", delta: -1, apply_hardness: "0" },
+                      title: "Deal 1 net rigging damage",
+                      class: "rounded bg-red-50 border border-red-200 px-2.5 py-1 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+        <%= button_to "+5",
+                      adjust_url,
+                      method: :patch,
+                      params: { target: "rigging", delta: 5 },
+                      title: "Repair 5 rigging HP",
+                      class: "rounded bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Rigging Progress Bar Card %>
+  <div class="border-2 <%= rig_disabled ? 'border-amber-600 bg-amber-50/40' : 'border-gray-900 bg-white' %> rounded-lg p-3 space-y-3 text-xs">
+    <div class="w-full h-3 bg-gray-200 rounded-full overflow-hidden">
+      <div class="h-full <%= rig_bar_color %> transition-all duration-150" style="width: <%= rig_pct %>%"></div>
+    </div>
+
+    <% if can_manage %>
+      <div class="pt-2 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+        <span class="font-bold uppercase tracking-wider text-gray-700">Apply Rigging Hit / Repair:</span>
+
+        <%= form_with url: adjust_url, method: :patch, class: "flex flex-wrap items-center gap-2" do |f| %>
+          <%= hidden_field_tag :target, "rigging" %>
+
+          <%= f.number_field :delta,
+                             value: -10,
+                             step: 1,
+                             title: "Negative for damage (e.g. -10), positive for repair (e.g. +10)",
+                             class: "w-24 rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+
+          <label class="inline-flex items-center gap-1.5 text-gray-700 cursor-pointer">
+            <%= f.check_box :apply_hardness, { checked: true, class: "rounded border-gray-300 text-gray-900" }, "1", "0" %>
+            <span>Subtract Hardness (<%= vehicle.rigging_hardness %>)</span>
+          </label>
+
+          <%= f.submit "Apply",
+                       class: "rounded bg-gray-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>

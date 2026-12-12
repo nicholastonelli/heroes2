@@ -10,7 +10,12 @@ Rails.application.routes.draw do
 
   get "ogl", to: "pages#ogl", as: :ogl
 
-  resources :vehicles
+  resources :vehicles do
+    member do
+      patch :adjust_section
+      post :repair_all
+    end
+  end
   # Characters and everything owned by a specific character
   resources :characters do
     member do
@@ -23,7 +28,12 @@ Rails.application.routes.draw do
     end
     resources :character_slots, only: [ :update ]
 
-    resources :vehicles
+    resources :vehicles do
+      member do
+        patch :adjust_section
+        post :repair_all
+      end
+    end
 
     resources :loadouts, only: [ :create, :update, :destroy ] do
       member do

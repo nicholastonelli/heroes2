@@ -1,6 +1,6 @@
 class VehiclesController < ApplicationController
   before_action :set_character
-  before_action :set_vehicle, only: [ :show, :edit, :update, :destroy ]
+  before_action :set_vehicle, only: [ :show, :edit, :update, :destroy, :adjust_section, :repair_all ]
   before_action :authorize_vehicle_management!, except: [ :index, :show ]
 
   def index
@@ -42,6 +42,72 @@ class VehiclesController < ApplicationController
     redirect_target = @character || vehicles_path
     @vehicle.destroy
     redirect_to redirect_target, notice: "#{name} removed."
+  end
+
+  def adjust_section
+    delta = params[:delta].to_i
+    bypass_hardness = params[:apply_hardness] != "1"
+
+    if params[:target] == "rigging"
+      if delta < 0
+        @vehicle.damage_rigging!(delta.abs, bypass_hardness: bypass_hardness)
+      elsif delta > 0
+        @vehicle.repair_rigging!(delta)
+      end
+    else
+      index = params[:section_index].to_i
+      if delta < 0
+        @vehicle.damage_section!(index, delta.abs, bypass_hardness: bypass_hardness)
+      elsif delta > 0
+        @vehicle.repair_section!(index, delta)
+      end
+    end
+
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.update(
+          "vehicle_hull_sections_board",
+          partial: "vehicles/hull_sections_board",
+          locals: { vehicle: @vehicle, character: @character }
+        )
+      end
+      format.html { redirect_to (@character ? character_vehicle_path(@character, @vehicle) : vehicle_path(@vehicle)) }
+    end
+  end
+
+  def refresh_structure_streams
+    streams = [
+      turbo_stream.update(
+        "vehicle_hull_sections_board",
+        partial: "vehicles/hull_sections_board",
+        locals: { vehicle: @vehicle, character: @character }
+      )
+    ]
+
+    if @vehicle.rigging_hp.to_i > 0
+      streams << turbo_stream.update(
+        "vehicle_rigging_section_board",
+        partial: "vehicles/rigging_section_board",
+        locals: { vehicle: @vehicle, character: @character }
+      )
+    end
+
+    streams
+  end
+
+  def repair_all
+  @vehicle.repair_all!
+
+  respond_to do |format|
+    format.turbo_stream do
+      render turbo_stream: turbo_stream.update(
+        "vehicle_hull_sections_board",
+        partial: "vehicles/hull_sections_board",
+        locals: { vehicle: @vehicle, character: @character }
+      )
+    end
+      format.html { redirect_to (@character ? character_vehicle_path(@character, @vehicle) : vehicle_path(@vehicle)), notice: "#{@vehicle.name} fully repaired." }
+    end
   end
 
   private
