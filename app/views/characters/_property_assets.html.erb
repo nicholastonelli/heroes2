@@ -1,6 +1,5 @@
 <% can_manage = can_manage_character?(character) %>
 <% assets = character.character_assets.order(:category, :name) %>
-
 <% if can_manage %>
   <div class="border-2 border-gray-900 rounded-lg p-4 bg-gray-50 space-y-3">
     <div>
@@ -11,38 +10,33 @@
         <% CharacterAsset::SRD_CATALOG.group_by { |item| item[:category] }.each do |category, items| %>
           <optgroup label="<%= category %>">
             <% items.each do |item| %>
-              <option value="<%= item.to_json %>"><%= item[:name] %> (<%= item[:unit_value] %> gp)</option>
+              <option value="<%= item.to_json %>">
+                <%= item[:name] %> (<%= number_with_precision(item[:unit_value], precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp)
+              </option>
             <% end %>
           </optgroup>
         <% end %>
       </select>
     </div>
-
     <%= form_with model: [character, CharacterAsset.new], class: "grid grid-cols-1 sm:grid-cols-6 gap-3 items-end" do |f| %>
       <div class="sm:col-span-2">
         <%= f.label :name, "Property / Asset Name", class: "block text-xs font-medium text-gray-700" %>
         <%= f.text_field :name, required: true, placeholder: "e.g., Wagon, Light Horse, Tavern", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
       </div>
-
       <div>
         <%= f.label :category, class: "block text-xs font-medium text-gray-700" %>
-        <%= f.select :category, ["Livestock & Mounts", "Vehicles & Wagons", "Trade Goods", "Real Estate & Strongholds", "Other"], {}, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
-      </div>
-
+        <%= f.select :category, CharacterAsset::CATEGORIES, {}, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>      </div>
       <div>
         <%= f.label :quantity, "Qty", class: "block text-xs font-medium text-gray-700" %>
         <%= f.number_field :quantity, value: 1, min: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
       </div>
-
       <div>
         <%= f.label :unit_value, "Unit Value (gp)", class: "block text-xs font-medium text-gray-700" %>
         <%= f.number_field :unit_value, step: 0.01, value: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
       </div>
-
       <div>
         <%= f.submit "Add Asset", class: "w-full rounded bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
       </div>
-
       <div class="sm:col-span-6">
         <%= f.label :notes, "Notes / Location", class: "block text-xs font-medium text-gray-700" %>
         <%= f.text_field :notes, placeholder: "Optional details (e.g., stabled in Waterdeep, carrying 400 lbs of grain)", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
@@ -50,7 +44,6 @@
     <% end %>
   </div>
 <% end %>
-
 <% if assets.any? %>
   <ul class="divide-y divide-gray-200 border-2 border-gray-900 rounded-lg bg-white overflow-hidden">
     <% assets.each do |asset| %>
@@ -61,19 +54,17 @@
           <div class="space-y-0.5">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-bold text-gray-900"><%= asset.name %></span>
-
               <% if asset.quantity.to_i > 1 %>
                 <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-700">
                   x<%= asset.quantity %>
                 </span>
               <% end %>
-
               <% if asset.category.present? %>
-                <span class="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">
+                <% badge_classes = asset.category == "Treasury & Banking" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-indigo-50 text-indigo-700" %>
+                <span class="rounded px-1.5 py-0.5 text-xs font-medium <%= badge_classes %>">
                   <%= asset.category %>
                 </span>
               <% end %>
-
               <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-mono font-medium text-amber-800 border border-amber-200">
                 <%= number_with_precision(row_total_gp, precision: 2, strip_insignificant_zeros: true) %> gp
                 <% if asset.quantity.to_i > 1 %>
@@ -81,12 +72,10 @@
                 <% end %>
               </span>
             </div>
-
             <% if asset.notes.present? %>
               <p class="text-xs text-gray-600"><%= asset.notes %></p>
             <% end %>
           </div>
-
           <% if can_manage %>
             <div class="inline-flex items-center gap-2 shrink-0">
               <button type="button"
@@ -94,7 +83,6 @@
                       class="rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer">
                 Edit
               </button>
-
               <%= button_to "Remove",
                             character_character_asset_path(character, asset),
                             method: :delete,
@@ -102,8 +90,62 @@
                             class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
             </div>
           <% end %>
+          <% if can_manage %>
+            <div class="inline-flex items-center gap-2 shrink-0">
+              <% if asset.category == "Treasury & Banking" && row_total_gp > 0 %>
+                <button type="button"
+              onclick="document.getElementById('withdraw-asset-<%= asset.id %>').classList.toggle('hidden')"
+              class="rounded bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 cursor-pointer">
+                  Withdraw to Purse
+                </button>
+              <% end %>
+              <button type="button"
+            onclick="document.getElementById('edit-asset-<%= asset.id %>').classList.toggle('hidden')"
+            class="rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer">
+                Edit
+              </button>
+              <%= button_to "Remove",
+                  character_character_asset_path(character, asset),
+                  method: :delete,
+                  data: { turbo_confirm: "Remove #{asset.name} from property & assets?" },
+                  class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+            </div>
+          <% end %>
         </div>
-
+        <%# Collapsible Inline Withdraw to Purse Form %>
+        <% if can_manage && asset.category == "Treasury & Banking" && row_total_gp > 0 %>
+          <div id="withdraw-asset-<%= asset.id %>" class="hidden pt-3 border-t border-emerald-200 bg-emerald-50/50 -mx-4 -mb-3 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-gray-700">
+              <span class="font-bold uppercase tracking-wide text-emerald-800">Withdraw to Purse:</span>
+              <span class="ml-1">Available in this reserve: <strong><%= number_with_precision(row_total_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp</strong></span>
+            </div>
+            <%= form_with url: withdraw_character_character_asset_path(character, asset),
+                  method: :post,
+                  class: "inline-flex items-center gap-1.5" do |f| %>
+              <div class="inline-flex items-center">
+                <%= f.number_field :amount,
+                           step: 1,
+                           min: 1,
+                           max: row_total_gp.to_i,
+                           placeholder: "Amount (gp)",
+                           required: true,
+                           class: "w-28 rounded-l border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+                <button type="button"
+                onclick="this.previousElementSibling.value = '<%= row_total_gp.to_i %>'"
+                class="rounded-r border border-l-0 border-gray-300 bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer">
+                  All
+                </button>
+              </div>
+              <%= f.submit "Move to Purse",
+                   class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer" %>
+              <button type="button"
+              onclick="document.getElementById('withdraw-asset-<%= asset.id %>').classList.add('hidden')"
+              class="rounded bg-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300 cursor-pointer">
+                Cancel
+              </button>
+            <% end %>
+          </div>
+        <% end %>
         <%# Collapsible Inline Edit Form %>
         <% if can_manage %>
           <div id="edit-asset-<%= asset.id %>" class="hidden pt-3 border-t border-gray-200 bg-gray-50 -mx-4 -mb-3 px-4 py-3">
@@ -112,22 +154,17 @@
                 <%= f.label :name, "Name", class: "block text-xs font-medium text-gray-700" %>
                 <%= f.text_field :name, required: true, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
               </div>
-
               <div>
                 <%= f.label :category, class: "block text-xs font-medium text-gray-700" %>
-                <%= f.select :category, ["Livestock & Mounts", "Vehicles & Wagons", "Trade Goods", "Real Estate & Strongholds", "Other"], {}, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
-              </div>
-
+                <%= f.select :category, CharacterAsset::CATEGORIES, {}, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>              </div>
               <div>
                 <%= f.label :quantity, "Qty", class: "block text-xs font-medium text-gray-700" %>
                 <%= f.number_field :quantity, min: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
               </div>
-
               <div>
                 <%= f.label :unit_value, "Unit Value (gp)", class: "block text-xs font-medium text-gray-700" %>
                 <%= f.number_field :unit_value, step: 0.01, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
               </div>
-
               <div class="flex items-center gap-1.5">
                 <%= f.submit "Save", class: "flex-1 rounded bg-gray-900 px-2.5 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
                 <button type="button"
@@ -136,7 +173,6 @@
                   Cancel
                 </button>
               </div>
-
               <div class="sm:col-span-6">
                 <%= f.label :notes, "Notes / Location", class: "block text-xs font-medium text-gray-700" %>
                 <%= f.text_field :notes, placeholder: "Optional details or location", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>

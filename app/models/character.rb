@@ -19,6 +19,36 @@ class Character < ApplicationRecord
     character_assets.sum("quantity * unit_value").to_d
   end
 
+  # Carried coin on person (counts toward encumbrance: 50 coins = 1 lb)
+  # Adjust column names below if yours differ (e.g., pp, gp, sp, cp)
+  def carried_coin_gp
+    gold.to_f
+  end
+
+  def carried_coin_weight_lbs
+    gold.to_f / 50.0
+  end
+
+  # Stored liquid wealth in banks, vaults, or treasuries (0 lbs carried)
+  def treasury_gp
+    character_assets.where(category: "Treasury & Banking").sum("quantity * unit_value").to_f
+  end
+
+  # Non-liquid assets (strongholds, mounts, vehicles, trade goods)
+  def property_assets_gp
+    character_assets.where.not(category: "Treasury & Banking").sum("quantity * unit_value").to_f
+  end
+
+  # Total liquid cash (Purse + Treasury)
+  def total_liquid_wealth_gp
+    carried_coin_gp + treasury_gp
+  end
+
+  # Everything owned (Purse + Treasury + Property)
+  def total_net_worth_gp
+    carried_coin_gp + treasury_gp + property_assets_gp
+  end
+
   def backpack_items
     character_items.where.missing(:character_slot)
   end

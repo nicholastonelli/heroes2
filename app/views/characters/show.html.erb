@@ -29,9 +29,17 @@
     }
   end
 
-  gear_net_worth_gp  = owned_items.sum(&:total_cost)
-  total_net_worth_gp = gear_net_worth_gp + @character.gold.to_d
-  fmt_gp = ->(val) { val % 1 == 0 ? "#{val.to_i.to_s.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse} gp" : "#{val} gp" }
+  assets               = @character.character_assets
+  assets_count         = assets.size
+  treasury_gp          = assets.select { |a| a.category == "Treasury & Banking" }.sum { |a| a.quantity.to_i * a.unit_value.to_f }
+  property_assets_gp   = assets.reject { |a| a.category == "Treasury & Banking" }.sum { |a| a.quantity.to_i * a.unit_value.to_f }
+  total_assets_gp      = treasury_gp + property_assets_gp
+  purse_gp             = @character.gold.to_f
+  carried_coin_lbs     = @character.respond_to?(:carried_coin_weight_lbs) ? @character.carried_coin_weight_lbs : (purse_gp / 50.0)
+  gear_net_worth_gp    = owned_items.sum(&:total_cost).to_f
+  total_net_worth_gp   = gear_net_worth_gp + purse_gp + total_assets_gp
+
+  fmt_gp = ->(val) { number_with_precision(val, precision: 2, strip_insignificant_zeros: true, delimiter: ",") + " gp" }
   can_manage = can_manage_character?(@character)
 %>
 <div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
@@ -88,8 +96,23 @@
     <% if can_manage %>
       <%= render "loadouts", character: @character %>
     <% end %>
-    <%# Gold Purse & Net Worth Summary %>
-    <%= render "gold", character: @character %>
+
+    <%# Gold Purse & Full Net Worth Breakdown %>
+    <div class="bg-white">
+      <%= render "gold", character: @character %>
+
+      <div id="wealth_breakdown_bar" class="px-5 pb-5">
+        <%= render partial: "wealth_breakdown", locals: {
+              purse_gp: purse_gp,
+              carried_coin_lbs: carried_coin_lbs,
+              treasury_gp: treasury_gp,
+              gear_net_worth_gp: gear_net_worth_gp,
+              property_assets_gp: property_assets_gp,
+              total_net_worth_gp: total_net_worth_gp
+            } %>
+      </div>
+    </div>
+
     <%# Collapsible Magic Item Record Sheet %>
     <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
     <%# Collapsible Backpack / Unequipped Inventory & Add Item Form %>
@@ -116,8 +139,6 @@
     </div>
 
     <%# Collapsible Property & Assets %>
-    <% assets_count = @character.character_assets.count %>
-    <% total_assets_gp = @character.character_assets.sum { |a| a.quantity.to_i * a.unit_value.to_f } %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"
               data-action="click->character-sheet#toggleAssets"
@@ -125,7 +146,7 @@
         <span id="property_assets_header_summary">
           Property &amp; Assets (<%= assets_count %>)
           <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
-            — <%= number_with_precision(total_assets_gp, precision: 2, strip_insignificant_zeros: true) %> gp
+            — <%= fmt_gp.call(total_assets_gp) %>
           </span>
         </span>
         <span data-character-sheet-target="assetsChevron" class="text-xs font-normal tracking-normal text-gray-300">
