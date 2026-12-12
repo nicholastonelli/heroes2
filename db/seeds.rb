@@ -16,6 +16,7 @@ load Rails.root.join("db/seeds/characters.rb")
 load Rails.root.join("db/seeds/feats.rb")
 load Rails.root.join("db/seeds/phearon_items.rb")
 load Rails.root.join("db/seeds/users.rb")
+load Rails.root.join("db/seeds/vehicles.rb")
 load Rails.root.join("db/seeds/srd_assets.rb")
 
 puts "All seeds completed!"

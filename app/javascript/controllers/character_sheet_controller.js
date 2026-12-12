@@ -18,7 +18,8 @@ export default class extends Controller {
         "fullHit", "strikeDetail", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
-        "saves", "skills", "equippedValue", "assetsBody", "assetsChevron"
+        "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
+        "vehiclesChevron"
     ]
 
 
@@ -27,6 +28,11 @@ export default class extends Controller {
         this.extraWeaponRowTargets.forEach((row) => {
             row.classList.toggle("hidden", !show)
         })
+    }
+
+    toggleVehicles() {
+        const isHidden = this.vehiclesBodyTarget.classList.toggle("hidden")
+        this.vehiclesChevronTarget.textContent = isHidden ? "Show ▼" : "Hide ▲"
     }
 
     toggleAssets() {

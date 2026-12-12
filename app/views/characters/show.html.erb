@@ -159,5 +159,28 @@
         <%= render partial: "property_assets", locals: { character: @character } %>
       </div>
     </div>
+
+    <%# Collapsible Fleet & Vehicles %>
+    <% vehicles_count = @character.vehicles.count %>
+    <% total_vehicles_gp = @character.vehicles.sum(:cost).to_f %>
+    <div class="px-5 py-5 space-y-4 bg-white">
+      <button type="button"
+              data-action="click->character-sheet#toggleVehicles"
+              class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+        <span>
+          Fleet &amp; Vehicles (<%= vehicles_count %>)
+          <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
+            — <%= fmt_gp.call(total_vehicles_gp) %>
+          </span>
+        </span>
+        <span data-character-sheet-target="vehiclesChevron" class="text-xs font-normal tracking-normal text-gray-300">
+          Show ▼
+        </span>
+      </button>
+
+      <div data-character-sheet-target="vehiclesBody" class="hidden space-y-4">
+        <%= render partial: "fleet_vehicles", locals: { character: @character } %>
+      </div>
+    </div>
   </div>
 </div>

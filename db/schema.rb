@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_004537) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_195113) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -175,6 +175,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_004537) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  create_table "vehicles", force: :cascade do |t|
+    t.integer "cargo", default: 0
+    t.integer "character_id", null: false
+    t.integer "complement", default: 0
+    t.decimal "cost", precision: 12, scale: 2, default: "0.0"
+    t.datetime "created_at", null: false
+    t.integer "current_complement", default: 0
+    t.string "description"
+    t.integer "heavy_mounts", default: 0
+    t.integer "hull_section_ac", default: 10
+    t.integer "hull_section_hardness", default: 5
+    t.integer "hull_section_hp", default: 0
+    t.integer "hull_sections", default: 1
+    t.integer "light_mounts", default: 0
+    t.integer "max_capacity", default: 0
+    t.string "name", null: false
+    t.text "notes"
+    t.integer "overall_ac", default: 10
+    t.integer "rigging_ac", default: 10
+    t.integer "rigging_hardness", default: 0
+    t.integer "rigging_hp", default: 0
+    t.integer "seaworthiness", default: 0
+    t.integer "ship_handling", default: 0
+    t.string "size", default: "Colossal"
+    t.string "space"
+    t.string "speed"
+    t.datetime "updated_at", null: false
+    t.string "vehicle_type", default: "Ship"
+    t.integer "watch", default: 1
+    t.index ["character_id"], name: "index_vehicles_on_character_id"
+  end
+
   add_foreign_key "character_assets", "characters"
   add_foreign_key "character_feats", "characters"
   add_foreign_key "character_feats", "feats"
@@ -191,4 +223,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_004537) do
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
   add_foreign_key "sessions", "users"
+  add_foreign_key "vehicles", "characters"
 end

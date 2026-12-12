@@ -11,6 +11,7 @@ class Character < ApplicationRecord
   has_many :feats, through: :character_feats
   has_many :loadouts, dependent: :destroy
   has_many :character_assets, dependent: :destroy
+  has_many :vehicles, dependent: :destroy
 
 
   after_create :initialize_default_slots
@@ -62,7 +63,7 @@ class Character < ApplicationRecord
 
   def gear_weight_lbs
     character_items.includes(:item).sum do |ci|
-      ci.item&.weight.to_f * ci.quantity.to_i
+      (ci.item&.try(:weight).to_f) * ci.quantity.to_i
     end
   end
 
@@ -205,7 +206,7 @@ class Character < ApplicationRecord
 
   def total_carried_weight_lbs
     gear_weight = character_items.includes(:item).sum do |ci|
-      (ci.item&.weight.to_f) * ci.quantity.to_i
+      (ci.item&.try(:weight).to_f) * ci.quantity.to_i
     end
     gear_weight + carried_coin_weight_lbs
   end
@@ -225,9 +226,13 @@ class Character < ApplicationRecord
     carried_coin_gp + treasury_gp
   end
 
+  def vehicles_gp
+    vehicles.sum(:cost).to_f
+  end
+
   # Everything owned (Purse + Treasury + Property)
   def total_net_worth_gp
-    carried_coin_gp + treasury_gp + property_assets_gp
+    carried_coin_gp + treasury_gp + property_assets_gp + vehicles_gp
   end
 
   def backpack_items

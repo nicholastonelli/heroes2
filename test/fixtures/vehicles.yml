@@ -1,0 +1,51 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  character: one
+  name: MyString
+  vehicle_type: MyString
+  size: MyString
+  seaworthiness: 1
+  ship_handling: 1
+  speed: MyString
+  overall_ac: 1
+  hull_sections: 1
+  hull_section_hp: 1
+  hull_section_ac: 1
+  hull_section_hardness: 1
+  rigging_hp: 1
+  rigging_ac: 1
+  rigging_hardness: 1
+  light_mounts: 1
+  heavy_mounts: 1
+  space: MyString
+  complement: MyString
+  watch: 1
+  cargo: MyString
+  cost: 9.99
+  notes: MyText
+
+two:
+  character: two
+  name: MyString
+  vehicle_type: MyString
+  size: MyString
+  seaworthiness: 1
+  ship_handling: 1
+  speed: MyString
+  overall_ac: 1
+  hull_sections: 1
+  hull_section_hp: 1
+  hull_section_ac: 1
+  hull_section_hardness: 1
+  rigging_hp: 1
+  rigging_ac: 1
+  rigging_hardness: 1
+  light_mounts: 1
+  heavy_mounts: 1
+  space: MyString
+  complement: MyString
+  watch: 1
+  cargo: MyString
+  cost: 9.99
+  notes: MyText

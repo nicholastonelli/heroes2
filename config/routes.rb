@@ -10,6 +10,7 @@ Rails.application.routes.draw do
 
   get "ogl", to: "pages#ogl", as: :ogl
 
+  resources :vehicles
   # Characters and everything owned by a specific character
   resources :characters do
     member do
@@ -22,6 +23,8 @@ Rails.application.routes.draw do
     end
     resources :character_slots, only: [ :update ]
 
+    resources :vehicles
+
     resources :loadouts, only: [ :create, :update, :destroy ] do
       member do
         post :equip
@@ -30,6 +33,7 @@ Rails.application.routes.draw do
     end
 
     resources :character_feats, only: [ :create, :destroy ]
+    resources :vehicles
     resources :character_assets, only: [ :create, :update, :destroy ] do
       collection do
         post :deposit

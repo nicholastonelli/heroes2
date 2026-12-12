@@ -1,0 +1,224 @@
+<%
+  form_model = character.present? ? [character, vehicle] : vehicle
+  presets = defined?(SRD_VEHICLE_CATALOG) ? SRD_VEHICLE_CATALOG : Vehicle::SRD_PRESETS
+%>
+
+<div class="p-5 space-y-6">
+  <%# Validation Errors %>
+  <% if vehicle.errors.any? %>
+    <div class="rounded-lg border-2 border-red-600 bg-red-50 p-4 text-xs text-red-800 space-y-1">
+      <p class="font-bold uppercase tracking-wide">Please fix the following errors:</p>
+      <ul class="list-disc list-inside space-y-0.5">
+        <% vehicle.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%# Quick-Fill SRD / Stormwrack Vessel Preset Bar %>
+  <div class="border-2 border-gray-900 rounded-lg p-4 bg-amber-50/60 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <label class="block text-xs font-bold uppercase tracking-wider text-gray-800">
+        Quick-Fill from D&amp;D 3.5e SRD / Stormwrack Catalog (Optional)
+      </label>
+      <span class="text-xs text-gray-600">Select a base ship or land vehicle to auto-populate all stat fields below.</span>
+    </div>
+
+    <select onchange="if(this.value){
+              const d = JSON.parse(this.value);
+              const form = document.getElementById('vehicle-form');
+              Object.entries(d).forEach(([key, val]) => {
+                const input = form.querySelector(`[name='vehicle[${key}]']`);
+                if (input) input.value = (val === null ? '' : val);
+              });
+            }"
+            class="w-full sm:w-80 rounded border-gray-300 text-xs bg-white font-medium">
+      <option value="">-- Choose an SRD Ship or Land Vehicle --</option>
+      <% presets.group_by { |p| p[:vehicle_type] }.each do |type, items| %>
+        <optgroup label="<%= type %>">
+          <% items.each do |item| %>
+            <option value="<%= item.to_json %>">
+              <%= item[:name] %> (<%= number_with_precision(item[:cost], precision: 0, delimiter: ',') %> gp)
+            </option>
+          <% end %>
+        </optgroup>
+      <% end %>
+    </select>
+  </div>
+
+  <%= form_with model: form_model, id: "vehicle-form", class: "space-y-6" do |f| %>
+    
+    <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
+      <div class="bg-gray-900 text-white px-4 py-2 text-xs font-bold uppercase tracking-wider">
+        Vessel Identity &amp; Valuation
+      </div>
+      <div class="p-4 grid grid-cols-1 sm:grid-cols-6 gap-4 bg-white">
+        <div class="sm:col-span-2">
+          <%= f.label :name, "Vessel / Vehicle Name", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.text_field :name, required: true, placeholder: "e.g., The Wavecrest", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :vehicle_type, "Type", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.select :vehicle_type, Vehicle::VEHICLE_TYPES, {}, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :size, "Size Category", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.select :size, Vehicle::SIZES, {}, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :cost, "Cost / Value (gp)", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :cost, step: 0.01, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <% if character.nil? && defined?(Character) %>
+          <div>
+            <%= f.label :character_id, "Owner (Optional)", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.collection_select :character_id, Character.order(:name), :id, :name, { include_blank: "Unassigned" }, class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+          </div>
+        <% end %>
+
+        <div class="sm:col-span-6">
+          <%= f.label :description, "Short Description", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.text_field :description, placeholder: "Brief summary of hull design, rigging, or purpose", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+      </div>
+    </div>
+
+    <%# Section 2: Navigation & Defense %>
+    <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
+      <div class="bg-gray-900 text-white px-4 py-2 text-xs font-bold uppercase tracking-wider">
+        Navigation &amp; Defense
+      </div>
+      <div class="p-4 grid grid-cols-2 sm:grid-cols-5 gap-4 bg-white">
+        <div>
+          <%= f.label :overall_ac, "Overall AC", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :overall_ac, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :seaworthiness, "Seaworthiness", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :seaworthiness, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :ship_handling, "Ship Handling", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :ship_handling, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <div class="col-span-2">
+          <%= f.label :speed, "Speed & Propulsion", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.text_field :speed, placeholder: "e.g., Wind × 30 ft. (good)", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+      </div>
+    </div>
+
+    <%# Section 3: Hull Sections & Rigging %>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
+        <div class="bg-gray-900 text-white px-4 py-2 text-xs font-bold uppercase tracking-wider">
+          Hull Sections
+        </div>
+        <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-white">
+          <div>
+            <%= f.label :hull_sections, "Sections", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :hull_sections, min: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+
+          <div>
+            <%= f.label :hull_section_hp, "HP / Section", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :hull_section_hp, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+
+          <div>
+            <%= f.label :hull_section_ac, "Section AC", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :hull_section_ac, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+
+          <div>
+            <%= f.label :hull_section_hardness, "Hardness", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :hull_section_hardness, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+        </div>
+      </div>
+
+      <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
+        <div class="bg-gray-900 text-white px-4 py-2 text-xs font-bold uppercase tracking-wider">
+          Rigging &amp; Sails
+        </div>
+        <div class="p-4 grid grid-cols-3 gap-3 bg-white">
+          <div>
+            <%= f.label :rigging_hp, "Rigging HP", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :rigging_hp, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+
+          <div>
+            <%= f.label :rigging_ac, "Rigging AC", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :rigging_ac, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+
+          <div>
+            <%= f.label :rigging_hardness, "Hardness", class: "block text-xs font-bold text-gray-700" %>
+            <%= f.number_field :rigging_hardness, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <%# Section 4: Armaments, Crew & Capacity %>
+    <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
+      <div class="bg-gray-900 text-white px-4 py-2 text-xs font-bold uppercase tracking-wider">
+        Armaments, Crew &amp; Cargo Capacity
+      </div>
+      <div class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 bg-white">
+        <div>
+          <%= f.label :light_mounts, "Light Weapon Mounts", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :light_mounts, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :heavy_mounts, "Heavy Weapon Mounts", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :heavy_mounts, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :space, "Dimensions / Space", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.text_field :space, placeholder: "e.g., 75 ft. by 20 ft.", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <div>
+          <%= f.label :cargo, "Cargo Capacity (tons)", class: "block text-xs font-bold text-gray-700" %>
+          <%= f.number_field :cargo, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+        </div>
+
+        <div>
+<%= f.label :current_complement, "Current Crew", class: "block text-xs font-bold text-gray-700" %>
+<%= f.number_field :current_complement, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+<%= f.label :complement, "Required Complement", class: "block text-xs font-bold text-gray-700" %>
+<%= f.number_field :complement, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+<%= f.label :max_capacity, "Max Passenger Cap.", class: "block text-xs font-bold text-gray-700" %>
+<%= f.number_field :max_capacity, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+<%= f.label :watch, "Watch Crew", class: "block text-xs font-bold text-gray-700" %>
+<%= f.number_field :watch, min: 0, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+
+
+<%# Section 5: Notes & Manifest %>
+
+
+Notes & Manifest
+
+
+<%= f.text_area :notes, rows: 3, placeholder: "Installed siege weapons (ballistae, catapults), current port/location, or cargo manifest...", class: "block w-full rounded border-gray-300 text-xs bg-white" %>
+
+<%# Submit Bar %>
+
+<%= link_to "Cancel",
+(character.present? ? (vehicle.persisted? ? character_vehicle_path(character, vehicle) : character_path(character)) : (vehicle.persisted? ? vehicle_path(vehicle) : vehicles_path)),
+class: "rounded bg-gray-200 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gray-700 hover:bg-gray-300" %>
+<%= f.submit (vehicle.persisted? ? "Save Vehicle Changes" : "Create Vehicle"),
+class: "rounded bg-gray-900 px-5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+
+<% end %>

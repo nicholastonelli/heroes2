@@ -1,0 +1,26 @@
+<%
+  back_path = @character.present? ? character_path(@character) : vehicles_path
+%>
+
+<div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-base tracking-wide">Add New Ship or Vehicle</span>
+        <% if @character.present? %>
+          <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs text-gray-300 border border-gray-700">
+            Owner: <strong class="text-white"><%= @character.name %></strong>
+          </span>
+        <% end %>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <%= link_to "← Cancel",
+                    back_path,
+                    class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+      </div>
+    </div>
+
+    <%= render "form", vehicle: @vehicle, character: @character %>
+  </div>
+</div>
