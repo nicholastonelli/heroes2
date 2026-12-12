@@ -137,16 +137,50 @@ class CharacterAssetsController < ApplicationController
 
   def refresh_assets_streams
     assets = @character.character_assets.reload
-    total_gp = assets.sum { |a| a.quantity.to_i * a.unit_value.to_f }
-    formatted_gp = helpers.number_with_precision(total_gp, precision: 2, strip_insignificant_zeros: true)
+    treasury_gp        = assets.select { |a| a.category == "Treasury & Banking" }.sum { |a| a.quantity.to_i * a.unit_value.to_f }
+    property_assets_gp = assets.reject { |a| a.category == "Treasury & Banking" }.sum { |a| a.quantity.to_i * a.unit_value.to_f }
+    total_assets_gp    = treasury_gp + property_assets_gp
+    purse_gp           = @character.gold.to_f
+    carried_coin_lbs   = @character.carried_coin_weight_lbs
+    gear_net_worth_gp  = @character.character_items.includes(:item, :special_abilities).sum(&:total_cost).to_f
+    total_net_worth_gp = gear_net_worth_gp + purse_gp + total_assets_gp
+
+    formatted_assets_gp = helpers.number_with_precision(total_assets_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",")
 
     [
+      turbo_stream.set_dataset_attribute(
+        "character_sheet_root",
+        "character_sheet_encumbrance_value",
+        @character.encumbrance_penalties.to_json
+      ),
+      turbo_stream.update(
+        "character_card_section",
+        partial: "characters/character_card",
+        locals: { character: @character }
+      ),
       turbo_stream.update(
         "property_assets_header_summary",
         helpers.safe_join([
           "Property & Assets (#{assets.size}) ",
-          helpers.content_tag(:span, "— #{formatted_gp} gp", class: "ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300")
+          helpers.content_tag(:span, "— #{formatted_assets_gp} gp", class: "ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300")
         ])
+      ),
+      turbo_stream.update(
+        "encumbrance_section",
+        partial: "characters/encumbrance",
+        locals: { character: @character }
+      ),
+      turbo_stream.update(
+        "wealth_breakdown_bar",
+        partial: "characters/wealth_breakdown",
+        locals: {
+          purse_gp: purse_gp,
+          carried_coin_lbs: carried_coin_lbs,
+          treasury_gp: treasury_gp,
+          gear_net_worth_gp: gear_net_worth_gp,
+          property_assets_gp: property_assets_gp,
+          total_net_worth_gp: total_net_worth_gp
+        }
       ),
       turbo_stream.update(
         "property_assets_body",

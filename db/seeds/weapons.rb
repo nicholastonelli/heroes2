@@ -1,6 +1,6 @@
 require 'pathname'
 
-path = Pathname.new File.join Rails.root, 'db', 'seeds', 'templates'
+# path = Pathname.new File.join Rails.root, 'db', 'seeds', 'templates'
 
 
 weapon_items = [

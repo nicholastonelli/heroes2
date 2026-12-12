@@ -49,10 +49,13 @@
   <% if alert.present? %>
     <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
   <% end %>
-  <div data-controller="character-sheet"
+  <div id="character_sheet_root"
+       data-controller="character-sheet"
        data-character-sheet-data-value="<%= @character.to_json %>"
        data-character-sheet-items-catalog-value="<%= items_catalog.to_json %>"
        data-character-sheet-feats-value="<%= learned_feats_data.to_json %>"
+       data-character-sheet-coin-weight-value="<%= @character.carried_coin_weight_lbs %>"
+       data-character-sheet-encumbrance-value="<%= @character.encumbrance_penalties.to_json %>"
        class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
     <%# Unified Dark Header & Ownership Controls %>
     <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -96,11 +99,9 @@
     <% if can_manage %>
       <%= render "loadouts", character: @character %>
     <% end %>
-
     <%# Gold Purse & Full Net Worth Breakdown %>
     <div class="bg-white">
       <%= render "gold", character: @character %>
-
       <div id="wealth_breakdown_bar" class="px-5 pb-5">
         <%= render partial: "wealth_breakdown", locals: {
               purse_gp: purse_gp,
@@ -111,8 +112,10 @@
               total_net_worth_gp: total_net_worth_gp
             } %>
       </div>
+      <div id="encumbrance_section" class="px-5 pt-4 pb-3">
+        <%= render "encumbrance", character: @character %>
+      </div>
     </div>
-
     <%# Collapsible Magic Item Record Sheet %>
     <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
     <%# Collapsible Backpack / Unequipped Inventory & Add Item Form %>
@@ -137,12 +140,11 @@
         <%= render "backpack", character: @character %>
       </div>
     </div>
-
     <%# Collapsible Property & Assets %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"
               data-action="click->character-sheet#toggleAssets"
-              class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+        class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
         <span id="property_assets_header_summary">
           Property &amp; Assets (<%= assets_count %>)
           <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
@@ -153,7 +155,6 @@
           Show ▼
         </span>
       </button>
-
       <div id="property_assets_body" data-character-sheet-target="assetsBody" class="hidden space-y-4">
         <%= render partial: "property_assets", locals: { character: @character } %>
       </div>
