@@ -45,17 +45,17 @@ class VehiclesController < ApplicationController
   end
 
   def adjust_section
+    index = params[:section_index].to_i
     delta = params[:delta].to_i
     bypass_hardness = params[:apply_hardness] != "1"
 
     if params[:target] == "rigging"
       if delta < 0
-        @vehicle.damage_rigging!(delta.abs, bypass_hardness: bypass_hardness)
+        @vehicle.damage_rigging_section!(index, delta.abs, bypass_hardness: bypass_hardness)
       elsif delta > 0
-        @vehicle.repair_rigging!(delta)
+        @vehicle.repair_rigging_section!(index, delta)
       end
     else
-      index = params[:section_index].to_i
       if delta < 0
         @vehicle.damage_section!(index, delta.abs, bypass_hardness: bypass_hardness)
       elsif delta > 0
@@ -64,13 +64,7 @@ class VehiclesController < ApplicationController
     end
 
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(
-          "vehicle_hull_sections_board",
-          partial: "vehicles/hull_sections_board",
-          locals: { vehicle: @vehicle, character: @character }
-        )
-      end
+      format.turbo_stream { render turbo_stream: refresh_structure_streams }
       format.html { redirect_to (@character ? character_vehicle_path(@character, @vehicle) : vehicle_path(@vehicle)) }
     end
   end
@@ -135,7 +129,7 @@ class VehiclesController < ApplicationController
       :character_id, :name, :vehicle_type, :size, :description,
       :seaworthiness, :ship_handling, :speed, :overall_ac,
       :hull_sections, :hull_section_hp, :hull_section_ac, :hull_section_hardness,
-      :rigging_hp, :rigging_ac, :rigging_hardness,
+      :rigging_sections, :rigging_hp, :rigging_ac, :rigging_hardness,
       :light_mounts, :heavy_mounts, :space,
       :complement, :current_complement, :max_capacity,
       :watch, :cargo, :cost, :notes

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_210422) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_222909) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -198,6 +198,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_210422) do
     t.integer "rigging_ac", default: 10
     t.integer "rigging_hardness", default: 0
     t.integer "rigging_hp", default: 0
+    t.integer "rigging_sections", default: 1, null: false
+    t.json "rigging_sections_current_hp", default: [], null: false
     t.integer "seaworthiness", default: 0
     t.integer "ship_handling", default: 0
     t.string "size", default: "Colossal"

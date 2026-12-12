@@ -193,6 +193,58 @@ class Vehicle < ApplicationRecord
     update!(hull_sections_current_hp: list)
   end
 
+  # Rigging
+
+  def rigging_hp_list
+    return [] if rigging_hp.to_i <= 0 || rigging_sections.to_i <= 0
+
+    count = rigging_sections.to_i
+    max_hp = rigging_hp.to_i
+    raw = Array(rigging_sections_current_hp).map(&:to_i)
+
+    if raw.size == count
+      raw
+    elsif raw.size > count
+      raw.first(count)
+    else
+      raw + Array.new(count - raw.size, max_hp)
+    end
+  end
+
+  def current_total_rigging_hp
+    rigging_hp_list.sum
+  end
+
+  def total_rigging_hp
+    rigging_sections.to_i * rigging_hp.to_i
+  end
+
+  def disabled_rigging_count
+    rigging_hp_list.count { |hp| hp <= 0 }
+  end
+
+  # In Stormwrack, each disabled mast/rigging section reduces wind propulsion; 0 HP on all disables sails
+  def rigging_disabled?
+    rigging_sections.to_i > 0 && rigging_hp.to_i > 0 && disabled_rigging_count >= rigging_sections.to_i
+  end
+
+  def damage_rigging_section!(index, raw_damage, bypass_hardness: false)
+    list = rigging_hp_list.dup
+    return unless index.between?(0, list.size - 1)
+
+    effective_damage = bypass_hardness ? raw_damage.to_i : [ raw_damage.to_i - rigging_hardness.to_i, 0 ].max
+    list[index] = [ list[index] - effective_damage, 0 ].max
+    update!(rigging_sections_current_hp: list)
+  end
+
+  def repair_rigging_section!(index, amount)
+    list = rigging_hp_list.dup
+    return unless index.between?(0, list.size - 1)
+
+    list[index] = [ list[index] + amount.to_i, rigging_hp.to_i ].min
+    update!(rigging_sections_current_hp: list)
+  end
+
   # Repair a specific section up to hull_section_hp
   def repair_section!(index, amount)
     list = section_hp_list.dup
@@ -205,7 +257,7 @@ class Vehicle < ApplicationRecord
   def repair_all!
     update!(
       hull_sections_current_hp: Array.new([ hull_sections.to_i, 1 ].max, hull_section_hp.to_i),
-      current_rigging_hp: rigging_hp.to_i
+      rigging_sections_current_hp: Array.new([ rigging_sections.to_i, 0 ].max, rigging_hp.to_i)
     )
   end
 
@@ -244,8 +296,14 @@ class Vehicle < ApplicationRecord
       self.hull_sections_current_hp = section_hp_list.map { |hp| [ hp, hull_section_hp.to_i ].min }
     end
 
-    if new_record? || (rigging_hp_changed? && current_rigging_hp.nil?)
-      self.current_rigging_hp = rigging_hp.to_i
+    if rigging_hp.to_i <= 0
+      self.rigging_sections = 0
+      self.rigging_sections_current_hp = []
+    else
+      self.rigging_sections = 1 if rigging_sections.to_i <= 0
+      if new_record? || rigging_sections_changed? || rigging_hp_changed? || rigging_sections_current_hp.blank?
+        self.rigging_sections_current_hp = rigging_hp_list.map { |hp| [ hp, rigging_hp.to_i ].min }
+      end
     end
   end
 end
