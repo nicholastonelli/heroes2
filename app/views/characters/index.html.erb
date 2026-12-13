@@ -1,123 +1,230 @@
+<%
+  is_nested = @character.present?
+  page_title = is_nested ? "#{@character.name}'s Fleet & Vehicles" : "Fleet & Vehicles Directory"
+  new_path = is_nested ? new_character_vehicle_path(@character) : new_vehicle_path
+  can_add = is_nested ? can_manage_character?(@character) : authenticated?
+  total_fleet_gp = @vehicles.sum { |v| v.cost.to_f }
+  total_loaded_tons = @vehicles.sum { |v| v.current_cargo_tons }
+  total_cargo_tons = @vehicles.sum { |v| v.cargo.to_f }
+  fmt_gp = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") + " gp" }
+  fmt_tons = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") }
+  fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
+%>
+
 <div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
   <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice">
-      <%= notice %>
-    </p>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
   <% end %>
   <% if alert.present? %>
-    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert">
-      <%= alert %>
-    </p>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
   <% end %>
 
-  <%# Page Header %>
-  <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 pb-4">
-    <div>
-      <h1 class="font-bold text-3xl text-gray-900">Party Roster</h1>
-      <p class="text-sm text-gray-500 mt-1">
-        Manage character sheets, equipment loadouts, and player assignments
-      </p>
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
+    <%# Unified Dark Header & Navigation Controls %>
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-base tracking-wide"><%= page_title %></span>
+        <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs font-semibold text-gray-200 border border-gray-700">
+          <%= pluralize(@vehicles.size, "Vessel") %>
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <% if is_nested %>
+          <%= link_to "← Back to #{@character.name}",
+                      character_path(@character),
+                      class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+        <% else %>
+          <%= link_to "← Back to Characters",
+                      characters_path,
+                      class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+        <% end %>
+
+        <% if can_add %>
+          <%= link_to "+ Add Ship or Vehicle",
+                      new_path,
+                      class: "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500" %>
+        <% end %>
+      </div>
     </div>
 
-    <%= link_to "+ New Character",
-                new_character_path,
-                class: "rounded-lg py-2.5 px-4 bg-blue-600 text-white text-sm font-semibold shadow-sm hover:bg-blue-500" %>
-  </div>
+    <%# Fleet Summary Bar %>
+    <div class="px-5 py-3 bg-amber-50/70 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div class="flex flex-wrap items-center gap-6">
+        <div>
+          <span class="font-semibold uppercase tracking-wider text-gray-500">Total Fleet Value:</span>
+          <span class="ml-1.5 font-mono font-bold text-sm text-amber-700"><%= fmt_gp.call(total_fleet_gp) %></span>
+        </div>
 
-  <%# Full-Width Roster Table %>
-  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm overflow-hidden">
-    <div class="bg-gray-900 text-white px-5 py-2.5 flex items-center justify-between">
-      <span class="font-bold text-xs uppercase tracking-wider">Active Characters</span>
-      <span class="text-xs text-gray-400"><%= pluralize(@characters.count, "hero") %></span>
+        <div>
+          <span class="font-semibold uppercase tracking-wider text-gray-500">Fleet Cargo Load:</span>
+          <span class="ml-1.5 font-mono font-bold text-sm text-indigo-700">
+            <%= fmt_tons.call(total_loaded_tons) %> / <%= fmt_tons.call(total_cargo_tons) %> tons
+          </span>
+        </div>
+      </div>
+
+      <% if is_nested %>
+        <div>
+          <%= link_to "View All Campaign Vessels →",
+                      vehicles_path,
+                      class: "font-semibold text-gray-700 hover:text-gray-900 underline" %>
+        </div>
+      <% end %>
     </div>
 
-    <div class="overflow-x-auto">
-      <table class="min-w-full divide-y divide-gray-200 text-sm">
-        <thead class="bg-gray-50 text-left text-xs font-semibold text-gray-600 uppercase">
-          <tr>
-            <th class="py-3 px-5">Character</th>
-            <th class="py-3 px-4">Combat Vitals</th>
-            <th class="py-3 px-4">Ability Scores</th>
-            <th class="py-3 px-4">Purse</th>
-            <th class="py-3 px-4">Controlled By</th>
-            <th class="py-3 px-5 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200 bg-white">
-          <% @characters.includes(:user).order(:id).each do |character| %>
-            <tr class="hover:bg-gray-50 transition-colors">
-              <%# Name & Avatar Initial %>
-              <td class="py-4 px-5 whitespace-nowrap">
-                <div class="flex items-center gap-3">
-                  <div class="size-9 rounded-full bg-gray-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                    <%= character.name.first.upcase %>
+    <%# Fleet Cards Grid %>
+    <div class="p-5">
+      <% if @vehicles.any? %>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% @vehicles.each do |vehicle| %>
+            <%
+              owner = vehicle.character
+              can_manage_vehicle = owner.present? ? can_manage_character?(owner) : authenticated?
+              show_path = is_nested ? character_vehicle_path(@character, vehicle) : vehicle_path(vehicle)
+              edit_path = is_nested ? edit_character_vehicle_path(@character, vehicle) : edit_vehicle_path(vehicle)
+
+              cur_hull = vehicle.current_total_hull_hp
+              max_hull = vehicle.total_hull_hp
+              hull_damaged = cur_hull < max_hull
+              sinking = vehicle.respond_to?(:sinking?) && vehicle.sinking?
+              sails_fouled = vehicle.respond_to?(:rigging_disabled?) && vehicle.rigging_disabled?
+              mounted_weapons_count = vehicle.vehicle_weapons.size
+
+              cur_tons = vehicle.current_cargo_tons
+              max_tons = vehicle.cargo.to_f
+              cargo_overloaded = vehicle.cargo_overloaded?
+            %>
+
+            <div class="border-2 <%= sinking ? 'border-red-600' : 'border-gray-900' %> rounded-lg bg-white overflow-hidden flex flex-col justify-between">
+              <div>
+                <%# Card Top Header %>
+                <div class="bg-gray-900 text-white px-4 py-2.5 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 truncate">
+                    <%= link_to vehicle.name, show_path, class: "font-bold text-sm hover:text-amber-300 transition-colors truncate" %>
+
+                    <% if sinking %>
+                      <span class="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        Sinking!
+                      </span>
+                    <% elsif sails_fouled %>
+                      <span class="shrink-0 rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        Sails Fouled
+                      </span>
+                    <% elsif cargo_overloaded %>
+                      <span class="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        Overloaded
+                      </span>
+                    <% end %>
                   </div>
+
+                  <span class="shrink-0 rounded bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-gray-200 border border-gray-700">
+                    <%= vehicle.size %> <%= vehicle.vehicle_type %>
+                  </span>
+                </div>
+
+                <%# Card Sub-bar: Owner & Value %>
+                <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <%= link_to character.name, character_path(character), class: "font-bold text-base text-gray-900 hover:text-blue-600" %>
-                    <div class="text-xs text-gray-500">Level <%= character.level %> Human</div>
+                    <% if owner.present? %>
+                      <span class="text-gray-500">Captain / Owner:</span>
+                      <%= link_to owner.name, character_path(owner), class: "font-bold text-gray-900 hover:underline" %>
+                    <% else %>
+                      <span class="italic text-gray-400">Unassigned Vessel</span>
+                    <% end %>
                   </div>
-                </div>
-              </td>
 
-              <%# HP & BAB %>
-              <td class="py-4 px-4 whitespace-nowrap">
-                <div class="flex items-center gap-2 text-xs">
-                  <span class="rounded bg-red-50 px-2 py-0.5 font-semibold text-red-700 ring-1 ring-inset ring-red-600/10">
-                    HP <%= character.health %>
-                  </span>
-                  <span class="rounded bg-gray-100 px-2 py-0.5 font-semibold text-gray-700">
-                    BAB +<%= character.bab %>
+                  <span class="rounded bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-800 border border-amber-200">
+                    <%= fmt_gp.call(vehicle.cost) %>
                   </span>
                 </div>
-              </td>
 
-              <%# Compact Ability Scores %>
-              <td class="py-4 px-4 whitespace-nowrap font-mono text-xs text-gray-700">
-                STR <%= character.strength %> • DEX <%= character.dexterity %> • CON <%= character.constitution %><br>
-                INT <%= character.intelligence %> • WIS <%= character.wisdom %> • CHA <%= character.charisma %>
-              </td>
-
-              <%# Gold Purse %>
-              <td class="py-4 px-4 whitespace-nowrap font-mono text-xs font-semibold text-amber-700">
-                <%= character.gold % 1 == 0 ? "#{character.gold.to_i} gp" : "#{character.gold} gp" %>
-              </td>
-
-              <%# Player Assignment %>
-              <td class="py-4 px-4 whitespace-nowrap text-xs">
-                <% if character.user.present? %>
-                  <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-1 font-medium text-indigo-700">
-                    <%= character.user.email_address %>
-                  </span>
-                <% else %>
-                  <span class="inline-flex items-center rounded-md bg-amber-50 px-2 py-1 font-medium text-amber-800">
-                    Unclaimed
-                  </span>
-                <% end %>
-              </td>
-
-              <%# Actions %>
-              <td class="py-4 px-5 whitespace-nowrap text-right">
-                <div class="inline-flex items-center gap-2">
-                  <% if authenticated? && character.user_id.nil? %>
-                    <%= button_to "Claim",
-                                  claim_character_path(character),
-                                  method: :post,
-                                  class: "rounded bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-500 cursor-pointer" %>
+                <%# Card Body: Description & Quick Stats %>
+                <div class="p-4 space-y-3 text-xs">
+                  <% if vehicle.description.present? %>
+                    <p class="text-gray-600 line-clamp-2"><%= vehicle.description %></p>
                   <% end %>
 
-                  <%= link_to "Open Sheet",
-                              character_path(character),
-                              class: "rounded bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-500" %>
+                  <div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="rounded border border-gray-300 bg-gray-50 p-2">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Overall AC</span>
+                      <span class="font-mono text-sm font-bold text-gray-900"><%= vehicle.overall_ac %></span>
+                    </div>
 
-                  <%= link_to "Edit",
-                              edit_character_path(character),
-                              class: "rounded bg-gray-100 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-200" %>
+                    <div class="rounded border <%= hull_damaged ? 'border-amber-400 bg-amber-50/50' : 'border-gray-300 bg-gray-50' %> p-2">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Hull HP</span>
+                      <span class="font-mono text-sm font-bold <%= sinking ? 'text-red-600' : (hull_damaged ? 'text-amber-800' : 'text-gray-900') %>">
+                        <%= number_with_delimiter(cur_hull) %>/<%= number_with_delimiter(max_hull) %>
+                      </span>
+                    </div>
+
+                    <div class="rounded border border-gray-300 bg-gray-50 p-2">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Seaworthy</span>
+                      <span class="font-mono text-sm font-bold text-gray-900"><%= fmt_signed.call(vehicle.seaworthiness) %></span>
+                    </div>
+
+                    <div class="rounded border <%= cargo_overloaded ? 'border-red-500 bg-red-50/50' : 'border-gray-300 bg-gray-50' %> p-2">
+                      <span class="block text-[10px] font-bold uppercase text-gray-500">Cargo</span>
+                      <span class="font-mono text-sm font-bold <%= cargo_overloaded ? 'text-red-600' : 'text-indigo-700' %>">
+                        <%= fmt_tons.call(cur_tons) %>/<%= fmt_tons.call(max_tons) %> t
+                      </span>
+                    </div>
+                  </div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-gray-600">
+                    <span>
+                      <strong>Speed:</strong> <%= vehicle.speed.presence || "—" %>
+                    </span>
+
+                    <div class="flex items-center gap-3">
+                      <% if mounted_weapons_count > 0 %>
+                        <span>
+                          <strong>Weapons:</strong> <%= mounted_weapons_count %>
+                        </span>
+                      <% end %>
+
+                      <span class="<%= vehicle.undercrewed? ? 'text-red-600 font-semibold' : '' %>">
+                        <strong>Crew:</strong> <%= vehicle.current_complement %>/<%= vehicle.complement %>
+                      </span>
+                    </div>
+                  </div>
                 </div>
-              </td>
-            </tr>
+              </div>
+
+              <%# Card Footer Actions %>
+              <div class="px-4 py-2.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
+                <%= link_to "View Full Stat Block →",
+                            show_path,
+                            class: "text-xs font-bold uppercase tracking-wider text-gray-900 hover:text-blue-600" %>
+
+                <% if can_manage_vehicle %>
+                  <div class="inline-flex items-center gap-2">
+                    <%= link_to "Edit",
+                                edit_path,
+                                class: "rounded bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300" %>
+
+                    <%= button_to "Delete",
+                                  show_path,
+                                  method: :delete,
+                                  data: { turbo_confirm: "Remove #{vehicle.name}?" },
+                                  class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
           <% end %>
-        </tbody>
-      </table>
+        </div>
+      <% else %>
+        <div class="text-center py-10 space-y-3">
+          <p class="text-sm italic text-gray-400">
+            <%= is_nested ? "#{@character.name} does not own any ships or vehicles yet." : "No ships or vehicles recorded yet." %>
+          </p>
+          <% if can_add %>
+            <%= link_to "+ Add First Ship or Vehicle",
+                        new_path,
+                        class: "inline-block rounded bg-gray-900 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800" %>
+          <% end %>
+        </div>
+      <% end %>
     </div>
   </div>
 </div>

@@ -23,6 +23,19 @@
               All Characters
             <% end %>
           </li>
+          <li>
+            <%= link_to vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+              <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0-17.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5Zm-6 7.5h12m-9.75 3.75c0 3.314 3.47 6 7.75 6s7.75-2.686 7.75-6H4.25Z" />
+              </svg>
+              <span class="truncate">Fleet &amp; Vehicles</span>
+              <% if (vessel_count = Vehicle.count) > 0 %>
+                <span class="ml-auto w-7 min-w-max whitespace-nowrap rounded-full bg-gray-800 px-2 py-0.5 text-center text-xs/5 font-medium text-gray-300 ring-1 ring-inset ring-gray-700">
+                  <%= vessel_count %>
+                </span>
+              <% end %>
+            <% end %>
+          </li>
           <% if authenticated? %>
             <li>
               <%= link_to new_user_message_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'user_messages' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>

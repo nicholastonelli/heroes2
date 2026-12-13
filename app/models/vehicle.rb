@@ -1,12 +1,30 @@
 class Vehicle < ApplicationRecord
   belongs_to :character
   before_save :sync_hull_and_rigging_hp
+  has_many :character_assets, dependent: :nullify
 
   VEHICLE_TYPES = [ "Ship", "Land Vehicle", "Airship", "Submersible" ].freeze
   SIZES = %w[Medium Large Huge Gargantuan Colossal].freeze
 
   validates :name, presence: true
   validates :cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  has_many :vehicle_weapons, dependent: :destroy
+
+  def installed_light_mounts
+    vehicle_weapons.where(mount_type: "Light").count
+  end
+
+  def installed_heavy_mounts
+    vehicle_weapons.where(mount_type: "Heavy").count
+  end
+
+  def available_light_mounts
+    [ light_mounts.to_i - installed_light_mounts, 0 ].max
+  end
+
+  def available_heavy_mounts
+    [ heavy_mounts.to_i - installed_heavy_mounts, 0 ].max
+  end
 
   # D&D 3.5e Stormwrack / SRD Ship & Vehicle Presets
   SRD_PRESETS = [
@@ -146,6 +164,27 @@ class Vehicle < ApplicationRecord
       notes: ""
     }
   ].freeze
+
+  # Cargo Section
+  def cargo_capacity_lbs
+    cargo.to_f * 2000.0
+  end
+
+  def current_cargo_lbs
+    character_assets.sum("quantity * unit_weight_lbs").to_f
+  end
+
+  def current_cargo_tons
+    current_cargo_lbs / 2000.0
+  end
+
+  def cargo_value_gp
+    character_assets.sum("quantity * unit_value").to_f
+  end
+
+  def cargo_overloaded?
+    cargo.to_f >= 0 && current_cargo_lbs > cargo_capacity_lbs
+  end
 
   # Returns an array of current HP integers for each hull section (e.g., [50, 32, 0, 50])
   def section_hp_list

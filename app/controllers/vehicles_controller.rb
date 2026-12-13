@@ -4,7 +4,8 @@ class VehiclesController < ApplicationController
   before_action :authorize_vehicle_management!, except: [ :index, :show ]
 
   def index
-    @vehicles = @character ? @character.vehicles.order(:name) : Vehicle.includes(:character).order(:name)
+    scope = @character ? @character.vehicles : Vehicle.includes(:character)
+    @vehicles = scope.includes(:vehicle_weapons, :character_assets).order(:name)
   end
 
   def show

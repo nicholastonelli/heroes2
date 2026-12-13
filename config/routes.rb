@@ -10,12 +10,22 @@ Rails.application.routes.draw do
 
   get "ogl", to: "pages#ogl", as: :ogl
 
-  resources :vehicles do
+  concern :vehicle_subresources do
     member do
       patch :adjust_section
       post :repair_all
     end
+    resources :vehicle_weapons, only: [ :create, :update, :destroy ] do
+      member do
+        post :fire
+        post :reload_ammo
+        patch :adjust_hp
+      end
+    end
   end
+
+  resources :vehicles, concerns: :vehicle_subresources
+
   # Characters and everything owned by a specific character
   resources :characters do
     member do
@@ -27,14 +37,7 @@ Rails.application.routes.draw do
       end
     end
     resources :character_slots, only: [ :update ]
-
-    resources :vehicles do
-      member do
-        patch :adjust_section
-        post :repair_all
-      end
-    end
-
+    resources :vehicles, concerns: :vehicle_subresources
     resources :loadouts, only: [ :create, :update, :destroy ] do
       member do
         post :equip

@@ -154,15 +154,11 @@
     <%# Armaments, Crew Complement & Cargo Capacity %>
     <div class="px-5 py-5 space-y-4">
       <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Armaments, Crew &amp; Capacity</h2>
+      <%# Interactive Ship-Mounted Siege Weapons Board (Turbo Stream Target) %>
+      <div id="vehicle_weapons_board" class="pt-4">
+        <%= render partial: "vehicles/weapons_board", locals: { vehicle: @vehicle, character: @character } %>
+      </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
-          <span class="block text-[11px] font-bold uppercase text-gray-500">Light Mounts</span>
-          <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= @vehicle.light_mounts %></span>
-        </div>
-        <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
-          <span class="block text-[11px] font-bold uppercase text-gray-500">Heavy Mounts</span>
-          <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= @vehicle.heavy_mounts %></span>
-        </div>
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
           <span class="block text-[11px] font-bold uppercase text-gray-500">Space</span>
           <span class="mt-1 block font-mono text-sm font-bold text-gray-900"><%= @vehicle.space.presence || "—" %></span>
@@ -174,20 +170,15 @@
           </span>
           <span class="block text-[11px] text-gray-500">Max Cap: <%= @vehicle.max_capacity %></span>
         </div>
-        <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
-          Watch
-          <%= @vehicle.watch %>
-          Cargo Capacity
-          <%= number_with_delimiter(@vehicle.cargo) %> tons
-          <%# Captain's Log / Notes Section %>
-          Notes & Manifest
-          <% if @vehicle.notes.present? %>
-            <%= @vehicle.notes %>
-          <% else %>
-            No notes, siege weapons, or manifest details recorded for this vessel.
-          <% end %>
-        </div>
       </div>
     </div>
+
+    <%# Cargo Manifest & Hold Section %>
+      <div class="px-5 py-5 space-y-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Cargo Manifest &amp; Hold</h2>
+        <div id="vehicle_cargo_board">
+          <%= render partial: "vehicles/cargo_board", locals: { vehicle: @vehicle, character: @character } %>
+        </div>
+      </div>
   </div>
 </div>

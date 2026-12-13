@@ -4,40 +4,45 @@ class CharacterAssetsController < ApplicationController
   before_action :set_character_asset, only: [ :update, :destroy, :withdraw ]
 
   def create
-    @asset = @character.character_assets.build(asset_params)
+    @asset = @character.character_assets.build(character_asset_params)
 
     respond_to do |format|
       if @asset.save
-        format.turbo_stream { render turbo_stream: refresh_assets_streams }
-        format.html { redirect_to @character, notice: "#{@asset.name} added to Property & Assets." }
+        format.turbo_stream { render turbo_stream: asset_response_streams(@asset.vehicle) }
+        format.html { redirect_back fallback_location: @character, notice: "#{@asset.name} added." }
       else
-        format.turbo_stream { render turbo_stream: refresh_assets_streams, status: :unprocessable_entity }
-        format.html { redirect_to @character, alert: @asset.errors.full_messages.to_sentence }
+        format.turbo_stream { redirect_back fallback_location: @character, alert: @asset.errors.full_messages.to_sentence }
+        format.html { redirect_back fallback_location: @character, alert: @asset.errors.full_messages.to_sentence }
       end
     end
   end
 
   def update
-    @asset = @character.character_assets.find(params[:id])
-    if @asset.update(asset_params)
-        format.turbo_stream { render turbo_stream: refresh_assets_streams }
-        format.html { redirect_to @character, notice: "#{@asset.name} updated." }
-    else
-        format.turbo_stream { render turbo_stream: refresh_assets_streams, status: :unprocessable_entity }
-        format.html { redirect_to @character, alert: @asset.errors.full_messages.to_sentence }
+    previous_vehicle = @asset.vehicle
+
+    respond_to do |format|
+      if @asset.update(character_asset_params)
+        target_vehicle = @asset.vehicle || previous_vehicle
+        format.turbo_stream { render turbo_stream: asset_response_streams(target_vehicle) }
+        format.html { redirect_back fallback_location: @character, notice: "#{@asset.name} updated." }
+      else
+        format.turbo_stream { redirect_back fallback_location: @character, alert: @asset.errors.full_messages.to_sentence }
+        format.html { redirect_back fallback_location: @character, alert: @asset.errors.full_messages.to_sentence }
+      end
     end
   end
 
   def destroy
-    @asset = @character.character_assets.find(params[:id])
     name = @asset.name
+    target_vehicle = @asset.vehicle
     @asset.destroy
 
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: refresh_assets_streams }
-      format.html { redirect_to @character, notice: "#{name} removed from Property & Assets." }
+      format.turbo_stream { render turbo_stream: asset_response_streams(target_vehicle) }
+      format.html { redirect_back fallback_location: @character, notice: "#{name} removed." }
     end
   end
+
 
   def deposit
     amount = params[:amount].to_f
@@ -131,8 +136,23 @@ class CharacterAssetsController < ApplicationController
     end
   end
 
-  def asset_params
-    params.expect(character_asset: [ :name, :category, :quantity, :unit_value, :notes ])
+  def character_asset_params
+    params.require(:character_asset).permit(:name, :category, :quantity, :unit_value, :unit_weight_lbs, :vehicle_id, :notes)
+  end
+
+  def asset_response_streams(vehicle = nil)
+    if vehicle.present? && params[:context] == "vehicle"
+      vehicle.reload
+      [
+        turbo_stream.update(
+          "vehicle_cargo_board",
+          partial: "vehicles/cargo_board",
+          locals: { vehicle: vehicle, character: @character }
+        )
+      ]
+    else
+      refresh_assets_streams
+    end
   end
 
   def refresh_assets_streams
@@ -148,10 +168,11 @@ class CharacterAssetsController < ApplicationController
     formatted_assets_gp = helpers.number_with_precision(total_assets_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",")
 
     [
-      turbo_stream.set_dataset_attribute(
+      turbo_stream.action(
+        :set_attribute,
         "character_sheet_root",
-        "character_sheet_encumbrance_value",
-        @character.encumbrance_penalties.to_json
+        attribute: "data-character-sheet-encumbrance-value",
+        value: @character.encumbrance_penalties.to_json
       ),
       turbo_stream.update(
         "character_card_section",

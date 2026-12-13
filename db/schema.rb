@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_222909) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_185115) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -19,8 +19,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_222909) do
     t.text "notes"
     t.integer "quantity", default: 1, null: false
     t.decimal "unit_value", precision: 10, scale: 2, default: "0.0", null: false
+    t.decimal "unit_weight_lbs", precision: 10, scale: 2, default: "0.0"
     t.datetime "updated_at", null: false
+    t.integer "vehicle_id"
     t.index ["character_id"], name: "index_character_assets_on_character_id"
+    t.index ["vehicle_id"], name: "index_character_assets_on_vehicle_id"
   end
 
   create_table "character_feats", force: :cascade do |t|
@@ -175,6 +178,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_222909) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  create_table "vehicle_weapons", force: :cascade do |t|
+    t.integer "ammo_count", default: 20
+    t.decimal "cost", precision: 10, scale: 2, default: "0.0"
+    t.datetime "created_at", null: false
+    t.integer "crew_required", default: 1
+    t.string "critical", default: "19-20/x2"
+    t.integer "current_hp", default: 50
+    t.string "damage", default: "3d8"
+    t.integer "hardness", default: 5
+    t.integer "max_hp", default: 50
+    t.string "mount_type", default: "Light", null: false
+    t.string "name", null: false
+    t.text "notes"
+    t.string "range_increment", default: "120 ft."
+    t.integer "reload_actions", default: 2
+    t.datetime "updated_at", null: false
+    t.integer "vehicle_id", null: false
+    t.index ["vehicle_id"], name: "index_vehicle_weapons_on_vehicle_id"
+  end
+
   create_table "vehicles", force: :cascade do |t|
     t.integer "cargo", default: 0
     t.integer "character_id", null: false
@@ -212,6 +235,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_222909) do
   end
 
   add_foreign_key "character_assets", "characters"
+  add_foreign_key "character_assets", "vehicles"
   add_foreign_key "character_feats", "characters"
   add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"
@@ -227,5 +251,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_222909) do
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
   add_foreign_key "sessions", "users"
+  add_foreign_key "vehicle_weapons", "vehicles"
   add_foreign_key "vehicles", "characters"
 end
