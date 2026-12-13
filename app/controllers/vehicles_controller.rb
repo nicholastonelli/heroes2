@@ -80,8 +80,8 @@ class VehiclesController < ApplicationController
 
     if @vehicle.rigging_hp.to_i > 0
       streams << turbo_stream.update(
-        "vehicle_rigging_section_board",
-        partial: "vehicles/rigging_section_board",
+        "vehicle_rigging_sections_board",
+        partial: "vehicles/rigging_sections_board",
         locals: { vehicle: @vehicle, character: @character }
       )
     end
@@ -90,17 +90,23 @@ class VehiclesController < ApplicationController
   end
 
   def repair_all
-  @vehicle.repair_all!
-
-  respond_to do |format|
-    format.turbo_stream do
-      render turbo_stream: turbo_stream.update(
-        "vehicle_hull_sections_board",
-        partial: "vehicles/hull_sections_board",
-        locals: { vehicle: @vehicle, character: @character }
-      )
+    case params[:target]
+    when "rigging"
+      @vehicle.repair_all_rigging!
+      notice_msg = "#{@vehicle.name} rigging fully repaired."
+    when "hull"
+      @vehicle.repair_all_hull!
+      notice_msg = "#{@vehicle.name} hull fully repaired."
+    else
+      @vehicle.repair_all!
+      notice_msg = "#{@vehicle.name} fully repaired."
     end
-      format.html { redirect_to (@character ? character_vehicle_path(@character, @vehicle) : vehicle_path(@vehicle)), notice: "#{@vehicle.name} fully repaired." }
+
+    @vehicle.reload
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_structure_streams }
+      format.html { redirect_to (@character ? character_vehicle_path(@character, @vehicle) : vehicle_path(@vehicle)), notice: notice_msg }
     end
   end
 

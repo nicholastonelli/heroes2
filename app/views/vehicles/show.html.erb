@@ -3,7 +3,6 @@
   fmt_gp = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") + " gp" }
   fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
 %>
-
 <div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
   <% if notice.present? %>
     <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
@@ -11,32 +10,26 @@
   <% if alert.present? %>
     <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
   <% end %>
-
   <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
     <%# Unified Dark Header & Ownership / Navigation Controls %>
     <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3">
         <span class="font-bold text-base tracking-wide"><%= @vehicle.name %></span>
-
         <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs text-gray-200 border border-gray-700">
           <%= @vehicle.size %> <%= @vehicle.vehicle_type %>
         </span>
-
         <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs text-gray-300 border border-gray-700">
           Owner: <strong class="text-white"><%= @character.name %></strong>
         </span>
       </div>
-
       <div class="flex flex-wrap items-center gap-2">
         <%= link_to "← Back to #{@character.name}",
                     character_path(@character),
                     class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
-
         <% if can_manage %>
           <%= link_to "Edit Vehicle",
                       edit_character_vehicle_path(@character, @vehicle),
                       class: "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500" %>
-
           <%= button_to "Delete",
                         character_vehicle_path(@character, @vehicle),
                         method: :delete,
@@ -45,7 +38,6 @@
         <% end %>
       </div>
     </div>
-
     <%# Description & Valuation Bar %>
     <div class="px-5 py-3 bg-amber-50/70 flex flex-wrap items-center justify-between gap-4 text-xs">
       <div class="text-gray-700">
@@ -55,7 +47,6 @@
           <span class="italic text-gray-400">No vessel description recorded.</span>
         <% end %>
       </div>
-
       <div class="flex flex-wrap items-center gap-4 shrink-0">
         <div>
           <span class="font-semibold uppercase tracking-wider text-gray-500">Total Hull HP:</span>
@@ -63,7 +54,6 @@
             <%= number_with_delimiter(@vehicle.total_hull_hp) %> hp
           </span>
         </div>
-
         <div>
           <span class="font-semibold uppercase tracking-wider text-gray-500">Vessel Value:</span>
           <span class="ml-1.5 font-mono font-bold text-sm text-amber-700">
@@ -72,27 +62,22 @@
         </div>
       </div>
     </div>
-
     <%# Primary Handling, Speed & Overall Defense Block %>
     <div class="px-5 py-5 space-y-4">
       <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Navigation &amp; Defense</h2>
-
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50 text-center">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Overall AC</span>
           <span class="mt-1 block font-mono text-xl font-bold text-gray-900"><%= @vehicle.overall_ac %></span>
         </div>
-
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50 text-center">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Seaworthiness</span>
           <span class="mt-1 block font-mono text-xl font-bold text-gray-900"><%= fmt_signed.call(@vehicle.seaworthiness) %></span>
         </div>
-
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50 text-center">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Ship Handling</span>
           <span class="mt-1 block font-mono text-xl font-bold text-gray-900"><%= fmt_signed.call(@vehicle.ship_handling) %></span>
         </div>
-
         <div class="col-span-2 border-2 border-gray-900 rounded-lg p-3 bg-gray-50 flex flex-col justify-center">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Speed &amp; Propulsion</span>
           <span class="mt-1 block font-mono text-sm font-bold text-gray-900">
@@ -101,11 +86,9 @@
         </div>
       </div>
     </div>
-
     <%# Hull Sections & Rigging Structural Stats %>
     <div class="px-5 py-5 space-y-4">
       <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Structure, Hull &amp; Rigging</h2>
-
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <%# Hull Card %>
         <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
@@ -128,7 +111,6 @@
             </div>
           </div>
         </div>
-
         <%# Rigging Card %>
         <div class="border-2 border-gray-900 rounded-lg overflow-hidden">
           <div class="bg-gray-900 text-white px-4 py-2 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
@@ -152,43 +134,39 @@
         </div>
       </div>
     </div>
-
     <%# Hull Sections & Rigging Structural Stats %>
     <div class="px-5 py-5 space-y-4">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Structure, Hull &amp; Rigging</h2>
-
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Structure, Hull &amp; Rigging Board</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <%# Hull Card %>
         <div id="vehicle_hull_sections_board">
-            <%= render "hull_sections_board", vehicle: @vehicle, character: @character %>
+          <%= render "hull_sections_board", vehicle: @vehicle, character: @character %>
         </div>
         <%# Rigging Card %>
-        <div id="vehicle_rigging_sections_board">
-            <%= render "rigging_sections_board", vehicle: @vehicle, character: @character %>
-        </div>
+        <%# Interactive Rigging & Sails Damage & Repair Board (Turbo Stream Target) %>
+        <% if @vehicle.rigging_hp.to_i > 0 %>
+          <div id="vehicle_rigging_sections_board">
+            <%= render partial: "vehicles/rigging_sections_board", locals: { vehicle: @vehicle, character: @character } %>
+          </div>
+        <% end %>
       </div>
     </div>
-
     <%# Armaments, Crew Complement & Cargo Capacity %>
     <div class="px-5 py-5 space-y-4">
       <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Armaments, Crew &amp; Capacity</h2>
-
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
           <span class="block text-[11px] font-bold uppercase text-gray-500">Light Mounts</span>
           <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= @vehicle.light_mounts %></span>
         </div>
-
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
           <span class="block text-[11px] font-bold uppercase text-gray-500">Heavy Mounts</span>
           <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= @vehicle.heavy_mounts %></span>
         </div>
-
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
           <span class="block text-[11px] font-bold uppercase text-gray-500">Space</span>
           <span class="mt-1 block font-mono text-sm font-bold text-gray-900"><%= @vehicle.space.presence || "—" %></span>
         </div>
-
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
           <span class="block text-[11px] font-bold uppercase text-gray-500">Crew Complement</span>
           <span class="mt-1 block font-mono text-base font-bold <%= @vehicle.undercrewed? ? 'text-red-600' : 'text-gray-900' %>">
@@ -196,29 +174,20 @@
           </span>
           <span class="block text-[11px] text-gray-500">Max Cap: <%= @vehicle.max_capacity %></span>
         </div>
-
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
-Watch
-<%= @vehicle.watch %>
-Cargo Capacity
-
-<%= number_with_delimiter(@vehicle.cargo) %> tons
-
-
-
-<%# Captain's Log / Notes Section %>
-
-Notes & Manifest
-<% if @vehicle.notes.present? %>
-
-<%= @vehicle.notes %>
-
-<% else %>
-No notes, siege weapons, or manifest details recorded for this vessel.
-<% end %>
-
-</div>
-</div>
-</div>
-</div>
+          Watch
+          <%= @vehicle.watch %>
+          Cargo Capacity
+          <%= number_with_delimiter(@vehicle.cargo) %> tons
+          <%# Captain's Log / Notes Section %>
+          Notes & Manifest
+          <% if @vehicle.notes.present? %>
+            <%= @vehicle.notes %>
+          <% else %>
+            No notes, siege weapons, or manifest details recorded for this vessel.
+          <% end %>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>

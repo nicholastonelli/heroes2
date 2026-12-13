@@ -184,12 +184,21 @@ class Vehicle < ApplicationRecord
   end
 
   # Apply damage to a specific 0-based section index (optionally subtracting hardness)
+  # take damage equal to half their current hp (rounded down), cascading if any hit 0 hp.
   def damage_section!(index, raw_damage, bypass_hardness: false)
     list = section_hp_list.dup
     return unless index.between?(0, list.size - 1)
 
     effective_damage = bypass_hardness ? raw_damage.to_i : [ raw_damage.to_i - hull_section_hardness.to_i, 0 ].max
+    return if effective_damage <= 0
+
+    was_intact = list[index] > 0
     list[index] = [ list[index] - effective_damage, 0 ].max
+
+    if was_intact && list[index] == 0
+      cascade_breach!(list, index)
+    end
+
     update!(hull_sections_current_hp: list)
   end
 
@@ -254,9 +263,14 @@ class Vehicle < ApplicationRecord
     update!(hull_sections_current_hp: list)
   end
 
-  def repair_all!
+  def repair_all_hull!
     update!(
-      hull_sections_current_hp: Array.new([ hull_sections.to_i, 1 ].max, hull_section_hp.to_i),
+      hull_sections_current_hp: Array.new([ hull_sections.to_i, 1 ].max, hull_section_hp.to_i)
+    )
+  end
+
+  def repair_all_rigging!
+    update!(
       rigging_sections_current_hp: Array.new([ rigging_sections.to_i, 0 ].max, rigging_hp.to_i)
     )
   end
@@ -291,6 +305,8 @@ class Vehicle < ApplicationRecord
 
   private
 
+    private
+
   def sync_hull_and_rigging_hp
     if new_record? || hull_sections_changed? || hull_section_hp_changed? || hull_sections_current_hp.blank?
       self.hull_sections_current_hp = section_hp_list.map { |hp| [ hp, hull_section_hp.to_i ].min }
@@ -305,5 +321,53 @@ class Vehicle < ApplicationRecord
         self.rigging_sections_current_hp = rigging_hp_list.map { |hp| [ hp, rigging_hp.to_i ].min }
       end
     end
+  end
+
+
+  def cascade_breach!(list, initial_breach_index)
+    queue = [ initial_breach_index ]
+
+    while (breached_idx = queue.shift)
+      adjacent_indices_for(breached_idx, list.size).each do |adj_idx|
+        next if list[adj_idx] <= 0
+
+        # Adjacent sections take half their current hp (min 1) in structural stress damage
+        splash_damage = [ list[adj_idx] / 2, 1 ].max
+        list[adj_idx] = [ list[adj_idx] - splash_damage, 0 ].max
+        queue << adj_idx if list[adj_idx] == 0
+      end
+    end
+  end
+
+  # Linear hull layout by default (Sec #1 <-> Sec #2 <-> ... <-> Sec #N)
+  # Two-column Port (even indices) / Starboard (odd indices) hull grid:
+  # Row 0 (Bow):   [0: Port]   [1: Starboard]
+  # Row 1 (Mid):   [2: Port]   [3: Starboard]
+  # Row 2 (Stern): [4: Port]   [5: Starboard]
+  def adjacent_indices_for(index, total_sections)
+    return [] if total_sections <= 1
+
+    # Small single-column boats (like Rowboats or Carts with 1-3 sections) use linear adjacency
+    if total_sections <= 3
+      neighbors = []
+      neighbors << index - 1 if index > 0
+      neighbors << index + 1 if index < total_sections - 1
+      return neighbors
+    end
+
+    neighbors = []
+    # Fore neighbor (one row forward on the same side)
+    neighbors << index - 2 if index - 2 >= 0
+    # Aft neighbor (one row back on the same side)
+    neighbors << index + 2 if index + 2 < total_sections
+
+    # Across-beam neighbor (Port <-> Starboard)
+    if index.even?
+      neighbors << index + 1 if index + 1 < total_sections
+    else
+      neighbors << index - 1
+    end
+
+    neighbors
   end
 end
