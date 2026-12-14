@@ -19,7 +19,7 @@ export default class extends Controller {
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
         "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
-        "vehiclesChevron"
+        "vehiclesChevron", "npcsBody", "npcsChevron"
     ]
 
 
@@ -56,6 +56,11 @@ export default class extends Controller {
         if (this.hasBackpackChevronTarget) {
             this.backpackChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
         }
+    }
+
+    toggleNpcs() {
+        const isHidden = this.npcsBodyTarget.classList.toggle("hidden")
+        this.npcsChevronTarget.textContent = isHidden ? "Show ▼" : "Hide ▲"
     }
 
     showStrikeDetail(event) {

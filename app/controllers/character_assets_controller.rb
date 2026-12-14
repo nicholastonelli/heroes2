@@ -145,6 +145,11 @@ class CharacterAssetsController < ApplicationController
       vehicle.reload
       [
         turbo_stream.update(
+          "vehicle_capacity_grid",
+          partial: "vehicles/capacity_grid",
+          locals: { vehicle: vehicle }
+        ),
+        turbo_stream.update(
           "vehicle_cargo_board",
           partial: "vehicles/cargo_board",
           locals: { vehicle: vehicle, character: @character }

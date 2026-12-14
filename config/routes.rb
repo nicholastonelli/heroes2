@@ -28,6 +28,14 @@ Rails.application.routes.draw do
 
   # Characters and everything owned by a specific character
   resources :characters do
+    resources :npcs do
+    collection do
+      post :pay_wages
+    end
+    member do
+      patch :assign
+    end
+  end
     member do
       post :claim
     end

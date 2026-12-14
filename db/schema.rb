@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_185115) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_231755) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -139,6 +139,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_185115) do
     t.index ["character_id"], name: "index_loadouts_on_character_id"
   end
 
+  create_table "npcs", force: :cascade do |t|
+    t.string "assignment_status", default: "Aboard Ship"
+    t.string "category", default: "Sailors & Deckhands"
+    t.integer "character_id", null: false
+    t.datetime "created_at", null: false
+    t.decimal "daily_wage_gp", precision: 8, scale: 2, default: "0.3"
+    t.string "name", null: false
+    t.text "notes"
+    t.string "race_class", default: "Human Commoner 1"
+    t.string "role_name", default: "Able Seaman", null: false
+    t.string "skill_summary"
+    t.datetime "updated_at", null: false
+    t.integer "vehicle_id"
+    t.index ["character_id"], name: "index_npcs_on_character_id"
+    t.index ["vehicle_id"], name: "index_npcs_on_vehicle_id"
+  end
+
   create_table "sessions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "ip_address"
@@ -250,6 +267,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_185115) do
   add_foreign_key "loadout_slots", "loadouts"
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
+  add_foreign_key "npcs", "characters"
+  add_foreign_key "npcs", "vehicles"
   add_foreign_key "sessions", "users"
   add_foreign_key "vehicle_weapons", "vehicles"
   add_foreign_key "vehicles", "characters"

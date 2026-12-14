@@ -182,5 +182,28 @@
         <%= render partial: "fleet_vehicles", locals: { character: @character } %>
       </div>
     </div>
+
+    <%# Collapsible NPCs, Retinue & Organization Crew (Turbo Stream Target) %>
+    <% npcs_count = @character.npcs.count %>
+    <% npcs_daily_gp = @character.npcs.sum(:daily_wage_gp).to_f %>
+    <div class="px-5 py-5 space-y-4 bg-white">
+      <button type="button"
+              data-action="click->character-sheet#toggleNpcs"
+              class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+        <span>
+          Retinue, Crew &amp; Organization NPCs (<%= npcs_count %>)
+          <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
+            — <%= number_with_precision(npcs_daily_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp / day
+          </span>
+        </span>
+        <span data-character-sheet-target="npcsChevron" class="text-xs font-normal tracking-normal text-gray-300">
+          Show ▼
+        </span>
+      </button>
+
+      <div id="character_npcs_board" data-character-sheet-target="npcsBody" class="hidden space-y-4">
+        <%= render partial: "npcs_board", locals: { character: @character } %>
+      </div>
+    </div>
   </div>
 </div>

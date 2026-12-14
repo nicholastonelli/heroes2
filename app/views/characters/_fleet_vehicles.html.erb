@@ -1,20 +1,24 @@
 <%# Fleet & Vehicles List Partial %>
 <%
   can_manage = can_manage_character?(character)
-  vehicles = character.vehicles.order(:name)
+  vehicles = character.vehicles.includes(:character_assets).order(:name)
   fmt_gp = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") + " gp" }
+  fmt_tons = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") }
   fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
 %>
+
 <div class="flex flex-wrap items-center justify-between gap-2">
   <%= link_to "View Fleet Directory →",
               character_vehicles_path(character),
               class: "text-xs font-bold uppercase tracking-wider text-gray-700 hover:text-gray-900 underline" %>
+
   <% if can_manage %>
     <%= link_to "+ Add Ship or Vehicle",
                 new_character_vehicle_path(character),
                 class: "rounded bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800" %>
   <% end %>
 </div>
+
 <% if vehicles.any? %>
   <ul class="divide-y divide-gray-200 border-2 border-gray-900 rounded-lg bg-white overflow-hidden">
     <% vehicles.each do |vehicle| %>
@@ -22,7 +26,6 @@
         cur_tons   = vehicle.current_cargo_tons
         max_tons   = vehicle.cargo.to_f
         overloaded = vehicle.cargo_overloaded?
-        fmt_tons   = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") }
       %>
       <li class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm hover:bg-gray-50">
         <div class="space-y-1">
@@ -30,42 +33,56 @@
             <%= link_to vehicle.name,
                         character_vehicle_path(character, vehicle),
                         class: "font-bold text-gray-900 hover:text-blue-600 underline decoration-gray-300" %>
+
             <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-700">
               <%= vehicle.size %> <%= vehicle.vehicle_type %>
             </span>
+
             <span class="rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">
-              AC <%= vehicle.overall_ac %> &bull; Hull <%= number_with_delimiter(vehicle.total_hull_hp) %> hp
+              AC <%= vehicle.overall_ac %> &bull; Hull <%= number_with_delimiter(vehicle.current_total_hull_hp) %>/<%= number_with_delimiter(vehicle.total_hull_hp) %> hp
             </span>
+
             <% if vehicle.seaworthiness.present? %>
               <span class="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700">
                 Seaworthy <%= fmt_signed.call(vehicle.seaworthiness) %>
               </span>
             <% end %>
+
             <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-mono font-medium text-amber-800 border border-amber-200">
               <%= fmt_gp.call(vehicle.cost) %>
             </span>
           </div>
+
           <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-gray-600">
             <% if vehicle.speed.present? %>
               <span><strong>Speed:</strong> <%= vehicle.speed %></span>
             <% end %>
+
             <span class="<%= vehicle.undercrewed? ? 'text-red-600 font-semibold' : '' %>">
               <strong>Crew:</strong> <%= vehicle.current_complement %>/<%= vehicle.complement %>
             </span>
-            <span><strong>Cargo:</strong> <%= number_with_delimiter(vehicle.cargo) %> tons</span>
+
+            <span class="<%= overloaded ? 'text-red-600 font-semibold' : '' %>">
+              <strong>Cargo:</strong> <%= fmt_tons.call(cur_tons) %> / <%= fmt_tons.call(max_tons) %> tons
+              <%= "(Overloaded!)" if overloaded %>
+            </span>
+
             <% if vehicle.description.present? %>
               <span class="text-gray-500 italic"><%= vehicle.description %></span>
             <% end %>
           </div>
         </div>
+
         <div class="inline-flex items-center gap-2 shrink-0">
           <%= link_to "View",
                       character_vehicle_path(character, vehicle),
                       class: "rounded bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100" %>
+
           <% if can_manage %>
             <%= link_to "Edit",
                         edit_character_vehicle_path(character, vehicle),
                         class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200" %>
+
             <%= button_to "Remove",
                           character_vehicle_path(character, vehicle),
                           method: :delete,

@@ -1,0 +1,47 @@
+<%
+  cur_tons   = vehicle.current_cargo_tons
+  max_tons   = vehicle.cargo.to_f
+  cur_lbs    = vehicle.current_cargo_lbs
+  overloaded = vehicle.cargo_overloaded?
+  fmt_num    = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") }
+%>
+
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+  <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+    <span class="block text-[11px] font-bold uppercase text-gray-500">Light Mounts</span>
+    <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= vehicle.light_mounts %></span>
+  </div>
+
+  <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+    <span class="block text-[11px] font-bold uppercase text-gray-500">Heavy Mounts</span>
+    <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= vehicle.heavy_mounts %></span>
+  </div>
+
+  <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+    <span class="block text-[11px] font-bold uppercase text-gray-500">Space</span>
+    <span class="mt-1 block font-mono text-sm font-bold text-gray-900"><%= vehicle.space.presence || "—" %></span>
+  </div>
+
+  <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+    <span class="block text-[11px] font-bold uppercase text-gray-500">Crew Complement</span>
+    <span class="mt-1 block font-mono text-base font-bold <%= vehicle.undercrewed? ? 'text-red-600' : 'text-gray-900' %>">
+      <%= vehicle.current_complement %> / <%= vehicle.complement %>
+    </span>
+    <span class="block text-[11px] text-gray-500">Max Cap: <%= vehicle.max_capacity %></span>
+  </div>
+
+  <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+    <span class="block text-[11px] font-bold uppercase text-gray-500">Watch</span>
+    <span class="mt-1 block font-mono text-base font-bold text-gray-900"><%= vehicle.watch %></span>
+  </div>
+
+  <div class="border-2 <%= overloaded ? 'border-red-600 bg-red-50/50' : 'border-gray-900 bg-gray-50' %> rounded-lg p-3">
+    <span class="block text-[11px] font-bold uppercase text-gray-500">Cargo Load</span>
+    <span class="mt-1 block font-mono text-base font-bold <%= overloaded ? 'text-red-600' : 'text-indigo-700' %>">
+      <%= fmt_num.call(cur_tons) %> / <%= fmt_num.call(max_tons) %> t
+    </span>
+    <span class="block text-[11px] <%= overloaded ? 'text-red-600 font-semibold' : 'text-gray-500' %>">
+      <%= fmt_num.call(cur_lbs) %> lbs. <%= "(Overloaded)" if overloaded %>
+    </span>
+  </div>
+</div>

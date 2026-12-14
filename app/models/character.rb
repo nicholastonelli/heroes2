@@ -12,6 +12,7 @@ class Character < ApplicationRecord
   has_many :loadouts, dependent: :destroy
   has_many :character_assets, dependent: :destroy
   has_many :vehicles, dependent: :destroy
+  has_many :npcs, dependent: :destroy
 
 
   after_create :initialize_default_slots

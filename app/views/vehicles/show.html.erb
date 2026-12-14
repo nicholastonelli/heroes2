@@ -173,12 +173,27 @@
       </div>
     </div>
 
+    
+
     <%# Cargo Manifest & Hold Section %>
-      <div class="px-5 py-5 space-y-4">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Cargo Manifest &amp; Hold</h2>
-        <div id="vehicle_cargo_board">
-          <%= render partial: "vehicles/cargo_board", locals: { vehicle: @vehicle, character: @character } %>
-        </div>
+    <div class="px-5 py-5 space-y-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Cargo Manifest &amp; Hold</h2>
+      <div id="vehicle_cargo_board">
+        <%= render partial: "vehicles/cargo_board", locals: { vehicle: @vehicle, character: @character } %>
       </div>
+
+      <div id="vehicle_capacity_grid">
+        <%= render partial: "vehicles/capacity_grid", locals: { vehicle: @vehicle } %>
+      </div>
+    </div>
+
+      <%# Crew Roster & Daily Payroll Section (Turbo Stream Target) %>
+    <div class="px-5 py-5 space-y-4">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Crew Roster &amp; Daily Payroll</h2>
+
+      <div id="vehicle_crew_board">
+        <%= render partial: "vehicles/crew_board", locals: { vehicle: @vehicle, character: @character } %>
+      </div>
+    </div>
   </div>
 </div>

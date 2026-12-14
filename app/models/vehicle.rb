@@ -2,6 +2,7 @@ class Vehicle < ApplicationRecord
   belongs_to :character
   before_save :sync_hull_and_rigging_hp
   has_many :character_assets, dependent: :nullify
+  has_many :npcs, dependent: :nullify
 
   VEHICLE_TYPES = [ "Ship", "Land Vehicle", "Airship", "Submersible" ].freeze
   SIZES = %w[Medium Large Huge Gargantuan Colossal].freeze
@@ -26,6 +27,21 @@ class Vehicle < ApplicationRecord
     [ heavy_mounts.to_i - installed_heavy_mounts, 0 ].max
   end
 
+  def active_crew
+    npcs.aboard
+  end
+
+  def over_passenger_capacity?
+    max_capacity.to_i > 0 && current_complement.to_i > max_capacity.to_i
+  end
+
+  def daily_payroll_gp
+    npcs.sum(:daily_wage_gp).to_f
+  end
+
+  def weekly_payroll_gp
+    daily_payroll_gp * 7.0
+  end
   # D&D 3.5e Stormwrack / SRD Ship & Vehicle Presets
   SRD_PRESETS = [
     {
