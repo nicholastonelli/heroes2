@@ -34,6 +34,7 @@ Rails.application.routes.draw do
     end
     member do
       patch :assign
+      patch :adjust_hp
     end
   end
     member do

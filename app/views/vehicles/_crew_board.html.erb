@@ -9,14 +9,12 @@
   over_cap    = vehicle.over_passenger_capacity?
   fmt_gp      = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") }
 %>
-
 <div class="space-y-4">
   <% if local_assigns[:payroll_notice].present? %>
     <div class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
       <%= payroll_notice %>
     </div>
   <% end %>
-
   <%# Crew Complement & Payroll Summary Header %>
   <div class="border-2 <%= undercrewed || over_cap ? 'border-amber-500 bg-amber-50/40' : 'border-gray-900 bg-gray-50' %> rounded-lg p-3 space-y-3 text-xs">
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -28,7 +26,6 @@
           </strong>
           <span class="text-gray-500 font-normal">(Max Cap: <%= vehicle.max_capacity %>)</span>
         </span>
-
         <% if undercrewed %>
           <span class="rounded bg-red-100 border border-red-300 px-2 py-0.5 font-semibold text-red-800">
             Undercrewed (-2 Profession [sailor] checks)
@@ -39,7 +36,6 @@
           </span>
         <% end %>
       </div>
-
       <div class="flex flex-wrap items-center gap-3">
         <div>
           <span class="font-semibold uppercase tracking-wider text-gray-500">Vessel Payroll:</span>
@@ -47,7 +43,6 @@
             <%= fmt_gp.call(daily_gp) %> gp / day
           </span>
         </div>
-
         <div>
           <span class="font-semibold uppercase tracking-wider text-gray-500">Weekly (7d):</span>
           <span class="ml-1 font-mono font-bold text-gray-800">
@@ -56,27 +51,23 @@
         </div>
       </div>
     </div>
-
     <%# Pay Vessel Crew Wages Bar %>
     <% if can_manage && daily_gp > 0 && character.present? %>
       <div class="pt-2.5 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
         <span class="text-gray-600">
           Captain's Purse: <strong class="font-mono text-amber-800"><%= fmt_gp.call(character.gold) %> gp</strong>
         </span>
-
         <div class="flex flex-wrap items-center gap-2">
           <%= button_to "Pay 1 Day (#{fmt_gp.call(daily_gp)} gp)",
                         pay_wages_character_npcs_path(character),
                         method: :post,
                         params: { days: 1, vehicle_id: vehicle.id, context_vehicle_id: vehicle.id },
                         class: "rounded bg-emerald-700 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-600 cursor-pointer" %>
-
           <%= button_to "Pay 7 Days (#{fmt_gp.call(weekly_gp)} gp)",
                         pay_wages_character_npcs_path(character),
                         method: :post,
                         params: { days: 7, vehicle_id: vehicle.id, context_vehicle_id: vehicle.id },
                         class: "rounded bg-emerald-800 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-700 cursor-pointer" %>
-
           <%= form_with url: pay_wages_character_npcs_path(character), method: :post, class: "inline-flex items-center gap-1" do |f| %>
             <%= hidden_field_tag :vehicle_id, vehicle.id %>
             <%= hidden_field_tag :context_vehicle_id, vehicle.id %>
@@ -87,13 +78,21 @@
       </div>
     <% end %>
   </div>
-
-  <%# Ship Crew Roster List %>
+   <%# Ship Crew Roster Grid %>
   <% if ship_npcs.any? %>
-    <ul class="divide-y divide-gray-200 border-2 border-gray-900 rounded-lg bg-white overflow-hidden">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <% ship_npcs.each do |npc| %>
         <%
-          aboard = npc.aboard_ship?
+          aboard       = npc.aboard_ship?
+          deployed     = npc.deployed_to_battle?
+          downed       = npc.incapacitated?
+          max_hp       = npc.max_hp.to_i
+          cur_hp       = npc.current_hp.to_i
+          hp_pct       = max_hp > 0 ? ((cur_hp.to_f / max_hp) * 100).clamp(0, 100) : 0
+          hp_bar_color = downed ? "bg-red-600" : (hp_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+          fmt_save     = ->(val) { val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s }
+
+          card_border  = downed ? "border-red-600 bg-red-50/40" : (deployed ? "border-amber-600 bg-amber-50/30" : "border-gray-900 bg-white")
           status_badge = case npc.assignment_status
                          when "Aboard Ship" then "bg-emerald-50 text-emerald-700 border-emerald-200"
                          when "Deployed to Battle" then "bg-red-50 text-red-700 border-red-200"
@@ -101,76 +100,132 @@
                          else "bg-amber-50 text-amber-800 border-amber-200"
                          end
         %>
-        <li class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm <%= aboard ? 'hover:bg-gray-50' : 'bg-gray-50/70' %>">
-          <div class="space-y-0.5">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="font-bold text-gray-900"><%= npc.name %></span>
 
-              <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-semibold text-gray-800">
-                <%= npc.role_name %>
+        <div class="border-2 <%= card_border %> rounded-lg p-3 flex flex-col justify-between space-y-2.5 text-xs">
+          <%# Card Top: Name, Role, Wage & Status %>
+          <div class="space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-gray-900 truncate"><%= npc.name %></div>
+                <div class="text-[11px] font-semibold text-gray-600 truncate"><%= npc.role_name %></div>
+              </div>
+
+              <span class="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 border border-amber-200">
+                <%= fmt_gp.call(npc.daily_wage_gp) %> gp/d
               </span>
+            </div>
 
-              <span class="rounded border px-1.5 py-0.5 text-xs font-semibold <%= status_badge %>">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="rounded border px-1.5 py-0.5 text-[11px] font-semibold <%= status_badge %>">
                 <%= npc.assignment_status %>
               </span>
 
-              <span class="rounded bg-amber-50 px-1.5 py-0.5 text-xs font-mono font-medium text-amber-800 border border-amber-200">
-                <%= fmt_gp.call(npc.daily_wage_gp) %> gp/day
-              </span>
+              <% if npc.race_class.present? %>
+                <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-700 truncate">
+                  <%= npc.race_class %>
+                </span>
+              <% end %>
             </div>
 
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-gray-600">
-              <% if npc.race_class.present? %>
-                <span><strong>Class/Race:</strong> <%= npc.race_class %></span>
-              <% end %>
-              <% if npc.skill_summary.present? %>
-                <span><strong>Skills:</strong> <%= npc.skill_summary %></span>
-              <% end %>
-              <% if npc.notes.present? %>
-                <span class="italic text-gray-500"><%= npc.notes %></span>
-              <% end %>
-            </div>
+            <% if npc.skill_summary.present? %>
+              <p class="text-[11px] text-gray-600 line-clamp-1" title="<%= npc.skill_summary %>">
+                <strong>Skills:</strong> <%= npc.skill_summary %>
+              </p>
+            <% end %>
           </div>
 
+          <%# Card Middle: Combat Stats & Green HP Bar %>
+          <div class="pt-2 border-t border-gray-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px] text-gray-700">
+              <span><strong>AC</strong> <%= npc.armor_class %></span>
+              <span><strong>Atk</strong> <%= npc.attack_bonus.presence || "+0" %> (<%= npc.weapon_damage.presence || "1d4" %>)</span>
+            </div>
+
+            <div class="flex items-center justify-between font-mono text-[11px] text-gray-600">
+              <span>F <%= fmt_save.call(npc.fort_save) %> / R <%= fmt_save.call(npc.ref_save) %> / W <%= fmt_save.call(npc.will_save) %></span>
+              <span>Spd <%= npc.speed.presence || "30 ft." %></span>
+            </div>
+
+            <%# HP Bar %>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold uppercase tracking-wider text-gray-500">HP</span>
+                <span class="font-mono font-bold <%= downed ? 'text-red-700' : 'text-gray-900' %>">
+                  <%= cur_hp %>/<%= max_hp %> <%= "(Down)" if downed %>
+                </span>
+              </div>
+
+              <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div class="h-full <%= hp_bar_color %> transition-all duration-150" style="width: <%= hp_pct %>%"></div>
+              </div>
+            </div>
+
+            <% if can_manage && character.present? %>
+              <div class="flex items-center justify-between gap-1 pt-0.5">
+                <%= button_to "-5",
+                              adjust_hp_character_npc_path(character, npc),
+                              method: :patch,
+                              params: { delta: -5, context_vehicle_id: vehicle.id },
+                              class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+                <%= button_to "-1",
+                              adjust_hp_character_npc_path(character, npc),
+                              method: :patch,
+                              params: { delta: -1, context_vehicle_id: vehicle.id },
+                              class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+                <%= button_to "+5",
+                              adjust_hp_character_npc_path(character, npc),
+                              method: :patch,
+                              params: { delta: 5, context_vehicle_id: vehicle.id },
+                              class: "flex-1 rounded bg-emerald-50 border border-emerald-200 py-0.5 font-mono font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+              </div>
+            <% end %>
+          </div>
+
+          <%# Card Footer: Duty Switcher, Transfer & Dismiss %>
           <% if can_manage && character.present? %>
-            <div class="inline-flex flex-wrap items-center gap-1.5 shrink-0">
-              <%# Quick Duty / Battle Deployment Switcher %>
-              <%= form_with url: assign_character_npc_path(character, npc), method: :patch, class: "inline-flex items-center" do %>
+            <div class="pt-2 border-t border-gray-200 flex items-center justify-between gap-1.5">
+              <%= form_with url: assign_character_npc_path(character, npc), method: :patch, class: "flex-1 min-w-0" do %>
                 <%= hidden_field_tag :context_vehicle_id, vehicle.id %>
                 <%= hidden_field_tag :vehicle_id, vehicle.id %>
                 <%= select_tag :assignment_status,
                                options_for_select(Npc::ASSIGNMENT_STATUSES, npc.assignment_status),
                                onchange: "this.form.requestSubmit()",
-                               class: "rounded border-gray-300 text-xs py-1 px-2 bg-white font-medium" %>
+                               class: "w-full rounded border-gray-300 text-[11px] py-1 px-1.5 bg-white font-medium" %>
               <% end %>
 
-              <%= button_to "Transfer to Shore",
+              <%= button_to "Shore",
                             assign_character_npc_path(character, npc),
                             method: :patch,
                             params: { context_vehicle_id: vehicle.id, vehicle_id: nil, assignment_status: "On Shore / Leave" },
-                            class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer" %>
+                            title: "Transfer to shore / unassign from vessel",
+                            class: "rounded bg-gray-100 px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-200 cursor-pointer" %>
 
-              <%= button_to "Dismiss",
+              <%= button_to "✕",
                             character_npc_path(character, npc),
                             method: :delete,
                             params: { context_vehicle_id: vehicle.id },
+                            title: "Dismiss #{npc.name}",
                             data: { turbo_confirm: "Dismiss #{npc.name} from service?" },
-                            class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+                            class: "rounded bg-red-50 px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-100 cursor-pointer" %>
             </div>
           <% end %>
-        </li>
+        </div>
       <% end %>
-    </ul>
+    </div>
   <% else %>
     <p class="text-sm italic text-gray-400">No NPCs currently assigned to this vessel.</p>
   <% end %>
+
+
+
   <%# Assign Existing NPC OR Recruit New Crew %>
   <% if can_manage && character.present? %>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <%# Option A: Assign an Existing Character NPC / Retainer to This Ship %>
       <div class="border-2 border-gray-900 rounded-lg p-4 bg-gray-50 space-y-3 text-xs">
         <span class="block font-bold uppercase tracking-wider text-gray-700">Assign Existing Retainer / Organization NPC</span>
-
         <% if available_npcs.any? %>
           <%= form_with url: assign_character_npc_path(character, available_npcs.first),
                         method: :patch,
@@ -179,11 +234,9 @@
             <%= hidden_field_tag :context_vehicle_id, vehicle.id %>
             <%= hidden_field_tag :vehicle_id, vehicle.id %>
             <%= hidden_field_tag :assignment_status, "Aboard Ship" %>
-
             <%= select_tag :npc_id,
                            options_for_select(available_npcs.map { |n| ["#{n.name} — #{n.role_name} (#{n.assignment_status})", n.id] }),
                            class: "flex-1 min-w-[200px] rounded border-gray-300 text-xs bg-white" %>
-
             <%= submit_tag "Board Ship",
                            class: "rounded bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
           <% end %>
@@ -191,21 +244,19 @@
           <p class="italic text-gray-500">All of <%= character.name %>'s NPCs are already assigned to this vessel.</p>
         <% end %>
       </div>
-
       <%# Option B: Recruit New Crew Member(s) Directly Aboard %>
       <div class="border-2 border-gray-900 rounded-lg p-4 bg-gray-50 space-y-3 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="font-bold uppercase tracking-wider text-gray-700">Recruit New Crew (Stormwrack Rates)</span>
-
           <select onchange="if(this.value){
                     const d = JSON.parse(this.value);
                     const f = this.closest('div').nextElementSibling;
                     Object.entries(d).forEach(([k, v]) => {
-                      const el = f.querySelector(`[name='npc[${k}]']`);
-                      if (el) el.value = v;
-                    });
-                  }"
-                  class="w-full sm:w-56 rounded border-gray-300 text-xs bg-white">
+            const el = f.querySelector(`[name='npc[${k}]']`);
+            if (el) el.value = v;
+            });
+            }"
+            class="w-full sm:w-56 rounded border-gray-300 text-xs bg-white">
             <option value="">-- Quick-Fill Role Preset --</option>
             <% Npc::STORMWRACK_ROLES.group_by { |r| r[:category] }.each do |cat, roles| %>
               <optgroup label="<%= cat %>">
@@ -216,7 +267,6 @@
             <% end %>
           </select>
         </div>
-
         <%= form_with model: [character, Npc.new(vehicle_id: vehicle.id, assignment_status: "Aboard Ship")], class: "grid grid-cols-2 sm:grid-cols-6 gap-2 items-end" do |f| %>
           <%= hidden_field_tag :context_vehicle_id, vehicle.id %>
           <%= f.hidden_field :vehicle_id, value: vehicle.id %>
@@ -225,27 +275,22 @@
           <%= f.hidden_field :race_class, value: "Human Expert 1" %>
           <%= f.hidden_field :skill_summary %>
           <%= f.hidden_field :notes %>
-
           <div class="col-span-2">
             <%= f.label :name, "NPC / Group Name", class: "block text-xs font-medium text-gray-700" %>
             <%= f.text_field :name, required: true, placeholder: "e.g., Barnaby or Deckhand", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
           </div>
-
           <div class="col-span-2">
             <%= f.label :role_name, "Role", class: "block text-xs font-medium text-gray-700" %>
             <%= f.text_field :role_name, required: true, value: "Able Seaman (Trained Sailor)", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
           </div>
-
           <div>
             <%= label_tag :hire_count, "Qty", class: "block text-xs font-medium text-gray-700" %>
             <%= number_field_tag :hire_count, 1, min: 1, max: 50, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
           </div>
-
           <div>
             <%= f.label :daily_wage_gp, "Wage/d", class: "block text-xs font-medium text-gray-700" %>
             <%= f.number_field :daily_wage_gp, step: 0.01, min: 0, value: 0.30, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
           </div>
-
           <div class="col-span-2 sm:col-span-6 pt-1">
             <%= f.submit "Hire & Board Ship", class: "w-full rounded bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
           </div>

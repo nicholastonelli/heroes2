@@ -1,7 +1,7 @@
 class NpcsController < ApplicationController
   before_action :set_character
   before_action :authorize_character_management!
-  before_action :set_npc, only: [ :update, :destroy, :assign ]
+  before_action :set_npc, only: [ :update, :destroy, :assign, :adjust_hp ]
 
   def create
     count = [ params[:hire_count].to_i, 1 ].max
@@ -66,6 +66,15 @@ class NpcsController < ApplicationController
         render turbo_stream: refresh_npc_streams(payroll_notice: "Paid #{formatted_paid} gp for #{days} #{'day'.pluralize(days)} of wages.")
       end
       format.html { redirect_back fallback_location: @character, notice: "Paid #{formatted_paid} gp for #{days} #{'day'.pluralize(days)}." }
+    end
+  end
+
+  def adjust_hp
+    @npc.adjust_hp!(params[:delta].to_i)
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_npc_streams }
+      format.html { redirect_back fallback_location: @character }
     end
   end
 

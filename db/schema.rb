@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_231755) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -140,18 +140,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_231755) do
   end
 
   create_table "npcs", force: :cascade do |t|
+    t.integer "armor_class", default: 12, null: false
     t.string "assignment_status", default: "Aboard Ship"
+    t.string "attack_bonus", default: "+1"
     t.string "category", default: "Sailors & Deckhands"
     t.integer "character_id", null: false
     t.datetime "created_at", null: false
+    t.integer "current_hp", default: 6, null: false
     t.decimal "daily_wage_gp", precision: 8, scale: 2, default: "0.3"
+    t.integer "fort_save", default: 2, null: false
+    t.integer "max_hp", default: 6, null: false
     t.string "name", null: false
     t.text "notes"
     t.string "race_class", default: "Human Commoner 1"
+    t.integer "ref_save", default: 1, null: false
     t.string "role_name", default: "Able Seaman", null: false
     t.string "skill_summary"
+    t.string "speed", default: "30 ft."
     t.datetime "updated_at", null: false
     t.integer "vehicle_id"
+    t.string "weapon_damage", default: "1d6"
+    t.integer "will_save", default: 0, null: false
     t.index ["character_id"], name: "index_npcs_on_character_id"
     t.index ["vehicle_id"], name: "index_npcs_on_vehicle_id"
   end

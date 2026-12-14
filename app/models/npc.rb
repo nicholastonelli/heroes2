@@ -12,6 +12,7 @@ class Npc < ApplicationRecord
   scope :aboard, -> { where(assignment_status: "Aboard Ship").where.not(vehicle_id: nil) }
   scope :unassigned_or_away, -> { where(vehicle_id: nil).or(where.not(assignment_status: "Aboard Ship")) }
 
+   before_validation :sync_initial_hp, on: :create
   after_commit :sync_vehicle_complements
 
   # D&D 3.5e Stormwrack / DMG Crew & Hireling Wage Presets
@@ -33,7 +34,25 @@ class Npc < ApplicationRecord
     vehicle_id.present? && assignment_status == "Aboard Ship"
   end
 
+  def deployed_to_battle?
+    assignment_status == "Deployed to Battle"
+  end
+
+  def incapacitated?
+    max_hp.to_i > 0 && current_hp.to_i <= 0
+  end
+
+  def adjust_hp!(delta)
+    updated = (current_hp.to_i + delta.to_i).clamp(-10, max_hp.to_i)
+    update_column(:current_hp, updated)
+  end
+
   private
+
+  def sync_initial_hp
+    self.max_hp = 6 if max_hp.to_i <= 0
+    self.current_hp = max_hp if current_hp.nil?
+  end
 
   def sync_vehicle_complements
     # Recalculate complement on both current and previous vehicle if reassigned
