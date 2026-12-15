@@ -28,6 +28,7 @@ Rails.application.routes.draw do
 
   # Characters and everything owned by a specific character
   resources :characters do
+    resources :character_items
     resources :npcs do
     collection do
       post :pay_wages

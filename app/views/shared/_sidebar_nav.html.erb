@@ -24,6 +24,19 @@
             <% end %>
           </li>
           <li>
+            <%= link_to character_items_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'character_items' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+              <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+              </svg>
+              <span class="truncate">Character Items</span>
+              <% if (char_item_count = CharacterItem.count) > 0 %>
+                <span class="ml-auto w-7 min-w-max whitespace-nowrap rounded-full bg-gray-800 px-2 py-0.5 text-center text-xs/5 font-medium text-gray-300 ring-1 ring-inset ring-gray-700">
+                  <%= char_item_count %>
+                </span>
+              <% end %>
+            <% end %>
+          </li>
+          <li>
             <%= link_to vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0-17.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5Zm-6 7.5h12m-9.75 3.75c0 3.314 3.47 6 7.75 6s7.75-2.686 7.75-6H4.25Z" />

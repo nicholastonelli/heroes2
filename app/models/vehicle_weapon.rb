@@ -94,6 +94,20 @@ class VehicleWeapon < ApplicationRecord
       ammo_count: 20,
       cost: 3000.0,
       notes: "Gunpowder/alchemical cannon (DMG Renaissance/Stormwrack variant); requires 1 keg powder + shot."
+    },
+    {
+      name: "Great Bombard (Heavy Cannon)",
+      mount_type: "Heavy",
+      damage: "6d10",
+      critical: "20/x3",
+      range_increment: "200 ft.",
+      crew_required: 4,
+      reload_actions: 8,
+      max_hp: 90,
+      hardness: 10,
+      ammo_count: 20,
+      cost: 8000.0,
+      notes: "Gunpowder/alchemical cannon (DMG Renaissance/Stormwrack variant); requires 1 keg powder + shot."
     }
   ].freeze
 

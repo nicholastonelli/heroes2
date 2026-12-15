@@ -1,29 +1,130 @@
-<% content_for :title, "Character items" %>
-
-<div class="w-full">
+<%
+  is_nested = @character.present?
+  page_title = is_nested ? "#{@character.name}'s Items & Gear" : "Character Items Directory"
+  total_value_gp = @character_items.sum { |ci| ci.total_cost.to_f }
+  fmt_gp = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") + " gp" }
+%>
+<div class="w-full max-w-6xl mx-auto px-4 py-8 space-y-6">
   <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
   <% end %>
-
-  <div class="flex justify-between items-center">
-    <h1 class="font-bold text-4xl">Character items</h1>
-    <%= link_to "New character item", new_character_item_path, class: "rounded-md px-3.5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white block font-medium" %>
-  </div>
-
-  <div id="character_items" class="min-w-full divide-y divide-gray-200 space-y-5">
-    <% if @character_items.any? %>
-      <% @character_items.each do |character_item| %>
-        <div class="flex flex-col sm:flex-row justify-between items-center pb-5 sm:pb-0">
-          <%= render character_item %>
-          <div class="w-full sm:w-auto flex flex-col sm:flex-row space-x-2 space-y-2">
-            <%= link_to "Show", character_item, class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-            <%= link_to "Edit", edit_character_item_path(character_item), class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-            <%= button_to "Destroy", character_item, method: :delete, class: "w-full sm:w-auto rounded-md px-3.5 py-2.5 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer", data: { turbo_confirm: "Are you sure?" } %>
-          </div>
-        </div>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
+  <% end %>
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-bold text-base tracking-wide"><%= page_title %></span>
+        <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs font-semibold text-gray-200 border border-gray-700">
+          <%= pluralize(@character_items.size, "Item") %>
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <% if is_nested %>
+          <%= link_to "← Back to #{@character.name}",
+                      character_path(@character),
+                      class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+        <% else %>
+          <%= link_to "← Back to Characters",
+                      characters_path,
+                      class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+        <% end %>
+      </div>
+    </div>
+    <div class="px-5 py-3 bg-amber-50/70 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <div>
+        <span class="font-semibold uppercase tracking-wider text-gray-500">Total Gear Value:</span>
+        <span class="ml-1.5 font-mono font-bold text-sm text-amber-700"><%= fmt_gp.call(total_value_gp) %></span>
+      </div>
+      <% if is_nested %>
+        <%= link_to "View All Campaign Character Items →",
+                    character_items_path,
+                    class: "font-semibold text-gray-700 hover:text-gray-900 underline" %>
       <% end %>
-    <% else %>
-      <p class="text-center my-10">No character items found.</p>
-    <% end %>
+    </div>
+    <div class="p-5">
+      <% if @character_items.any? %>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% @character_items.each do |ci| %>
+            <%
+              owner = ci.character
+              show_path = is_nested ? character_character_item_path(@character, ci) : character_item_path(ci)
+              can_manage = owner.present? && can_manage_character?(owner)
+            %>
+            <div class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden flex flex-col justify-between">
+              <div>
+                <div class="bg-gray-900 text-white px-4 py-2.5 flex items-center justify-between gap-2">
+                  <%= link_to ci.display_name, show_path, class: "font-bold text-sm hover:text-amber-300 transition-colors truncate" %>
+                  <span class="shrink-0 rounded bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-gray-200 border border-gray-700">
+                    <%= ci.slot_category.presence&.titleize || "Gear / Consumable" %>
+                  </span>
+                </div>
+                <div class="px-4 py-2 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <span class="text-gray-500">Owner:</span>
+                    <%= link_to owner.name, character_path(owner), class: "font-bold text-gray-900 hover:underline" %>
+                  </div>
+                  <span class="rounded bg-amber-50 px-2 py-0.5 font-mono font-semibold text-amber-800 border border-amber-200">
+                    <%= ci.formatted_cost %>
+                  </span>
+                </div>
+                <div class="p-4 space-y-2 text-xs">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-700">
+                      Base: <%= ci.item.name %>
+                    </span>
+                    <% if ci.quantity.to_i > 1 %>
+                      <span class="rounded bg-gray-100 px-1.5 py-0.5 font-mono font-semibold text-gray-800">
+                        x<%= ci.quantity %>
+                      </span>
+                    <% end %>
+                    <% if ci.charges.present? %>
+                      <span class="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-blue-700">
+                        <%= ci.charges %> charges
+                      </span>
+                    <% end %>
+                    <% if ci.equipped? %>
+                      <span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-semibold text-emerald-700">
+                        Equipped: <%= ci.character_slot.slot_type.name %>
+                      </span>
+                    <% else %>
+                      <span class="rounded bg-gray-100 px-1.5 py-0.5 text-gray-500">Unequipped</span>
+                    <% end %>
+                  </div>
+                  <% if ci.special_abilities.any? %>
+                    <div class="flex flex-wrap gap-1">
+                      <% ci.special_abilities.each do |sa| %>
+                        <span class="rounded bg-purple-50 border border-purple-200 px-1.5 py-0.5 text-[11px] font-medium text-purple-800">
+                          <%= sa.name %> (+<%= sa.bonus_equivalent %>)
+                        </span>
+                      <% end %>
+                    </div>
+                  <% end %>
+                  <% if ci.notes.present? %>
+                    <p class="text-gray-600 line-clamp-2"><%= ci.notes %></p>
+                  <% end %>
+                </div>
+              </div>
+              <div class="px-4 py-2.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
+                <%= link_to "Inspect Item →",
+                            show_path,
+                            class: "text-xs font-bold uppercase tracking-wider text-gray-900 hover:text-blue-600" %>
+                <div class="inline-flex items-center gap-2">
+                  <%= link_to "Edit",
+                                edit_character_character_item_path(owner, ci),
+                                class: "rounded bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300" %>
+                  <%= button_to "Delete",
+                                  character_character_item_path(owner, ci),
+                                  method: :delete,
+                                  data: { turbo_confirm: "Remove #{ci.display_name} from #{owner.name}?" },
+                                  class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-sm italic text-gray-400 text-center py-8">No character items recorded yet.</p>
+        <% end %>
+      </div>
+    </div>
   </div>
-</div>
