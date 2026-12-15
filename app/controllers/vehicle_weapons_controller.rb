@@ -1,0 +1,114 @@
+class VehicleWeaponsController < ApplicationController
+  before_action :set_context
+  before_action :authorize_vehicle_management!
+  before_action :set_weapon, only: [ :update, :destroy, :fire, :reload_ammo, :adjust_hp ]
+
+  def create
+    @weapon = @vehicle.vehicle_weapons.build(weapon_params)
+
+    respond_to do |format|
+      if @weapon.save
+        format.turbo_stream { render turbo_stream: refresh_weapons_stream }
+        format.html { redirect_to vehicle_redirect_path, notice: "#{@weapon.name} mounted." }
+      else
+        format.turbo_stream { redirect_to vehicle_redirect_path, alert: @weapon.errors.full_messages.to_sentence }
+        format.html { redirect_to vehicle_redirect_path, alert: @weapon.errors.full_messages.to_sentence }
+      end
+    end
+  end
+
+  def update
+    @weapon.update(weapon_params)
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_weapons_stream }
+      format.html { redirect_to vehicle_redirect_path }
+    end
+  end
+
+  def fire
+    if @weapon.ammo_count.to_i > 0
+      @weapon.update!(ammo_count: @weapon.ammo_count.to_i - 1)
+    end
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_weapons_stream }
+      format.html { redirect_to vehicle_redirect_path }
+    end
+  end
+
+  def reload_ammo
+    add_qty = (params[:amount].presence || 10).to_i
+    @weapon.update!(ammo_count: @weapon.ammo_count.to_i + add_qty)
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_weapons_stream }
+      format.html { redirect_to vehicle_redirect_path }
+    end
+  end
+
+  def destroy
+    name = @weapon.name
+    @weapon.destroy
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_weapons_stream }
+      format.html { redirect_to vehicle_redirect_path, notice: "#{name} unmounted." }
+    end
+  end
+
+  def adjust_hp
+    delta = params[:delta].to_i
+    bypass_hardness = params[:apply_hardness].to_s != "1"
+
+    if delta < 0
+      @weapon.damage!(delta.abs, bypass_hardness: bypass_hardness)
+    elsif delta > 0
+      @weapon.repair!(delta)
+    end
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: refresh_weapons_stream }
+      format.html { redirect_to vehicle_redirect_path }
+    end
+  end
+
+  private
+
+  def set_context
+    @character = Character.find(params[:character_id]) if params[:character_id].present?
+    @vehicle = @character ? @character.vehicles.find(params[:vehicle_id]) : Vehicle.find(params[:vehicle_id])
+    @character ||= @vehicle.character
+  end
+
+  def set_weapon
+    @weapon = @vehicle.vehicle_weapons.find(params[:id])
+  end
+
+  def authorize_vehicle_management!
+    return if @character.nil? && authenticated?
+    unless @character.present? && can_manage_character?(@character)
+      redirect_to vehicle_redirect_path, alert: "You are not authorized to manage weapons on this vehicle."
+    end
+  end
+
+  def vehicle_redirect_path
+    @character ? character_vehicle_path(@character, @vehicle) : vehicle_path(@vehicle)
+  end
+
+  def refresh_weapons_stream
+    @vehicle.reload
+    turbo_stream.update(
+      "vehicle_weapons_board",
+      partial: "vehicles/weapons_board",
+      locals: { vehicle: @vehicle, character: @character }
+    )
+  end
+
+  def weapon_params
+    params.require(:vehicle_weapon).permit(
+      :name, :mount_type, :damage, :critical, :range_increment,
+      :crew_required, :reload_actions, :current_hp, :max_hp, :hardness,
+      :ammo_count, :cost, :notes
+    )
+  end
+end

@@ -7,7 +7,9 @@ export default class extends Controller {
     static values = {
         data: Object,
         itemsCatalog: Object,
-        feats: Array
+        feats: Array,
+        coinWeight: { type: Number, default: 0 },
+        encumbrance: { type: Object, default: { tier: "light", max_dex: null, acp: 0 } }
     }
 
     static targets = [
@@ -16,7 +18,8 @@ export default class extends Controller {
         "fullHit", "strikeDetail", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
-        "saves", "skills", "equippedValue"
+        "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
+        "vehiclesChevron", "npcsBody", "npcsChevron"
     ]
 
 
@@ -25,6 +28,16 @@ export default class extends Controller {
         this.extraWeaponRowTargets.forEach((row) => {
             row.classList.toggle("hidden", !show)
         })
+    }
+
+    toggleVehicles() {
+        const isHidden = this.vehiclesBodyTarget.classList.toggle("hidden")
+        this.vehiclesChevronTarget.textContent = isHidden ? "Show ▼" : "Hide ▲"
+    }
+
+    toggleAssets() {
+        const isHidden = this.assetsBodyTarget.classList.toggle("hidden")
+        this.assetsChevronTarget.textContent = isHidden ? "Show ▼" : "Hide ▲"
     }
 
     toggleRecordSheet() {
@@ -43,6 +56,11 @@ export default class extends Controller {
         if (this.hasBackpackChevronTarget) {
             this.backpackChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
         }
+    }
+
+    toggleNpcs() {
+        const isHidden = this.npcsBodyTarget.classList.toggle("hidden")
+        this.npcsChevronTarget.textContent = isHidden ? "Show ▼" : "Hide ▲"
     }
 
     showStrikeDetail(event) {
@@ -282,6 +300,7 @@ export default class extends Controller {
         this.equippedValueTargets.forEach((t) => (t.textContent = formatted))
     }
 
+
     calculateAbilityMods() {
         this.strMod = Math.floor((this.strength - 10) / 2)
         this.dexMod = Math.floor((this.dexterity - 10) / 2)
@@ -302,11 +321,23 @@ export default class extends Controller {
         this.abilTargets.forEach((t) => (t.textContent = abilText))
     }
 
+    encumbranceValueChanged() {
+        if (!this.feats) return
+        this.tabulate()
+    }
+
+
     updateArmorClass(activeItems) {
         const maxDexCaps = activeItems
             .flatMap((item) => item.modifiers || [])
             .filter((m) => m.stat === "maxDex")
             .map((m) => Number(m.value))
+
+        const loadMaxDex = this.encumbranceValue?.max_dex
+        if (loadMaxDex !== null && loadMaxDex !== undefined) {
+            maxDexCaps.push(Number(loadMaxDex))
+        }
+
         this.maxDex = maxDexCaps.length > 0 ? Math.min(...maxDexCaps) : 100
 
         this.armorBonus =
@@ -337,7 +368,9 @@ export default class extends Controller {
             ["armor", "armor_enhancement", "shield", "shield_enhancement", "size", "natural_armor", "deflection"]
         ) + stanceDodge + combatExpDodge
 
-        this.armorCheckPenalty = this.stackedBonus(activeItems, "armorCheckPenalty")
+        const armorAcp = this.stackedBonus(activeItems, "armorCheckPenalty")
+        const loadAcp = Number(this.encumbranceValue?.acp || 0)
+        this.armorCheckPenalty = Math.min(armorAcp, loadAcp)
 
         const effectiveDex = this.dexMod < this.maxDex ? this.dexMod : this.maxDex
         this.armorClass = 10 + effectiveDex + this.armorBonus + this.shieldBonus + this.sizeBonus + this.naturalBonus + this.miscBonus + this.deflectBonus

@@ -1,0 +1,43 @@
+<div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-gray-50 border-2 border-gray-900 rounded-lg p-3 text-xs">
+  <div>
+    <span class="block uppercase tracking-wide text-gray-500 font-bold">Purse (Carried)</span>
+    <span class="font-mono text-sm font-bold text-gray-900">
+      <%= number_with_precision(purse_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp
+    </span>
+    <span class="block text-gray-500">
+      (<%= number_with_precision(carried_coin_lbs, precision: 1, strip_insignificant_zeros: true) %> lbs)
+    </span>
+  </div>
+
+  <div>
+    <span class="block uppercase tracking-wide text-gray-500 font-bold">Treasury / Banked</span>
+    <span class="font-mono text-sm font-bold text-emerald-700">
+      <%= number_with_precision(treasury_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp
+    </span>
+    <span class="block text-gray-500">Stored (0 lbs)</span>
+  </div>
+
+  <div>
+    <span class="block uppercase tracking-wide text-gray-500 font-bold">Equipped &amp; Pack</span>
+    <span class="font-mono text-sm font-bold text-gray-800">
+      <%= number_with_precision(gear_net_worth_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp
+    </span>
+    <span class="block text-gray-500">Magic &amp; adventuring gear</span>
+  </div>
+
+  <div>
+    <span class="block uppercase tracking-wide text-gray-500 font-bold">Property &amp; Goods</span>
+    <span class="font-mono text-sm font-bold text-indigo-700">
+      <%= number_with_precision(property_assets_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp
+    </span>
+    <span class="block text-gray-500">Strongholds, mounts, cargo</span>
+  </div>
+
+  <div class="col-span-2 sm:col-span-1 sm:border-l sm:border-gray-300 sm:pl-3">
+    <span class="block uppercase tracking-wide text-gray-500 font-bold">Total Net Worth</span>
+    <span class="font-mono text-sm font-bold text-amber-800">
+      <%= number_with_precision(total_net_worth_gp, precision: 2, strip_insignificant_zeros: true, delimiter: ",") %> gp
+    </span>
+    <span class="block text-gray-500">All Liquid + Gear + Assets</span>
+  </div>
+</div>

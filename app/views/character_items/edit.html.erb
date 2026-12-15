@@ -1,81 +1,176 @@
-<div class="w-full max-w-2xl mx-auto px-4 py-8 space-y-6">
-  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm overflow-hidden">
-    <div class="bg-gray-900 text-white px-5 py-3 flex items-center justify-between">
-      <div>
-        <h1 class="font-bold text-lg tracking-wide">Upgrade &amp; Customize Gear</h1>
+<%
+  ci = @character_item
+  owner = @character
+%>
+
+<div class="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
+  <% if ci.errors.any? %>
+    <div class="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-800 space-y-1">
+      <p class="font-bold uppercase tracking-wider">
+        <%= pluralize(ci.errors.count, "error") %> prevented saving:
+      </p>
+      <ul class="list-disc pl-5 space-y-0.5">
+        <% ci.errors.full_messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <h1 class="font-bold text-base tracking-wide">Edit <%= ci.display_name %></h1>
         <p class="text-xs text-gray-300">
-          Owner: <%= @character.name %> • Base Item: <%= @character_item.item.name %>
+          Owner:
+          <%= link_to owner.name, character_path(owner), class: "font-semibold text-amber-300 hover:underline" %>
         </p>
       </div>
-      <span class="rounded bg-gray-700 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gray-200">
-        <%= @character_item.gear_type&.titleize || "Item" %>
-      </span>
+
+      <%= link_to "← Cancel",
+                  character_character_item_path(owner, ci),
+                  class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
     </div>
 
-    <div class="p-5">
-      <%= form_with model: [@character, @character_item], class: "space-y-5" do |f| %>
-        <% if @character_item.errors.any? %>
-          <div class="bg-red-50 text-red-600 px-4 py-3 rounded-lg text-sm">
-            <p class="font-bold"><%= pluralize(@character_item.errors.count, "error") %> prevented saving:</p>
-            <ul class="list-disc pl-5 mt-1">
-              <% @character_item.errors.each do |error| %>
-                <li><%= error.full_message %></li>
-              <% end %>
-            </ul>
-          </div>
-        <% end %>
-
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          <div class="sm:col-span-6">
-            <%= f.label :custom_name, "Custom Name (Leave blank for auto-generated)", class: "block text-sm font-medium text-gray-700" %>
-            <%= f.text_field :custom_name, placeholder: @character_item.display_name, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
-          </div>
-
-          <% if @character_item.gear_type.present? %>
-            <div class="sm:col-span-3">
-              <label for="enhancement_bonus" class="block text-sm font-medium text-gray-700">Enhancement</label>
-              <%= select_tag :enhancement_bonus,
-                             options_for_select([["None", 0], ["+1", 1], ["+2", 2], ["+3", 3], ["+4", 4], ["+5", 5]], @character_item.enhancement_bonus),
-                             class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm bg-white" %>
-            </div>
-          <% end %>
-
-          <div class="sm:col-span-3">
-            <%= f.label :quantity, "Quantity", class: "block text-sm font-medium text-gray-700" %>
-            <%= f.number_field :quantity, min: 1, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
-          </div>
+    <%= form_with model: [owner, ci], class: "p-5 space-y-4 text-xs" do |f| %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <%= f.label :custom_name, "Custom Name (optional)", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+          <%= f.text_field :custom_name,
+                           placeholder: ci.item.name,
+                           class: "w-full rounded border-gray-300 text-sm py-1.5 px-2.5 bg-white" %>
         </div>
 
         <div>
-          <%= f.label :notes, "Notes / Custom Properties", class: "block text-sm font-medium text-gray-700" %>
-          <%= f.text_area :notes, rows: 2, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm text-sm" %>
+          <%= f.label :item_id, "Base Rulebook Item", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+          <%= f.collection_select :item_id,
+                                  @items,
+                                  :id,
+                                  :name,
+                                  {},
+                                  class: "w-full rounded border-gray-300 text-sm py-1.5 px-2.5 bg-white" %>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <%= f.label :quantity, "Quantity", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+          <%= f.number_field :quantity,
+                             min: 1,
+                             step: 1,
+                             value: [ci.quantity.to_i, 1].max,
+                             class: "w-full rounded border-gray-300 text-sm font-mono py-1.5 px-2.5 bg-white" %>
         </div>
 
-        <% if @character_item.gear_type.present? %>
-          <% matching_abilities = SpecialAbility.where(category: @character_item.gear_type).order(:bonus_equivalent, :name) %>
-          <div>
-            <%= f.label :special_ability_ids,
-                        "#{@character_item.gear_type.titleize} Special Abilities (Requires +1 Enhancement — Hold Ctrl/Cmd for multiple)",
-                        class: "block text-sm font-medium text-gray-700 mb-1" %>
-            <%= f.collection_select :special_ability_ids,
-                                    matching_abilities,
-                                    :id,
-                                    ->(sa) { "#{sa.name} (+#{sa.bonus_equivalent} equiv.) — #{sa.description.truncate(65)}" },
-                                    { include_hidden: true },
-                                    {
-                                      multiple: true,
-                                      size: 6,
-                                      style: "color: #111827; background-color: #ffffff; min-height: 8rem;",
-                                      class: "w-full rounded-md border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900"
-                                    } %>
-          </div>
-        <% end %>
+        <div>
+          <%= f.label :charges, "Charges (optional)", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+          <%= f.number_field :charges,
+                             min: 0,
+                             step: 1,
+                             placeholder: "—",
+                             class: "w-full rounded border-gray-300 text-sm font-mono py-1.5 px-2.5 bg-white" %>
+        </div>
 
-        <div class="flex items-center gap-3 pt-2">
-          <%= f.submit "Save Gear Changes", class: "rounded-lg py-2.5 px-5 bg-blue-600 text-white font-semibold text-sm cursor-pointer hover:bg-blue-500" %>
-          <%= link_to "Cancel", character_path(@character), class: "rounded-lg py-2.5 px-4 bg-gray-100 text-gray-700 font-medium text-sm hover:bg-gray-200" %>
+        <div>
+          <%= f.label :cost, "Unit Cost Override (gp)", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+          <%= f.number_field :cost,
+                             min: 0,
+                             step: 0.01,
+                             placeholder: "Auto (#{ci.unit_cost})",
+                             class: "w-full rounded border-gray-300 text-sm font-mono py-1.5 px-2.5 bg-white" %>
+        </div>
+      </div>
+
+      <% if ci.gear_type.present? %>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <%= label_tag :enhancement_bonus, "Enhancement Bonus", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+            <%= select_tag :enhancement_bonus,
+                           options_for_select((0..5).map { |n| ["+#{n}", n] }, ci.enhancement_bonus),
+                           class: "w-full rounded border-gray-300 text-sm font-mono py-1.5 px-2.5 bg-white" %>
+          </div>
         </div>
       <% end %>
-    </div>
+            <% if @special_abilities.present? %>
+        <div class="space-y-2 pt-2 border-t border-gray-200">
+          <span class="block font-bold uppercase tracking-wider text-gray-600">
+            Magical Special Abilities (<%= ci.gear_type.titleize %>)
+          </span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <%= f.collection_check_boxes :special_ability_ids, @special_abilities, :id, :name do |b| %>
+              <label class="flex items-center gap-2 rounded border border-gray-200 bg-gray-50 px-2.5 py-1.5 cursor-pointer hover:bg-gray-100">
+                <%= b.check_box class: "rounded border-gray-300 text-gray-900" %>
+                <span class="font-medium text-gray-900"><%= b.text %></span>
+                <span class="ml-auto font-mono text-[11px] text-purple-700">+<%= b.object.bonus_equivalent %></span>
+              </label>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <%
+        enhancement_types = %w[enhancement armor_enhancement shield_enhancement]
+        extra_modifiers = Array(ci.custom_modifiers).reject { |m| enhancement_types.include?(m["type"]) }
+        modifier_rows = extra_modifiers + [ { "stat" => "", "type" => "", "value" => "" } ]
+      %>
+      <div class="space-y-2 pt-2 border-t border-gray-200">
+        <div class="flex items-center justify-between gap-2">
+          <span class="block font-bold uppercase tracking-wider text-gray-600">
+            Custom Modifiers
+          </span>
+          <button type="button"
+                  onclick="const list = this.closest('div').nextElementSibling; const clone = list.lastElementChild.cloneNode(true); clone.querySelectorAll('input').forEach(i => i.value = ''); list.appendChild(clone);"
+                  class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-200 cursor-pointer">
+            + Add Row
+          </button>
+        </div>
+
+        <div class="space-y-2">
+          <% modifier_rows.each do |mod| %>
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <%= text_field_tag "custom_modifier_rows[][stat]",
+                                 mod["stat"],
+                                 placeholder: "stat (e.g. initiative, saving_throws)",
+                                 class: "col-span-5 rounded border-gray-300 text-xs font-mono py-1.5 px-2 bg-white" %>
+
+              <%= text_field_tag "custom_modifier_rows[][type]",
+                                 mod["type"],
+                                 placeholder: "type (e.g. luck, untyped)",
+                                 class: "col-span-4 rounded border-gray-300 text-xs font-mono py-1.5 px-2 bg-white" %>
+
+              <%= text_field_tag "custom_modifier_rows[][value]",
+                                 mod["value"],
+                                 placeholder: "+2",
+                                 class: "col-span-2 rounded border-gray-300 text-xs font-mono py-1.5 px-2 bg-white" %>
+
+              <button type="button"
+                      onclick="const list = this.parentElement.parentElement; if (list.children.length > 1) { this.parentElement.remove(); } else { this.parentElement.querySelectorAll('input').forEach(i => i.value = ''); }"
+                      title="Remove modifier"
+                      class="col-span-1 rounded bg-red-50 border border-red-200 py-1.5 text-xs font-bold text-red-600 hover:bg-red-100 cursor-pointer">
+                ✕
+              </button>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <div>
+        <%= f.label :notes, "Notes", class: "block font-bold uppercase tracking-wider text-gray-600 mb-1" %>
+        <%= f.text_area :notes,
+                        rows: 3,
+                        placeholder: "History, poison coatings, command words, or storage location...",
+                        class: "w-full rounded border-gray-300 text-sm py-1.5 px-2.5 bg-white" %>
+      </div>
+
+      <div class="pt-3 border-t border-gray-200 flex items-center justify-end gap-2">
+        <%= link_to "Cancel",
+                    character_character_item_path(owner, ci),
+                    class: "rounded bg-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-300" %>
+
+        <%= f.submit "Save Changes",
+                     class: "rounded bg-gray-900 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+      </div>
+    <% end %>
   </div>
 </div>
+

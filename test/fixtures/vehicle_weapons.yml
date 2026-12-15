@@ -1,0 +1,33 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  vehicle: one
+  name: MyString
+  mount_type: MyString
+  damage: MyString
+  critical: MyString
+  range_increment: MyString
+  crew_required: 1
+  reload_actions: 1
+  current_hp: 1
+  max_hp: 1
+  hardness: 1
+  ammo_count: 1
+  cost: 9.99
+  notes: MyText
+
+two:
+  vehicle: two
+  name: MyString
+  mount_type: MyString
+  damage: MyString
+  critical: MyString
+  range_increment: MyString
+  crew_required: 1
+  reload_actions: 1
+  current_hp: 1
+  max_hp: 1
+  hardness: 1
+  ammo_count: 1
+  cost: 9.99
+  notes: MyText

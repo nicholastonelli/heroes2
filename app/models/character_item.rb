@@ -39,7 +39,7 @@ class CharacterItem < ApplicationRecord
   end
 
   def total_cost
-    unit_cost * [quantity.to_i, 1].max
+    unit_cost * [ quantity.to_i, 1 ].max
   end
 
   def formatted_cost
@@ -93,5 +93,4 @@ class CharacterItem < ApplicationRecord
       destroy!
     end
   end
-
 end

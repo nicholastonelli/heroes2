@@ -1,0 +1,36 @@
+<%
+  gear_lbs   = character.gear_weight_lbs
+  coin_lbs   = character.carried_coin_weight_lbs
+  total_lbs  = character.total_carried_weight_lbs
+  limits     = character.carrying_capacity
+  status     = character.encumbrance_status
+  fmt_lbs    = ->(val) { "#{number_with_precision(val, precision: 1, strip_insignificant_zeros: true, delimiter: ',')} lbs" }
+%>
+
+<div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50 flex flex-wrap items-center justify-between gap-4 text-xs">
+  <div class="flex flex-wrap items-center gap-5">
+    <div>
+      <span class="block uppercase tracking-wide text-gray-500 font-bold">Total Carried Weight</span>
+      <span class="font-mono text-sm font-bold text-gray-900"><%= fmt_lbs.call(total_lbs) %></span>
+      <span class="text-gray-500">
+        (<%= fmt_lbs.call(gear_lbs) %> gear + <%= fmt_lbs.call(coin_lbs) %> coins)
+      </span>
+    </div>
+
+    <div class="sm:border-l sm:border-gray-300 sm:pl-4">
+      <span class="block uppercase tracking-wide text-gray-500 font-bold">Load Thresholds</span>
+      <span class="font-mono text-gray-700">
+        Light: <strong>&le;<%= fmt_lbs.call(limits[:light]) %></strong> &bull;
+        Med: <strong>&le;<%= fmt_lbs.call(limits[:medium]) %></strong> &bull;
+        Heavy: <strong>&le;<%= fmt_lbs.call(limits[:heavy]) %></strong>
+      </span>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2.5">
+    <span class="text-gray-600 hidden md:inline"><%= status[:penalties] %></span>
+    <span class="rounded border px-2.5 py-1 font-bold uppercase tracking-wider <%= status[:badge_class] %>">
+      <%= status[:label] %>
+    </span>
+  </div>
+</div>

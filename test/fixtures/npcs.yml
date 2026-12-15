@@ -1,0 +1,25 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  character: one
+  vehicle: one
+  name: MyString
+  role_name: MyString
+  category: MyString
+  race_class: MyString
+  assignment_status: MyString
+  daily_wage_gp: 9.99
+  skill_summary: MyString
+  notes: MyText
+
+two:
+  character: two
+  vehicle: two
+  name: MyString
+  role_name: MyString
+  category: MyString
+  race_class: MyString
+  assignment_status: MyString
+  daily_wage_gp: 9.99
+  skill_summary: MyString
+  notes: MyText

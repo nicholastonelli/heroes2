@@ -1,15 +1,130 @@
-<% content_for :title, "Showing character item" %>
-
-<div class="md:w-2/3 w-full">
+<%
+  ci = @character_item
+  owner = @character
+  can_manage = owner.present? && can_manage_character?(owner)
+  fmt_gp = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") + " gp" }
+  effective_mods = ci.effective_modifiers
+%>
+<div class="w-full max-w-4xl mx-auto px-4 py-8 space-y-6">
   <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
   <% end %>
-
-  <h1 class="font-bold text-4xl">Showing character item</h1>
-
-  <%= render @character_item %>
-
-  <%= link_to "Edit this character item", edit_character_item_path(@character_item), class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= link_to "Back to character items", character_items_path, class: "w-full sm:w-auto text-center mt-2 sm:mt-0 sm:ml-2 rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= button_to "Destroy this character item", @character_item, method: :delete, form_class: "sm:inline-block mt-2 sm:mt-0 sm:ml-2", class: "w-full rounded-md px-3.5 py-2.5 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer", data: { turbo_confirm: "Are you sure?" } %>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
+  <% end %>
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="font-bold text-base tracking-wide"><%= ci.display_name %></h1>
+          <span class="rounded bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-200 border border-gray-700">
+            <%= ci.slot_category.presence&.titleize || "Gear / Consumable" %>
+          </span>
+        </div>
+        <p class="text-xs text-gray-300">
+          Base Item: <span class="font-semibold text-white"><%= ci.item.name %></span>
+          &bull; Owner:
+          <%= link_to owner.name, character_path(owner), class: "font-semibold text-amber-300 hover:underline" %>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <%= link_to "← Back to Items",
+                    character_character_items_path(owner),
+                    class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+        <% if can_manage %>
+          <%= link_to "Edit",
+                      edit_character_character_item_path(owner, ci),
+                      class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+          <%= button_to "Delete",
+                        character_character_item_path(owner, ci),
+                        method: :delete,
+                        data: { turbo_confirm: "Remove #{ci.display_name} from #{owner.name}?" },
+                        class: "rounded bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-500 cursor-pointer" %>
+        <% end %>
+      </div>
+    </div>
+    <div class="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+      <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Status / Slot</span>
+        <span class="mt-1 block font-bold <%= ci.equipped? ? 'text-emerald-700' : 'text-gray-700' %>">
+          <%= ci.equipped? ? ci.character_slot.slot_type.name : "Unequipped" %>
+        </span>
+      </div>
+      <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Enhancement</span>
+        <span class="mt-1 block font-mono text-sm font-bold text-gray-900">
+          +<%= ci.enhancement_bonus %>
+          <% if ci.effective_bonus_equivalent > ci.enhancement_bonus %>
+            <span class="text-xs font-normal text-gray-500">(+<%= ci.effective_bonus_equivalent %> eq.)</span>
+          <% end %>
+        </span>
+      </div>
+      <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Qty / Charges</span>
+        <span class="mt-1 block font-mono text-sm font-bold text-gray-900">
+          <%= [ci.quantity.to_i, 1].max %>
+          <% if ci.charges.present? %>
+            &bull; <%= ci.charges %> chg
+          <% end %>
+        </span>
+      </div>
+      <div class="border-2 border-gray-900 rounded-lg p-3 bg-amber-50/70">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Total Value</span>
+        <span class="mt-1 block font-mono text-sm font-bold text-amber-800"><%= ci.formatted_cost %></span>
+        <span class="block font-mono text-[10px] text-gray-500"><%= fmt_gp.call(ci.unit_cost) %> ea</span>
+      </div>
+    </div>
+    <% if ci.special_abilities.any? %>
+      <div class="px-5 py-4 space-y-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Magical Special Abilities</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <% ci.special_abilities.each do |sa| %>
+            <div class="border border-purple-200 bg-purple-50/50 rounded-lg p-3 text-xs space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-purple-900"><%= sa.name %></span>
+                <span class="rounded bg-purple-100 px-1.5 py-0.5 font-mono font-semibold text-purple-800">
+                  +<%= sa.bonus_equivalent %> bonus eq.
+                </span>
+              </div>
+              <% if sa.description.present? %>
+                <p class="text-gray-700"><%= sa.description %></p>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+    <% if effective_mods.any? %>
+      <div class="px-5 py-4 space-y-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Effective Modifiers</h2>
+        <ul class="flex flex-wrap gap-2 text-xs">
+          <% effective_mods.each do |mod| %>
+            <li class="rounded border border-gray-300 bg-gray-50 px-2.5 py-1 font-mono text-gray-800">
+              <strong><%= mod["stat"] %></strong>:
+              <%= mod["value"].is_a?(Numeric) && mod["value"] >= 0 ? "+#{mod['value']}" : mod["value"] %>
+              <% if mod["type"].present? %>
+                <span class="text-gray-500">(<%= mod["type"] %>)</span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+    <% if ci.notes.present? || ci.description.present? %>
+      <div class="px-5 py-4 space-y-3 text-sm text-gray-700">
+        <% if ci.notes.present? %>
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Character Notes</h2>
+            <p><%= ci.notes %></p>
+          </div>
+        <% end %>
+        <% if ci.description.present? %>
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Base Item Description</h2>
+            <p class="text-gray-600"><%= ci.description %></p>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
 </div>

@@ -1,0 +1,59 @@
+<%
+  fmt_gp      = ->(val) { number_with_precision(val.to_f, precision: 2, strip_insignificant_zeros: true, delimiter: ",") }
+%>
+
+
+<%# Option B: Recruit New Crew Member(s) Directly Aboard %>
+<div class="border-2 border-gray-900 rounded-lg p-4 bg-gray-50 space-y-3 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="font-bold uppercase tracking-wider text-gray-700">Recruit New Crew (Stormwrack Rates)</span>
+    <select onchange="if(this.value){
+                    const d = JSON.parse(this.value);
+                    const f = this.closest('div').nextElementSibling;
+                    Object.entries(d).forEach(([k, v]) => {
+      const el = f.querySelector(`[name='npc[${k}]']`);
+      if (el) el.value = v;
+      });
+      }"
+      class="w-full sm:w-56 rounded border-gray-300 text-xs bg-white">
+      <option value="">-- Quick-Fill Role Preset --</option>
+      <% Npc::ALL_ROLES.group_by { |r| r[:category] }.each do |cat, roles| %>
+        <optgroup label="<%= cat %>">
+          <% roles.each do |role| %>
+            <option value="<%= role.to_json %>"><%= role[:role_name] %> (<%= fmt_gp.call(role[:daily_wage_gp]) %> gp/d)</option>
+          <% end %>
+        </optgroup>
+      <% end %>
+    </select>
+  </div>
+  <%= form_with model: [character, Npc.new(vehicle_id: vehicle.id, assignment_status: "Aboard Ship")], class: "grid grid-cols-2 sm:grid-cols-6 gap-2 items-end" do |f| %>
+    <%= hidden_field_tag :context_vehicle_id, vehicle.id %>
+    <%= f.hidden_field :vehicle_id, value: vehicle.id %>
+    <%= f.hidden_field :assignment_status, value: "Aboard Ship" %>
+    <%= f.hidden_field :category, value: "Sailors & Deckhands" %>
+    <%= f.hidden_field :race_class, value: "Human Expert 1" %>
+    <%= f.hidden_field :skill_summary %>
+    <%= f.hidden_field :notes %>
+    <div class="col-span-2">
+        <%= label_tag :name_pool, "Name Generator Pool", class: "block text-xs font-medium text-gray-700" %>
+        <%= select_tag :name_pool,
+                       options_for_select(Npc::NAME_POOLS.keys),
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+    <div class="col-span-2">
+      <%= f.label :role_name, "Role", class: "block text-xs font-medium text-gray-700" %>
+      <%= f.text_field :role_name, required: true, value: "Able Seaman (Trained Sailor)", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+    </div>
+    <div>
+      <%= label_tag :hire_count, "Qty", class: "block text-xs font-medium text-gray-700" %>
+      <%= number_field_tag :hire_count, 1, min: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+    </div>
+    <div>
+      <%= f.label :daily_wage_gp, "Wage/d", class: "block text-xs font-medium text-gray-700" %>
+      <%= f.number_field :daily_wage_gp, step: 0.01, min: 0, value: 0.30, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+    </div>
+    <div class="col-span-2 sm:col-span-6 pt-1">
+      <%= f.submit "Hire & Board Ship", class: "w-full rounded bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+    </div>
+  <% end %>
+</div>

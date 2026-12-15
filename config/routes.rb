@@ -10,8 +10,34 @@ Rails.application.routes.draw do
 
   get "ogl", to: "pages#ogl", as: :ogl
 
+  concern :vehicle_subresources do
+    member do
+      patch :adjust_section
+      post :repair_all
+    end
+    resources :vehicle_weapons, only: [ :create, :update, :destroy ] do
+      member do
+        post :fire
+        post :reload_ammo
+        patch :adjust_hp
+      end
+    end
+  end
+
+  resources :vehicles, concerns: :vehicle_subresources
+
   # Characters and everything owned by a specific character
   resources :characters do
+    resources :character_items
+    resources :npcs do
+    collection do
+      post :pay_wages
+    end
+    member do
+      patch :assign
+      patch :adjust_hp
+    end
+  end
     member do
       post :claim
     end
@@ -21,7 +47,7 @@ Rails.application.routes.draw do
       end
     end
     resources :character_slots, only: [ :update ]
-
+    resources :vehicles, concerns: :vehicle_subresources
     resources :loadouts, only: [ :create, :update, :destroy ] do
       member do
         post :equip
@@ -30,6 +56,15 @@ Rails.application.routes.draw do
     end
 
     resources :character_feats, only: [ :create, :destroy ]
+    resources :vehicles
+    resources :character_assets, only: [ :create, :update, :destroy ] do
+      collection do
+        post :deposit
+      end
+      member do
+        post :withdraw
+      end
+    end
   end
 
   # Global rulebook / system tables

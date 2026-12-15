@@ -1,0 +1,119 @@
+<%
+  can_manage = character.present? ? can_manage_character?(character) : authenticated?
+  rig_sections = vehicle.rigging_hp_list
+  rig_max = vehicle.rigging_hp.to_i
+  rig_damaged = vehicle.current_total_rigging_hp < vehicle.total_rigging_hp
+
+  adjust_url = character.present? ? adjust_section_character_vehicle_path(character, vehicle) : adjust_section_vehicle_path(vehicle)
+  repair_all_url = character.present? ? repair_all_character_vehicle_path(character, vehicle) : repair_all_vehicle_path(vehicle)
+%>
+
+<div class="space-y-4">
+  <%# Rigging Integrity Header %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <span class="font-bold uppercase tracking-wider text-gray-500">
+        Rigging Integrity:
+        <strong class="font-mono text-sm text-gray-900 ml-1">
+          <%= number_with_delimiter(vehicle.current_total_rigging_hp) %> / <%= number_with_delimiter(vehicle.total_rigging_hp) %> hp
+        </strong>
+      </span>
+
+      <span class="rounded px-2 py-0.5 font-mono font-semibold <%= vehicle.disabled_rigging_count > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-gray-100 text-gray-700' %>">
+        Fouled: <%= vehicle.disabled_rigging_count %> / <%= rig_sections.size %> &bull; AC <%= vehicle.rigging_ac.presence || "—" %> &bull; Hardness <%= vehicle.rigging_hardness %>
+      </span>
+
+      <% if vehicle.rigging_disabled? %>
+        <span class="rounded bg-amber-600 px-2.5 py-0.5 font-bold uppercase tracking-wider text-white">
+          All Sails Fouled (No Wind Speed)
+        </span>
+      <% end %>
+    </div>
+
+    <% if can_manage && rig_damaged %>
+      <%= button_to "Repair Rigging",
+                    repair_all_url,
+                    method: :post,
+                    params: { target: "rigging" },
+                    class: "rounded bg-emerald-700 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-600 cursor-pointer" %>
+    <% end %>
+  </div>
+
+  <%# Custom Rigging Attack / Repair Bar %>
+  <% if can_manage %>
+    <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <span class="font-bold uppercase tracking-wider text-gray-700">Apply Rigging Hit / Repair:</span>
+
+      <%= form_with url: adjust_url, method: :patch, class: "flex flex-wrap items-center gap-2" do |f| %>
+        <%= hidden_field_tag :target, "rigging" %>
+
+        <%= f.select :section_index,
+                     rig_sections.each_with_index.map { |hp, i| ["Rigging ##{i + 1} (#{hp}/#{rig_max} hp)", i] },
+                     {},
+                     class: "rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+
+        <%= f.number_field :delta,
+                           value: -10,
+                           step: 1,
+                           title: "Negative for damage (e.g. -10), positive for repair (e.g. +10)",
+                           class: "w-24 rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+
+        <label class="inline-flex items-center gap-1.5 text-gray-700 cursor-pointer">
+          <%= f.check_box :apply_hardness, { checked: true, class: "rounded border-gray-300 text-gray-900" }, "1", "0" %>
+          <span>Subtract Hardness (<%= vehicle.rigging_hardness %>)</span>
+        </label>
+
+        <%= f.submit "Apply",
+                     class: "rounded bg-gray-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Individual Rigging Section Cards %>
+  <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 gap-3">
+    <% rig_sections.each_with_index do |hp, idx| %>
+      <%
+        pct = rig_max > 0 ? ((hp.to_f / rig_max) * 100).clamp(0, 100) : 0
+        fouled = hp <= 0 && rig_max > 0
+        bar_color = fouled ? "bg-red-600" : (pct <= 50 ? "bg-amber-500" : "bg-blue-600")
+      %>
+      <div class="border-2 <%= fouled ? 'border-amber-600 bg-amber-50/40' : 'border-gray-900 bg-white' %> rounded-lg p-2.5 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold uppercase tracking-wider text-gray-700">Rig #<%= idx + 1 %></span>
+          <span class="font-mono font-bold <%= fouled ? 'text-red-700' : 'text-gray-900' %>">
+            <%= hp %>/<%= rig_max %>
+          </span>
+        </div>
+
+        <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div class="h-full <%= bar_color %> transition-all duration-150" style="width: <%= pct %>%"></div>
+        </div>
+
+        <% if can_manage %>
+          <div class="flex items-center justify-between gap-1 pt-0.5">
+            <%= button_to "-5",
+                          adjust_url,
+                          method: :patch,
+                          params: { target: "rigging", section_index: idx, delta: -5, apply_hardness: "0" },
+                          title: "Deal 5 net rigging damage",
+                          class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+            <%= button_to "-1",
+                          adjust_url,
+                          method: :patch,
+                          params: { target: "rigging", section_index: idx, delta: -1, apply_hardness: "0" },
+                          title: "Deal 1 net rigging damage",
+                          class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+            <%= button_to "+5",
+                          adjust_url,
+                          method: :patch,
+                          params: { target: "rigging", section_index: idx, delta: 5 },
+                          title: "Repair 5 rigging HP",
+                          class: "flex-1 rounded bg-emerald-50 border border-emerald-200 py-0.5 font-mono font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
