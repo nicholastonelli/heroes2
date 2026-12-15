@@ -30,6 +30,75 @@ class Npc < ApplicationRecord
     { role_name: "Ship's Surgeon", category: "Specialists", race_class: "Human Expert 3", daily_wage_gp: 2.00, skill_summary: "Heal +8, Profession (herbalist) +5", notes: "2 gp/day — Treats wounds and sea illnesses" }
   ].freeze
 
+  SRD_HIRELING_ROLES = [
+    # Hireling, Untrained (1 sp per day — d20 SRD Goods and Services)
+    { role_name: "Laborer (Untrained Hireling)", category: "Specialists", race_class: "Human Commoner 1", daily_wage_gp: 0.10, max_hp: 4, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (club)", fort_save: 0, ref_save: 0, will_save: 0, speed: "30 ft.", skill_summary: "Climb +2, Handle Animal +2", notes: "1 sp/day — Untrained menial worker (d20 SRD)" },
+    { role_name: "Porter (Untrained Hireling)", category: "Specialists", race_class: "Human Commoner 1", daily_wage_gp: 0.10, max_hp: 4, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (club)", fort_save: 0, ref_save: 0, will_save: 0, speed: "30 ft.", skill_summary: "Climb +2, Use Rope +2", notes: "1 sp/day — Untrained menial worker (d20 SRD)" },
+    { role_name: "Cook (Untrained Hireling)", category: "Specialists", race_class: "Human Commoner 1", daily_wage_gp: 0.10, max_hp: 4, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (dagger)", fort_save: 0, ref_save: 0, will_save: 0, speed: "30 ft.", skill_summary: "Profession (cook) +4", notes: "1 sp/day — Untrained menial worker (d20 SRD)" },
+    { role_name: "Maid (Untrained Hireling)", category: "Specialists", race_class: "Human Commoner 1", daily_wage_gp: 0.10, max_hp: 4, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d3 (unarmed)", fort_save: 0, ref_save: 0, will_save: 0, speed: "30 ft.", skill_summary: "Listen +2, Spot +2", notes: "1 sp/day — Untrained menial worker (d20 SRD)" },
+
+    # Hireling, Trained (3 sp per day minimum — d20 SRD Goods and Services)
+    { role_name: "Mercenary Warrior (Trained Hireling)", category: "Marines & Siege Crew", race_class: "Human Warrior 1", daily_wage_gp: 0.30, max_hp: 8, armor_class: 15, attack_bonus: "+2", weapon_damage: "1d8+1 (longsword)", fort_save: 2, ref_save: 0, will_save: 0, speed: "30 ft.", skill_summary: "Intimidate +2, Ride +2", notes: "3 sp/day minimum — Trained hireling (d20 SRD)" },
+    { role_name: "Mason (Trained Hireling)", category: "Specialists", race_class: "Human Expert 1", daily_wage_gp: 0.30, max_hp: 5, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (hammer)", fort_save: 0, ref_save: 0, will_save: 2, speed: "30 ft.", skill_summary: "Craft (stonemasonry) +6, Appraise +4", notes: "3 sp/day minimum — Trained hireling (d20 SRD)" },
+    { role_name: "Craftsman (Trained Hireling)", category: "Specialists", race_class: "Human Expert 1", daily_wage_gp: 0.30, max_hp: 5, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (hammer)", fort_save: 0, ref_save: 0, will_save: 2, speed: "30 ft.", skill_summary: "Craft (varies) +6, Appraise +4", notes: "3 sp/day minimum — Trained hireling (d20 SRD)" },
+    { role_name: "Scribe (Trained Hireling)", category: "Specialists", race_class: "Human Expert 1", daily_wage_gp: 0.30, max_hp: 5, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (dagger)", fort_save: 0, ref_save: 0, will_save: 2, speed: "30 ft.", skill_summary: "Decipher Script +6, Forgery +5", notes: "3 sp/day minimum — Trained hireling (d20 SRD)" },
+    { role_name: "Teamster (Trained Hireling)", category: "Specialists", race_class: "Human Expert 1", daily_wage_gp: 0.30, max_hp: 5, armor_class: 10, attack_bonus: "+0", weapon_damage: "1d4 (club)", fort_save: 0, ref_save: 0, will_save: 2, speed: "30 ft.", skill_summary: "Handle Animal +6, Profession (driver) +5", notes: "3 sp/day minimum — Trained hireling (d20 SRD)" }
+  ].freeze
+
+  ALL_ROLES = (
+    STORMWRACK_ROLES +
+    SRD_HIRELING_ROLES
+  ).freeze
+
+  NAME_POOLS = {
+    "Nautical & Salt" => [
+      %w[Barnaby Gideon Bram Tobin Callum Fenwick Garrick Orson Silas Merrick Corvus Hal Jordan Brockton],
+      %w[Saltmarsh Bilgewater Keelhaul Crowfoot Oarlock Driftwood Stormwake Barnacle Redtide Brinehook]
+    ],
+    "Guild & Street" => [
+      %w[Pip Jasper Wren Tamsin Vesper Rook Larkin Soren Milo Nyx Fable Dax],
+      %w[Quickfingers Coinclip Inkstain Nightlatch Lockpick Velvetstep Copperknuckle Whisper]
+    ],
+    "Free Company & Marines" => [
+      %w[Alden Rowan Cedric Maren Torin Astrid Kaelen Vera Desmond Roland],
+      %w[Ironshield Pikewall Blackbanner Redlance Flintlock Shieldbreaker Ashguard]
+    ],
+    "Assassin's Guild" => [
+      %w[
+        Silent Crimson Phantom Bitter Cunning Velvet Hollow Brass Nightfall Ashen Frigid Dire Jade Copper
+        Iron Amber Pale Obsidian Gilded Feral Quiet Sable Cold Stray Blind Ragged Silver Dusk
+        Bleak Sharp Gaunt Grim Swift Red Gray Steel Ghost Smoke Rust Venom Frost Thorn
+      ],
+      %w[
+        Viper Jackal Mantis Foxhound Crow Panther Spider Hound Falcon Wasp Scorpion Mongoose Owl Adder
+        Wolf Raven Hawk Fox Cobra Hornet Lynx Hyena Bat Rat Shark Eel Octopus Mamba
+        Kestrel Vulture Shrike Heron Crane Badger Weasel Ferret Stoat Otter Boar Stag Mastiff Locust
+      ]
+    ]
+  }.freeze
+
+  def self.generate_unique_names(pool_key, count, existing_names: [])
+    parts = NAME_POOLS[pool_key] || NAME_POOLS.values.first
+    used = existing_names.to_set
+
+    combos = parts.first.product(*parts[1..]).map { |words| words.join(" ") }.shuffle
+    fresh = combos.reject { |n| used.include?(n) }
+    picked = fresh.first(count)
+
+    # If count exceeds remaining unused pairs, append an epithet/ordinal so names stay unique
+    suffix_num = 2
+    while picked.size < count
+      base = combos[picked.size % combos.size]
+      candidate = "#{base} (#{suffix_num})"
+      unless used.include?(candidate) || picked.include?(candidate)
+        picked << candidate
+      end
+      suffix_num += 1
+    end
+
+    picked
+  end
+
   def aboard_ship?
     vehicle_id.present? && assignment_status == "Aboard Ship"
   end

@@ -195,8 +195,8 @@
           });
           }"
           class="w-full sm:w-80 rounded border-gray-300 text-xs bg-white">
-          <option value="">-- Quick-Fill Stormwrack / DMG Hireling Preset --</option>
-          <% Npc::STORMWRACK_ROLES.group_by { |r| r[:category] }.each do |cat, roles| %>
+          <option value="">-- Quick-Fill Hireling Preset --</option>
+          <% Npc::ALL_ROLES.group_by { |r| r[:category] }.each do |cat, roles| %>
             <optgroup label="<%= cat %>">
               <% roles.each do |role| %>
                 <option value="<%= role.to_json %>"><%= role[:role_name] %> (<%= fmt_gp.call(role[:daily_wage_gp]) %> gp/day)</option>
@@ -208,8 +208,10 @@
       <%= form_with model: [character, Npc.new], class: "grid grid-cols-2 sm:grid-cols-6 gap-3 items-end" do |f| %>
         <%= f.hidden_field :category, value: "Sailors & Deckhands" %>
         <div class="col-span-2">
-          <%= f.label :name, "Name (or Group Prefix)", class: "block text-xs font-medium text-gray-700" %>
-          <%= f.text_field :name, required: true, placeholder: "e.g., Captain Vane or Marine", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+          <%= label_tag :name_pool, "Name Generator Pool", class: "block text-xs font-medium text-gray-700" %>
+          <%= select_tag :name_pool,
+                         options_for_select(Npc::NAME_POOLS.keys),
+                         class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
         </div>
         <div class="col-span-2">
           <%= f.label :role_name, "Role / Title", class: "block text-xs font-medium text-gray-700" %>
@@ -217,7 +219,7 @@
         </div>
         <div>
           <%= label_tag :hire_count, "Count", class: "block text-xs font-medium text-gray-700" %>
-          <%= number_field_tag :hire_count, 1, min: 1, max: 50, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+          <%= number_field_tag :hire_count, 1, min: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
         </div>
         <div>
           <%= f.label :daily_wage_gp, "Wage (gp/day)", class: "block text-xs font-medium text-gray-700" %>

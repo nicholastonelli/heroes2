@@ -5,18 +5,25 @@ class NpcsController < ApplicationController
 
   def create
     count = [ params[:hire_count].to_i, 1 ].max
-    base_name = npc_params[:name].presence || npc_params[:role_name]
+    existing = @character.npcs.pluck(:name)
+
+    generated_names =
+      if params[:name_pool].present?
+        Npc.generate_unique_names(params[:name_pool], count, existing_names: existing)
+      else
+        base_name = npc_params[:name].presence || npc_params[:role_name]
+        Array.new(count) { |i| count > 1 ? "#{base_name} ##{i + 1}" : base_name }
+      end
 
     Npc.transaction do
-      count.times do |i|
-        record_name = count > 1 ? "#{base_name} ##{i + 1}" : base_name
+      generated_names.each do |record_name|
         @character.npcs.create!(npc_params.merge(name: record_name))
       end
     end
 
     respond_to do |format|
       format.turbo_stream { render turbo_stream: refresh_npc_streams }
-      format.html { redirect_back fallback_location: @character, notice: "Recruited #{count} #{base_name}." }
+      format.html { redirect_back fallback_location: @character, notice: "Recruited #{count} crew." }
     end
   end
 
