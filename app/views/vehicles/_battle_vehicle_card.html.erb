@@ -92,15 +92,31 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+ 
+      <% if hull_sections.size >= 4 %>
+      <div class="grid grid-cols-2 gap-3 text-center text-[11px] font-bold uppercase tracking-wider text-gray-500">
+        <div class="rounded bg-gray-100 py-1 border border-gray-300">Port Side (Left) &bull; Bow &rarr; Stern</div>
+        <div class="rounded bg-gray-100 py-1 border border-gray-300">Starboard Side (Right) &bull; Bow &rarr; Stern</div>
+      </div>
+      <% end %>
+
+       <div class="grid grid-cols-2 gap-2">
         <% hull_sections.each_with_index do |sec_hp, idx| %>
           <%
+            side_label =
+              if hull_sections.size.odd? && idx == hull_sections.size - 1
+                "Stern / Center"
+              else
+                row_num = (idx / 2) + 1
+                idx.even? ? "Port #{row_num}" : "Starboard #{row_num}"
+              end
+            is_trailing_odd = hull_sections.size.odd? && idx == hull_sections.size - 1
             sec_pct = hull_sec_max > 0 ? ((sec_hp.to_f / hull_sec_max) * 100).clamp(0, 100) : 0
             sec_bar = sec_hp <= 0 ? "bg-red-600" : (sec_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
           %>
-          <div class="rounded border <%= sec_hp <= 0 ? 'border-red-500 bg-red-50/40' : 'border-gray-300 bg-gray-50' %> p-2 space-y-1.5">
+          <div class="<%= 'col-span-2' if is_trailing_odd %> rounded border <%= sec_hp <= 0 ? 'border-red-500 bg-red-50/40' : 'border-gray-300 bg-gray-50' %> p-2 space-y-1.5">
             <div class="flex items-center justify-between font-mono text-[11px]">
-              <span class="font-bold text-gray-700">H<%= idx + 1 %></span>
+              <span class="font-bold text-gray-700"><%= side_label %></span>
               <span class="font-bold <%= sec_hp <= 0 ? 'text-red-700' : 'text-gray-900' %>">
                 <%= sec_hp %>/<%= hull_sec_max %>
               </span>

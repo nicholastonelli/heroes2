@@ -1,0 +1,114 @@
+<%
+  weapon_options = battle_vehicles.flat_map do |v|
+    v.vehicle_weapons.reject(&:destroyed?).map do |w|
+      ["#{v.name} — #{w.name} (#{w.damage}, Ammo #{w.ammo_count})", "#{v.id}:#{w.id}"]
+    end
+  end
+  target_weapon_options = battle_vehicles.flat_map do |v|
+    v.vehicle_weapons.map { |w| ["#{v.name} — #{w.name}", w.id] }
+  end
+  max_hull_secs = [battle_vehicles.map { |v| v.hull_sections.to_i }.max.to_i, 2].max
+  section_options = (0...max_hull_secs).map do |i|
+    label =
+      if max_hull_secs.odd? && i == max_hull_secs - 1
+        "Stern / Center (R#{i + 1})"
+      else
+        row_num = (i / 2) + 1
+        side = i.even? ? "Port #{row_num}" : "Starboard #{row_num}"
+        "#{side} (R#{i + 1})"
+      end
+    [label, i]
+  end
+
+  vessel_counts = battle_vehicles.each_with_object({}) do |v, h|
+    h[v.id.to_s] = {
+      hull: [v.hull_sections.to_i, 1].max,
+      rigging: [v.rigging_sections.to_i, 1].max
+    }
+  end
+%>
+<div data-controller="battle-roller"
+     data-battle-roller-vessels-value="<%= vessel_counts.to_json %>" 
+     class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-3 text-xs">
+  <span class="block font-bold uppercase tracking-wider text-gray-700">
+    Siege Attack &amp; Damage Roller
+  </span>
+  <% if weapon_options.any? %>
+    <%= form_with url: battle_attack_vehicles_path,
+                  method: :post,
+                  onsubmit: "const [aid, wid] = this.querySelector('[name=attacker_weapon_pair]').value.split(':'); this.querySelector('[name=attacker_id]').value = aid; this.querySelector('[name=weapon_id]').value = wid;",
+                  class: "grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end" do %>
+      <%= hidden_field_tag :attacker_id, weapon_options.first.last.split(":").first %>
+      <%= hidden_field_tag :weapon_id, weapon_options.first.last.split(":").last %>
+      <div>
+        <%= label_tag :round, "Round #", class: "block font-medium text-gray-700" %>
+        <%= number_field_tag :round, 1, min: 1, step: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+      </div>
+      <div class="col-span-2">
+        <%= label_tag :attacker_weapon_pair, "Attacking Weapon", class: "block font-medium text-gray-700" %>
+        <%= select_tag :attacker_weapon_pair,
+                       options_for_select(weapon_options),
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+      <div class="col-span-2">
+        <%= label_tag :defender_id, "Target Vessel", class: "block font-medium text-gray-700" %>
+        <%= select_tag :defender_id,
+                       options_for_select(battle_vehicles.map { |v| [v.name, v.id] }, battle_vehicles.second&.id || battle_vehicles.first&.id),
+                       data: { battle_roller_target: "defender", action: "change->battle-roller#refreshSections" },
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+      <div>
+        <%= label_tag :target_zone, "Target Zone", class: "block font-medium text-gray-700" %>
+        <%= select_tag :target_zone,
+                       options_for_select([["Hull Section", "hull"], ["Rigging Section", "rigging"], ["Siege Weapon", "weapon"]]),
+                       data: { battle_roller_target: "zone", action: "change->battle-roller#refreshSections" },
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+      <div>
+        <%= label_tag :section_index, "Section #", class: "block font-medium text-gray-700" %>
+        <%= select_tag :section_index,
+                       options_for_select([]),
+                       data: { battle_roller_target: "section" },
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400" %>
+      </div>
+      <div>
+        <%= label_tag :attack_mod, "Atk Mod (+/-)", class: "block font-medium text-gray-700" %>
+        <%= number_field_tag :attack_mod, 0, step: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
+      </div>
+      <div class="col-span-2">
+        <%= label_tag :target_weapon_id, "Target Weapon (if Weapon)", class: "block font-medium text-gray-700" %>
+        <%= select_tag :target_weapon_id,
+                       options_for_select(target_weapon_options),
+                       include_blank: "—",
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+      <label class="inline-flex items-center gap-1.5 text-gray-700 pb-1.5 cursor-pointer">
+        <%= check_box_tag :apply_hardness, "1", true, class: "rounded border-gray-300 text-gray-900" %>
+        <span>Apply Hardness</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 text-gray-700 pb-1.5 cursor-pointer">
+        <%= check_box_tag :consume_ammo, "1", true, class: "rounded border-gray-300 text-gray-900" %>
+        <span>Use 1 Ammo</span>
+      </label>
+      <div>
+        <%= submit_tag "Roll & Fire",
+                       class: "w-full rounded bg-red-700 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-600 cursor-pointer" %>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="italic text-gray-500">Mount at least one operational siege weapon on an engaged vessel to roll attacks.</p>
+  <% end %>
+  <div class="pt-2 border-t border-gray-200 space-y-2">
+    <div class="flex items-center justify-between">
+      <span class="font-bold uppercase tracking-wider text-gray-600">
+        Combat Log (Newest First)
+      </span>
+      <button type="button"
+              onclick="document.getElementById('battle_attack_log').innerHTML = ''"
+              class="rounded bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-300 cursor-pointer">
+        Clear Log
+      </button>
+    </div>
+    <div id="battle_attack_log" class="space-y-1.5 max-h-64 overflow-y-auto empty:hidden"></div>
+  </div>
+</div>

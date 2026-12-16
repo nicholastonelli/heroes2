@@ -1,0 +1,31 @@
+<% if local_assigns[:result].present? %>
+  <% r = result %>
+  <div class="rounded-lg border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 <%= r[:hit] ? 'border-red-300 bg-red-50 text-red-950' : 'border-gray-300 bg-white text-gray-800' %>">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="rounded bg-gray-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+        R<%= r[:round] || 1 %>
+      </span>
+      <span>
+        <strong><%= r[:attacker_name] %></strong> fired <strong><%= r[:weapon_name] %></strong>
+        at <strong><%= r[:defender_name] %></strong> (<%= r[:target_label] %>):
+        <span class="font-mono font-bold">
+          d20 (<%= r[:d20] %>) <%= r[:attack_mod] >= 0 ? "+ #{r[:attack_mod]}" : "- #{r[:attack_mod].abs}" %> = <%= r[:total_attack] %>
+        </span>
+        vs AC <span class="font-mono font-bold"><%= r[:target_ac] %></span>
+      </span>
+    </div>
+    <div class="font-mono font-bold shrink-0">
+      <% if r[:hit] %>
+        HIT · Rolled <%= r[:raw_damage] %> − Hrd <%= r[:hardness] %> = <%= r[:applied_damage] %> dmg applied
+      <% else %>
+        MISS<%= " (Natural 1)" if r[:d20] == 1 %>
+      <% end %>
+    </div>
+
+    <% if r[:splash_events].present? %>
+      <div class="w-full pt-1 border-t border-red-200 font-mono text-[11px] text-red-800">
+        Hull Breach Splash (50% max HP): <%= r[:splash_events].join(", ") %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

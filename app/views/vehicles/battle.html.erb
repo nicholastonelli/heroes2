@@ -69,8 +69,14 @@
       <% end %>
     </div>
 
+    
+
     <%# Side-by-Side Engaged Vessels Grid %>
     <div class="p-5">
+
+    <div class="mb-5">
+          <%= render partial: "vehicles/battle_attack_roller", locals: { battle_vehicles: @battle_vehicles } %>
+    </div>
       <% if @battle_vehicles.size < 2 %>
         <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Select at least <strong>2 vessels</strong> above to compare defenses and resolve attacks side by side.

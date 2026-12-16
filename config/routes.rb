@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   resources :vehicles, concerns: :vehicle_subresources do
     collection do
       get :battle
+      post :battle_attack
     end
     member do
       patch :battle_adjust_hp

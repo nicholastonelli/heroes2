@@ -11,7 +11,6 @@
       </svg>
     </button>
   </div>
-  
   <nav class="flex flex-1 flex-col">
     <ul role="list" class="flex flex-1 flex-col gap-y-7">
       <%# Core Navigation %>
@@ -47,7 +46,7 @@
             <% end %>
           </li>
           <li>
-            <%= link_to vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+            <%= link_to vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' && action_name != 'battle' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0-17.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5Zm-6 7.5h12m-9.75 3.75c0 3.314 3.47 6 7.75 6s7.75-2.686 7.75-6H4.25Z" />
               </svg>
@@ -57,6 +56,14 @@
                   <%= vessel_count %>
                 </span>
               <% end %>
+            <% end %>
+          </li>
+          <li>
+            <%= link_to battle_vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' && action_name == 'battle' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+              <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3m9-9h-3M6 12H3m12 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4.5 0a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" />
+              </svg>
+              <span class="truncate">Vehicle Battle</span>
             <% end %>
           </li>
           <% if authenticated? %>
