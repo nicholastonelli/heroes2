@@ -24,7 +24,11 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :vehicles, concerns: :vehicle_subresources
+  resources :vehicles, concerns: :vehicle_subresources do
+    collection do
+      get :battle
+    end
+  end
 
   # Characters and everything owned by a specific character
   resources :characters do

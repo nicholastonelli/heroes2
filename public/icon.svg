@@ -1,3 +1,69 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Parchment / Gold Accent Gradient -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3d078" />
+      <stop offset="50%" stop-color="#c99738" />
+      <stop offset="100%" stop-color="#8c6218" />
+    </linearGradient>
+
+    <!-- Crimson Tome Background Gradient -->
+    <linearGradient id="crimsonGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5c1414" />
+      <stop offset="100%" stop-color="#2b0707" />
+    </linearGradient>
+
+    <!-- Subtle Drop Shadow for the d20 -->
+    <filter id="dropShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#000000" flood-opacity="0.55" />
+    </filter>
+  </defs>
+
+  <!-- Rounded App Icon Base -->
+  <rect x="24" y="24" width="464" height="464" rx="96" fill="url(#crimsonGrad)" stroke="url(#goldGrad)" stroke-width="16" />
+
+  <!-- Inner Decorative Rulebook Border -->
+  <rect x="48" y="48" width="416" height="416" rx="76" fill="none" stroke="url(#goldGrad)" stroke-width="3" stroke-opacity="0.45" />
+
+  <!-- d20 Die Group -->
+  <g filter="url(#dropShadow)" stroke="url(#goldGrad)" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Outer Hexagon of the d20 -->
+    <polygon
+      points="256,88 402,172 402,340 256,424 110,340 110,172"
+      fill="#1e0909"
+      stroke-width="12"
+    />
+
+    <!-- Center Equilateral Triangle -->
+    <polygon
+      points="256,162 346,318 166,318"
+      fill="#380d0d"
+      stroke-width="8"
+    />
+
+    <!-- Facet Connecting Lines -->
+    <line x1="256" y1="88" x2="256" y2="162" stroke-width="7" />
+    <line x1="110" y1="172" x2="256" y2="162" stroke-width="7" />
+    <line x1="402" y1="172" x2="256" y2="162" stroke-width="7" />
+
+    <line x1="110" y1="172" x2="166" y2="318" stroke-width="7" />
+    <line x1="110" y1="340" x2="166" y2="318" stroke-width="7" />
+    <line x1="256" y1="424" x2="166" y2="318" stroke-width="7" />
+
+    <line x1="402" y1="172" x2="346" y2="318" stroke-width="7" />
+    <line x1="402" y1="340" x2="346" y2="318" stroke-width="7" />
+    <line x1="256" y1="424" x2="346" y2="318" stroke-width="7" />
+  </g>
+
+  <!-- Center "3.5" Typography -->
+  <text
+    x="256"
+    y="282"
+    text-anchor="middle"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-weight="bold"
+    font-size="45"
+    fill="url(#goldGrad)"
+    letter-spacing="-1"
+  >H3.5</text>
 </svg>

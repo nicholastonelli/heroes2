@@ -111,6 +111,21 @@ class VehiclesController < ApplicationController
     end
   end
 
+  # GET /vehicles/battle?vehicle_ids[]=1&vehicle_ids[]=2
+  def battle
+    @all_vehicles = Vehicle.includes(:character).order(:name)
+
+    selected_ids = Array(params[:vehicle_ids]).reject(&:blank?).map(&:to_i).uniq
+    if selected_ids.any?
+      loaded = Vehicle.includes(:character, :vehicle_weapons, :npcs)
+                      .where(id: selected_ids)
+                      .index_by(&:id)
+      @battle_vehicles = selected_ids.filter_map { |id| loaded[id] }
+    else
+      @battle_vehicles = []
+    end
+  end
+
   private
 
   def set_character
