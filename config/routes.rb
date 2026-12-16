@@ -28,6 +28,9 @@ Rails.application.routes.draw do
     collection do
       get :battle
     end
+    member do
+      patch :battle_adjust_hp
+    end
   end
 
   # Characters and everything owned by a specific character

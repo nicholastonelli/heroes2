@@ -52,8 +52,8 @@ class Npc < ApplicationRecord
 
   NAME_POOLS = {
     "Nautical & Salt" => [
-      %w[Barnaby Gideon Bram Tobin Callum Fenwick Garrick Orson Silas Merrick Corvus Hal Jordan Brockton],
-      %w[Saltmarsh Bilgewater Keelhaul Crowfoot Oarlock Driftwood Stormwake Barnacle Redtide Brinehook]
+      %w[Barnaby Gideon Bram Tobin Callum Fenwick Garrick Orson Silas Merrick Corvus Hal Jordan Brockton Wubby Delmar Corleone],
+      %w[Saltmarsh Bilgewater Keelhaul Crowfoot Oarlock Driftwood Stormwake Barnacle Redtide Brinehook Corleone]
     ],
     "Guild & Street" => [
       %w[Pip Jasper Wren Tamsin Vesper Rook Larkin Soren Milo Nyx Fable Dax],

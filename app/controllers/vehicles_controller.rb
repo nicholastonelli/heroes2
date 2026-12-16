@@ -126,6 +126,78 @@ class VehiclesController < ApplicationController
     end
   end
 
+  # PATCH /vehicles/:id/battle_adjust_hp
+  def battle_adjust_hp
+    @vehicle = Vehicle.includes(:character, :vehicle_weapons, :npcs).find(params[:id])
+    owner = @vehicle.character
+    authorized = owner.present? ? can_manage_character?(owner) : authenticated?
+
+    unless authorized
+      return redirect_to battle_vehicles_path, alert: "You are not authorized to modify #{@vehicle.name}."
+    end
+
+    target = params[:target].to_s
+    delta = params[:delta].to_i
+    apply_hardness = params[:apply_hardness].to_s == "1"
+
+    case target
+    when "hull"
+      idx = params[:section_index].to_i
+      sections = Array(@vehicle.hull_sections_current_hp).map(&:to_i)
+      sections = Array.new([ @vehicle.hull_sections.to_i, 1 ].max, @vehicle.hull_section_hp.to_i) if sections.empty?
+      if idx >= 0 && idx < sections.length
+        effective =
+          if delta < 0
+            raw = delta.abs
+            dmg = apply_hardness ? [ raw - @vehicle.hull_section_hardness.to_i, 0 ].max : raw
+            -dmg
+          else
+            delta
+          end
+        sections[idx] = (sections[idx] + effective).clamp(0, @vehicle.hull_section_hp.to_i)
+        @vehicle.update_column(:hull_sections_current_hp, sections)
+      end
+    when "rigging"
+      idx = params[:section_index].to_i
+      sections = Array(@vehicle.rigging_sections_current_hp).map(&:to_i)
+      sections = Array.new([ @vehicle.rigging_sections.to_i, 1 ].max, @vehicle.rigging_hp.to_i) if sections.empty?
+      if idx >= 0 && idx < sections.length
+        effective =
+          if delta < 0
+            raw = delta.abs
+            dmg = apply_hardness ? [ raw - @vehicle.rigging_hardness.to_i, 0 ].max : raw
+            -dmg
+          else
+            delta
+          end
+        sections[idx] = (sections[idx] + effective).clamp(0, @vehicle.rigging_hp.to_i)
+        @vehicle.update_columns(
+          rigging_sections_current_hp: sections,
+          current_rigging_hp: sections.sum
+        )
+      end
+    when "weapon"
+      weapon = @vehicle.vehicle_weapons.find(params[:weapon_id])
+      if delta < 0
+        weapon.damage!(delta.abs, bypass_hardness: !apply_hardness)
+      elsif delta > 0
+        weapon.repair!(delta)
+      end
+    end
+
+    @vehicle.reload
+    respond_to do |format|
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(
+          "battle_vehicle_#{@vehicle.id}",
+          partial: "vehicles/battle_vehicle_card",
+          locals: { vehicle: @vehicle }
+        )
+      end
+      format.html { redirect_back fallback_location: battle_vehicles_path }
+    end
+  end
+
   private
 
   def set_character

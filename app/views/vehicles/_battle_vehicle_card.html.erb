@@ -1,0 +1,266 @@
+<%
+  fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
+  can_manage = vehicle.character.present? ? can_manage_character?(vehicle.character) : authenticated?
+
+  hull_sec_count = [vehicle.hull_sections.to_i, 1].max
+  hull_sec_max = vehicle.hull_section_hp.to_i
+  hull_sections = Array(vehicle.hull_sections_current_hp).map(&:to_i)
+  hull_sections = Array.new(hull_sec_count, hull_sec_max) if hull_sections.empty?
+  cur_hull = hull_sections.sum
+  max_hull = hull_sec_max * hull_sections.size
+  hull_pct = max_hull > 0 ? ((cur_hull.to_f / max_hull) * 100).clamp(0, 100) : 0
+  sinking = vehicle.respond_to?(:sinking?) && vehicle.sinking?
+  hull_bar = sinking ? "bg-red-600" : (hull_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+
+  rig_sec_count = [vehicle.rigging_sections.to_i, 1].max
+  rig_sec_max = vehicle.rigging_hp.to_i
+  rig_sections = Array(vehicle.rigging_sections_current_hp).map(&:to_i)
+  rig_sections = Array.new(rig_sec_count, rig_sec_max) if rig_sections.empty?
+  cur_rig = rig_sections.sum
+  max_rig = rig_sec_max * rig_sections.size
+  rig_pct = max_rig > 0 ? ((cur_rig.to_f / max_rig) * 100).clamp(0, 100) : 0
+  sails_fouled = vehicle.respond_to?(:rigging_disabled?) && vehicle.rigging_disabled?
+  rig_bar = sails_fouled ? "bg-red-600" : (rig_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+
+  weapons = vehicle.vehicle_weapons.sort_by { |w| [w.mount_type.to_s, w.name.to_s] }
+%>
+
+<div id="battle_vehicle_<%= vehicle.id %>"
+     class="border-2 <%= sinking ? 'border-red-600' : 'border-gray-900' %> rounded-lg bg-white overflow-hidden flex flex-col">
+  <%# Card Header %>
+  <div class="bg-gray-900 text-white px-4 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <%= link_to vehicle.name,
+                  vehicle_path(vehicle),
+                  class: "font-bold text-sm hover:text-amber-300 truncate" %>
+
+      <% if sinking %>
+        <span class="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          Sinking!
+        </span>
+      <% elsif sails_fouled %>
+        <span class="shrink-0 rounded bg-amber-600 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          Sails Fouled
+        </span>
+      <% end %>
+    </div>
+
+    <span class="shrink-0 rounded bg-gray-800 px-2 py-0.5 text-[11px] font-medium text-gray-200 border border-gray-700">
+      <%= vehicle.size %> <%= vehicle.vehicle_type %>
+    </span>
+  </div>
+
+  <div class="p-4 space-y-4 text-xs">
+    <%# Core Defense & Handling Strip %>
+    <div class="grid grid-cols-4 gap-2 text-center">
+      <div class="rounded border border-gray-300 bg-gray-50 p-2">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Overall AC</span>
+        <span class="font-mono text-sm font-bold text-gray-900"><%= vehicle.overall_ac %></span>
+      </div>
+
+      <div class="rounded border border-gray-300 bg-gray-50 p-2">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Hull AC / Hrd</span>
+        <span class="font-mono text-sm font-bold text-gray-900">
+          <%= vehicle.hull_section_ac %> / <%= vehicle.hull_section_hardness %>
+        </span>
+      </div>
+
+      <div class="rounded border border-gray-300 bg-gray-50 p-2">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Seaworthy</span>
+        <span class="font-mono text-sm font-bold text-gray-900"><%= fmt_signed.call(vehicle.seaworthiness) %></span>
+      </div>
+
+      <div class="rounded border border-gray-300 bg-gray-50 p-2">
+        <span class="block text-[10px] font-bold uppercase text-gray-500">Handling</span>
+        <span class="font-mono text-sm font-bold text-gray-900"><%= fmt_signed.call(vehicle.ship_handling) %></span>
+      </div>
+    </div>
+
+    <%# Hull Sections with Live HP Controls %>
+    <div class="space-y-2">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="font-bold uppercase tracking-wider text-gray-600">
+            Hull (<%= hull_sections.size %> sec · Hrd <%= vehicle.hull_section_hardness %>)
+          </span>
+          <span class="font-mono font-bold <%= sinking ? 'text-red-700' : 'text-gray-900' %>">
+            <%= cur_hull %> / <%= max_hull %> hp
+          </span>
+        </div>
+        <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
+          <div class="h-full <%= hull_bar %> transition-all duration-150" style="width: <%= hull_pct %>%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <% hull_sections.each_with_index do |sec_hp, idx| %>
+          <%
+            sec_pct = hull_sec_max > 0 ? ((sec_hp.to_f / hull_sec_max) * 100).clamp(0, 100) : 0
+            sec_bar = sec_hp <= 0 ? "bg-red-600" : (sec_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+          %>
+          <div class="rounded border <%= sec_hp <= 0 ? 'border-red-500 bg-red-50/40' : 'border-gray-300 bg-gray-50' %> p-2 space-y-1.5">
+            <div class="flex items-center justify-between font-mono text-[11px]">
+              <span class="font-bold text-gray-700">H<%= idx + 1 %></span>
+              <span class="font-bold <%= sec_hp <= 0 ? 'text-red-700' : 'text-gray-900' %>">
+                <%= sec_hp %>/<%= hull_sec_max %>
+              </span>
+            </div>
+            <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full <%= sec_bar %>" style="width: <%= sec_pct %>%"></div>
+            </div>
+            <% if can_manage %>
+              <div class="flex items-center gap-1">
+                <%= button_to "-10",
+                              battle_adjust_hp_vehicle_path(vehicle),
+                              method: :patch,
+                              params: { target: "hull", section_index: idx, delta: -10, apply_hardness: "0" },
+                              class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+                <%= button_to "-5",
+                              battle_adjust_hp_vehicle_path(vehicle),
+                              method: :patch,
+                              params: { target: "hull", section_index: idx, delta: -5, apply_hardness: "0" },
+                              class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+                <%= button_to "+5",
+                              battle_adjust_hp_vehicle_path(vehicle),
+                              method: :patch,
+                              params: { target: "hull", section_index: idx, delta: 5 },
+                              class: "flex-1 rounded bg-emerald-50 border border-emerald-200 py-0.5 font-mono text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    <%# Rigging Sections with Live HP Controls %>
+    <div class="space-y-2">
+      <div class="space-y-1">
+        <div class="flex items-center justify-between">
+          <span class="font-bold uppercase tracking-wider text-gray-600">
+            Rigging (<%= rig_sections.size %> sec · AC <%= vehicle.rigging_ac %> · Hrd <%= vehicle.rigging_hardness %>)
+          </span>
+          <span class="font-mono font-bold <%= sails_fouled ? 'text-red-700' : 'text-gray-900' %>">
+            <%= cur_rig %> / <%= max_rig %> hp
+          </span>
+        </div>
+        <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden">
+          <div class="h-full <%= rig_bar %> transition-all duration-150" style="width: <%= rig_pct %>%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <% rig_sections.each_with_index do |sec_hp, idx| %>
+          <%
+            sec_pct = rig_sec_max > 0 ? ((sec_hp.to_f / rig_sec_max) * 100).clamp(0, 100) : 0
+            sec_bar = sec_hp <= 0 ? "bg-red-600" : (sec_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+          %>
+          <div class="rounded border <%= sec_hp <= 0 ? 'border-red-500 bg-red-50/40' : 'border-gray-300 bg-gray-50' %> p-2 space-y-1.5">
+            <div class="flex items-center justify-between font-mono text-[11px]">
+              <span class="font-bold text-gray-700">R<%= idx + 1 %></span>
+              <span class="font-bold <%= sec_hp <= 0 ? 'text-red-700' : 'text-gray-900' %>">
+                <%= sec_hp %>/<%= rig_sec_max %>
+              </span>
+            </div>
+            <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full <%= sec_bar %>" style="width: <%= sec_pct %>%"></div>
+            </div>
+            <% if can_manage %>
+              <div class="flex items-center gap-1">
+                <%= button_to "-10",
+                              battle_adjust_hp_vehicle_path(vehicle),
+                              method: :patch,
+                              params: { target: "rigging", section_index: idx, delta: -10, apply_hardness: "0" },
+                              class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+                <%= button_to "-5",
+                              battle_adjust_hp_vehicle_path(vehicle),
+                              method: :patch,
+                              params: { target: "rigging", section_index: idx, delta: -5, apply_hardness: "0" },
+                              class: "flex-1 rounded bg-red-50 border border-red-200 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+                <%= button_to "+5",
+                              battle_adjust_hp_vehicle_path(vehicle),
+                              method: :patch,
+                              params: { target: "rigging", section_index: idx, delta: 5 },
+                              class: "flex-1 rounded bg-emerald-50 border border-emerald-200 py-0.5 font-mono text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Crew & Speed Summary %>
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-200 text-gray-700">
+      <span>
+        <strong>Speed:</strong> <%= vehicle.speed.presence || "—" %>
+      </span>
+      <span class="<%= vehicle.undercrewed? ? 'text-red-600 font-semibold' : '' %>">
+        <strong>Active Crew:</strong> <%= vehicle.current_complement %> / <%= vehicle.complement %>
+      </span>
+    </div>
+
+    <%# Mounted Siege Weapons with Live HP Controls %>
+    <div class="pt-2 border-t border-gray-200 space-y-2">
+      <span class="block font-bold uppercase tracking-wider text-gray-500">
+        Mounted Siege Weapons (<%= weapons.size %>)
+      </span>
+
+      <% if weapons.any? %>
+        <ul class="divide-y divide-gray-200 rounded border border-gray-300 bg-gray-50 overflow-hidden">
+          <% weapons.each do |w| %>
+            <%
+              w_max = [w.max_hp.to_i, 1].max
+              w_cur = w.current_hp.to_i
+              w_pct = ((w_cur.to_f / w_max) * 100).clamp(0, 100)
+              w_destroyed = w.destroyed?
+              w_bar = w_destroyed ? "bg-red-600" : (w_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+            %>
+            <li class="px-3 py-2 space-y-1.5 <%= 'bg-red-50/50' if w_destroyed %>">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-bold text-gray-900"><%= w.name %></span>
+                  <span class="ml-1 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700">
+                    <%= w.mount_type %>
+                  </span>
+                  <span class="ml-1 font-mono text-gray-600">
+                    <%= w.damage %> (<%= w.critical %>)
+                  </span>
+                </div>
+
+                <div class="font-mono text-[11px] shrink-0 <%= w_destroyed ? 'font-bold text-red-700' : 'text-gray-700' %>">
+                  HP <%= w_cur %>/<%= w.max_hp %> <%= "(Destroyed)" if w_destroyed %> · Hrd <%= w.hardness %> · Ammo <%= w.ammo_count %>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex-1 min-w-[120px] h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                  <div class="h-full <%= w_bar %>" style="width: <%= w_pct %>%"></div>
+                </div>
+
+                <% if can_manage %>
+                  <div class="inline-flex items-center gap-1 shrink-0">
+                    <%= button_to "-5",
+                                  battle_adjust_hp_vehicle_path(vehicle),
+                                  method: :patch,
+                                  params: { target: "weapon", weapon_id: w.id, delta: -5, apply_hardness: "0" },
+                                  class: "rounded bg-red-50 border border-red-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+                    <%= button_to "-1",
+                                  battle_adjust_hp_vehicle_path(vehicle),
+                                  method: :patch,
+                                  params: { target: "weapon", weapon_id: w.id, delta: -1, apply_hardness: "0" },
+                                  class: "rounded bg-red-50 border border-red-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+                    <%= button_to "+5",
+                                  battle_adjust_hp_vehicle_path(vehicle),
+                                  method: :patch,
+                                  params: { target: "weapon", weapon_id: w.id, delta: 5 },
+                                  class: "rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+                  </div>
+                <% end %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="italic text-gray-400">No siege weapons mounted.</p>
+      <% end %>
+    </div>
+  </div>
+</div>
