@@ -5,7 +5,9 @@
     end
   end
   target_weapon_options = battle_vehicles.flat_map do |v|
-    v.vehicle_weapons.map { |w| ["#{v.name} — #{w.name}", w.id] }
+    v.vehicle_weapons.map do |w|
+      ["#{v.name} — #{w.name}", w.id, { data: { vehicle_id: v.id } }]
+    end
   end
   max_hull_secs = [battle_vehicles.map { |v| v.hull_sections.to_i }.max.to_i, 2].max
   section_options = (0...max_hull_secs).map do |i|
@@ -28,7 +30,7 @@
   end
 %>
 <div data-controller="battle-roller"
-     data-battle-roller-vessels-value="<%= vessel_counts.to_json %>" 
+     data-battle-roller-vessels-value="<%= vessel_counts.to_json %>"
      class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-3 text-xs">
   <span class="block font-bold uppercase tracking-wider text-gray-700">
     Siege Attack &amp; Damage Roller
@@ -36,10 +38,7 @@
   <% if weapon_options.any? %>
     <%= form_with url: battle_attack_vehicles_path,
                   method: :post,
-                  onsubmit: "const [aid, wid] = this.querySelector('[name=attacker_weapon_pair]').value.split(':'); this.querySelector('[name=attacker_id]').value = aid; this.querySelector('[name=weapon_id]').value = wid;",
                   class: "grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end" do %>
-      <%= hidden_field_tag :attacker_id, weapon_options.first.last.split(":").first %>
-      <%= hidden_field_tag :weapon_id, weapon_options.first.last.split(":").last %>
       <div>
         <%= label_tag :round, "Round #", class: "block font-medium text-gray-700" %>
         <%= number_field_tag :round, 1, min: 1, step: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
@@ -78,9 +77,10 @@
       <div class="col-span-2">
         <%= label_tag :target_weapon_id, "Target Weapon (if Weapon)", class: "block font-medium text-gray-700" %>
         <%= select_tag :target_weapon_id,
-                       options_for_select(target_weapon_options),
-                       include_blank: "—",
-                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+               options_for_select(target_weapon_options),
+               include_blank: "—",
+               data: { battle_roller_target: "targetWeapon" },
+               class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white disabled:bg-gray-100 disabled:text-gray-400" %>
       </div>
       <label class="inline-flex items-center gap-1.5 text-gray-700 pb-1.5 cursor-pointer">
         <%= check_box_tag :apply_hardness, "1", true, class: "rounded border-gray-300 text-gray-900" %>
@@ -109,6 +109,6 @@
         Clear Log
       </button>
     </div>
-    <div id="battle_attack_log" class="space-y-1.5 max-h-64 overflow-y-auto empty:hidden"></div>
+    <div id="battle_attack_log" class="space-y-1.5 max-h-32 overflow-y-auto empty:hidden"></div>
   </div>
 </div>

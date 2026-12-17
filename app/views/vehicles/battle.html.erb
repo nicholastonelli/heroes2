@@ -2,7 +2,6 @@
   selected_ids = @battle_vehicles.map(&:id)
   fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
 %>
-
 <div class="w-full max-w-7xl mx-auto px-4 py-8 space-y-6">
   <% if notice.present? %>
     <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
@@ -10,7 +9,6 @@
   <% if alert.present? %>
     <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
   <% end %>
-
   <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
     <%# Header Bar %>
     <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -20,12 +18,10 @@
           <%= pluralize(@battle_vehicles.size, "Vessel") %> Engaged
         </span>
       </div>
-
       <%= link_to "← Back to Fleet Directory",
                   vehicles_path,
                   class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
     </div>
-
     <%# Multi-Vessel Selector Bar %>
     <div class="p-4 bg-gray-50">
       <%= form_with url: battle_vehicles_path, method: :get, class: "space-y-3 text-xs" do %>
@@ -33,19 +29,16 @@
           <span class="font-bold uppercase tracking-wider text-gray-700">
             Select 2 or More Vessels to Engage
           </span>
-
           <div class="inline-flex items-center gap-2">
             <% if selected_ids.any? %>
               <%= link_to "Clear",
                           battle_vehicles_path,
                           class: "rounded bg-gray-200 px-2.5 py-1.5 font-semibold text-gray-700 hover:bg-gray-300" %>
             <% end %>
-
             <%= submit_tag "Load Selected Vessels",
                            class: "rounded bg-gray-900 px-3.5 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
           </div>
         </div>
-
         <% if @all_vehicles.any? %>
           <div class="flex flex-wrap gap-2">
             <% @all_vehicles.each do |v| %>
@@ -68,21 +61,16 @@
         <% end %>
       <% end %>
     </div>
-
-    
-
     <%# Side-by-Side Engaged Vessels Grid %>
     <div class="p-5">
-
-    <div class="mb-5">
-          <%= render partial: "vehicles/battle_attack_roller", locals: { battle_vehicles: @battle_vehicles } %>
-    </div>
+      <div class="mb-5">
+        <%= render partial: "vehicles/battle_attack_roller", locals: { battle_vehicles: @battle_vehicles } %>
+      </div>
       <% if @battle_vehicles.size < 2 %>
         <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           Select at least <strong>2 vessels</strong> above to compare defenses and resolve attacks side by side.
         </div>
       <% end %>
-
       <% if @battle_vehicles.any? %>
         <div class="grid grid-cols-1 lg:grid-cols-2 <%= '2xl:grid-cols-3' if @battle_vehicles.size >= 3 %> gap-4">
           <% @battle_vehicles.each do |vehicle| %>

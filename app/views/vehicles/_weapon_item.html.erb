@@ -1,0 +1,180 @@
+<%
+  w_max = weapon.max_hp.to_i
+  w_cur = weapon.current_hp.to_i
+  w_pct = w_max > 0 ? ((w_cur.to_f / w_max) * 100).clamp(0, 100) : 0
+  destroyed = weapon.destroyed?
+  w_bar_color = destroyed ? "bg-red-600" : (w_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+  no_crew = weapon.assigned_crew_count.to_i <= 0
+  ready = weapon.ready_to_fire?
+  step = weapon.current_step
+%>
+<li id="<%= dom_id(weapon) %>" class="px-4 py-3 text-sm <%= destroyed ? 'bg-red-50/40' : 'hover:bg-gray-50' %> space-y-2.5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="space-y-1">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="font-bold <%= destroyed ? 'line-through text-red-800' : 'text-gray-900' %>"><%= weapon.name %></span>
+
+        <% if destroyed %>
+          <span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+            Destroyed (0 HP)
+          </span>
+        <% elsif ready %>
+          <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
+            Ready
+          </span>
+        <% else %>
+          <span class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
+            <%= step[:label] %> (<%= weapon.reload_step_rounds %>/<%= step[:rounds] %> rd · <%= weapon.rounds_remaining %> left)
+          </span>
+          <% if step[:dc] %>
+            <span class="rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-xs font-mono text-sky-800">
+              DC <%= step[:dc] %> <%= step[:skill].to_s.humanize %> (+<%= weapon.max_aid_another_bonus %> Aid)
+            </span>
+          <% end %>
+        <% end %>
+
+        <span class="rounded px-1.5 py-0.5 text-xs font-semibold <%= weapon.mount_type == 'Heavy' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800' %>">
+          <%= weapon.mount_type %> Mount
+        </span>
+
+        <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-mono font-bold text-gray-800">
+          <%= weapon.damage %> (<%= weapon.critical %>)
+        </span>
+
+        <span class="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-mono text-blue-700">
+          Range <%= weapon.range_increment %>
+        </span>
+
+        <span class="rounded px-1.5 py-0.5 text-xs font-mono font-semibold <%= weapon.ammo_count.to_i > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-200' %>">
+          Ammo: <%= weapon.ammo_count %>
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-gray-600">
+        <span>
+          <strong>Crew:</strong> <%= weapon.assigned_crew_count %> / <%= weapon.crew_required %> typical
+        </span>
+        <span><strong>Reload:</strong> <%= weapon.reload_actions %> full-round actions</span>
+        <span><strong>Hardness:</strong> <%= weapon.hardness %></span>
+        <% if weapon.notes.present? %>
+          <span class="italic text-gray-500"><%= weapon.notes %></span>
+        <% end %>
+      </div>
+    </div>
+
+    <% if can_manage %>
+      <div class="inline-flex flex-wrap items-center gap-1.5 shrink-0">
+        <%= form_with url: update_crew_url.call(weapon), method: :patch, class: "inline-flex items-center gap-1" do |f| %>
+          <%= f.label :assigned_crew_count, "Crew", class: "text-xs text-gray-600" %>
+          <%= f.number_field :assigned_crew_count,
+                             value: weapon.assigned_crew_count,
+                             min: 0,
+                             max: 20,
+                             onchange: "this.form.requestSubmit()",
+                             class: "w-14 rounded border-gray-300 text-xs py-1 px-1.5 bg-white font-mono" %>
+        <% end %>
+
+        <% if ready %>
+          <%= button_to "Fire (-1)",
+                        fire_url.call(weapon),
+                        method: :post,
+                        disabled: destroyed || no_crew || weapon.ammo_count.to_i <= 0,
+                        class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-amber-500 disabled:opacity-40 cursor-pointer" %>
+        <% else %>
+          <%= button_to "+1 Rd Reload",
+                        advance_reload_url.call(weapon),
+                        method: :post,
+                        params: { check_passed: "1" },
+                        disabled: destroyed || no_crew,
+                        class: "rounded bg-sky-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-sky-500 disabled:opacity-40 cursor-pointer" %>
+
+          <% if step[:dc] %>
+            <%= button_to "Fail Check",
+                          advance_reload_url.call(weapon),
+                          method: :post,
+                          params: { check_passed: "0" },
+                          disabled: destroyed || no_crew,
+                          class: "rounded bg-amber-50 border border-amber-300 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 cursor-pointer" %>
+          <% end %>
+        <% end %>
+
+        <%= button_to "+10 Ammo",
+                      reload_url.call(weapon),
+                      method: :post,
+                      params: { amount: 10 },
+                      class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer" %>
+
+        <button type="button"
+                onclick="document.getElementById('weapon-hp-drawer-<%= weapon.id %>').classList.toggle('hidden')"
+                class="rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer">
+          Hit / Repair
+        </button>
+
+        <%= button_to "Unmount",
+                      weapon_url.call(weapon),
+                      method: :delete,
+                      data: { turbo_confirm: "Unmount #{weapon.name} from #{vehicle.name}?" },
+                      class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
+    <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
+      <span class="font-bold uppercase tracking-wider text-gray-500 shrink-0">Weapon HP:</span>
+      <div class="w-32 sm:w-44 h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div class="h-full <%= w_bar_color %> transition-all duration-150" style="width: <%= w_pct %>%"></div>
+      </div>
+      <span class="font-mono font-bold <%= destroyed ? 'text-red-700' : 'text-gray-900' %>">
+        <%= w_cur %> / <%= w_max %> hp
+      </span>
+    </div>
+
+    <% if can_manage %>
+      <div class="inline-flex items-center gap-1 shrink-0">
+        <%= button_to "-5",
+                      adjust_hp_url.call(weapon),
+                      method: :patch,
+                      params: { delta: -5, apply_hardness: "0" },
+                      title: "Deal 5 net weapon damage",
+                      class: "rounded bg-red-50 border border-red-200 px-2 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+        <%= button_to "-1",
+                      adjust_hp_url.call(weapon),
+                      method: :patch,
+                      params: { delta: -1, apply_hardness: "0" },
+                      title: "Deal 1 net weapon damage",
+                      class: "rounded bg-red-50 border border-red-200 px-2 py-0.5 font-mono font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
+
+        <%= button_to "+5",
+                      adjust_hp_url.call(weapon),
+                      method: :patch,
+                      params: { delta: 5 },
+                      title: "Repair 5 weapon HP",
+                      class: "rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 font-mono font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if can_manage %>
+    <div id="weapon-hp-drawer-<%= weapon.id %>" class="hidden pt-2.5 border-t border-gray-200 bg-gray-50 -mx-4 -mb-3 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <span class="font-bold uppercase tracking-wider text-gray-700">Apply Custom Hit / Repair to <%= weapon.name %>:</span>
+
+      <%= form_with url: adjust_hp_url.call(weapon), method: :patch, class: "flex flex-wrap items-center gap-2" do |f| %>
+        <%= f.number_field :delta,
+                           value: -10,
+                           step: 1,
+                           title: "Negative for damage, positive for repair",
+                           class: "w-24 rounded border-gray-300 text-xs py-1 px-2 bg-white font-mono" %>
+
+        <label class="inline-flex items-center gap-1.5 text-gray-700 cursor-pointer">
+          <%= f.check_box :apply_hardness, { checked: true, class: "rounded border-gray-300 text-gray-900" }, "1", "0" %>
+          <span>Subtract Hardness (<%= weapon.hardness %>)</span>
+        </label>
+
+        <%= f.submit "Apply",
+                     class: "rounded bg-gray-900 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+      <% end %>
+    </div>
+  <% end %>
+</li>

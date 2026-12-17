@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_234237) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -206,6 +206,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
 
   create_table "vehicle_weapons", force: :cascade do |t|
     t.integer "ammo_count", default: 20
+    t.integer "assigned_crew_count", default: 1, null: false
     t.decimal "cost", precision: 10, scale: 2, default: "0.0"
     t.datetime "created_at", null: false
     t.integer "crew_required", default: 1
@@ -219,6 +220,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.text "notes"
     t.string "range_increment", default: "120 ft."
     t.integer "reload_actions", default: 2
+    t.integer "reload_step_index", default: 0, null: false
+    t.integer "reload_step_rounds", default: 0, null: false
     t.datetime "updated_at", null: false
     t.integer "vehicle_id", null: false
     t.index ["vehicle_id"], name: "index_vehicle_weapons_on_vehicle_id"

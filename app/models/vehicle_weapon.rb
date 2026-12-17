@@ -111,6 +111,103 @@ class VehicleWeapon < ApplicationRecord
     }
   ].freeze
 
+  RELOAD_PROFILES = {
+  "ballista" => {
+    typical_crew: 1,
+    steps: [
+      { key: :wind_half, label: "Wind to half-cock", rounds: 1, skill: :strength, dc: 10 },
+      { key: :wind_full, label: "Wind to full-cock", rounds: 1, skill: :strength, dc: 10 },
+      { key: :load_bolt, label: "Load bolt",         rounds: 1, skill: nil,       dc: nil }
+    ]
+  },
+  "light_catapult" => {
+    typical_crew: 2,
+    steps: [
+      { key: :wind_half,  label: "Wind to half-cock", rounds: 1, skill: :strength,         dc: 10 },
+      { key: :wind_full,  label: "Wind to full-cock", rounds: 1, skill: :strength,         dc: 10 },
+      { key: :load_stone, label: "Load stone",        rounds: 1, skill: :siege_engineer,   dc: 15 },
+      { key: :aim,        label: "Aim",               rounds: 2, skill: nil,               dc: nil }
+    ]
+  },
+  "light_bombard" => {
+    typical_crew: 4,
+    steps: [
+      { key: :swab,   label: "Swab out bore",        rounds: 1, skill: :siege_engineer, dc: 10 },
+      { key: :powder, label: "Load powder and wad",  rounds: 1, skill: :siege_engineer, dc: 15 },
+      { key: :shot,   label: "Load stone shot",      rounds: 1, skill: :strength,       dc: 10 },
+      { key: :tamp,   label: "Tamp the shot",        rounds: 1, skill: :strength,       dc: 10 },
+      { key: :aim,    label: "Aim",                  rounds: 1, skill: nil,             dc: nil }
+    ]
+  },
+  "great_bombard" => {
+    typical_crew: 4,
+    steps: [
+      { key: :swab,   label: "Swab out bore",        rounds: 1, skill: :siege_engineer, dc: 10 },
+      { key: :powder, label: "Load powder and wad",  rounds: 2, skill: :siege_engineer, dc: 15 },
+      { key: :shot,   label: "Load stone shot",      rounds: 2, skill: :strength,       dc: 10 },
+      { key: :tamp,   label: "Tamp the shot",        rounds: 2, skill: :strength,       dc: 10 },
+      { key: :aim,    label: "Aim",                  rounds: 2, skill: nil,             dc: nil }
+    ]
+  }
+}.freeze
+
+  def profile
+    key = name.to_s.parameterize(separator: "_")
+    RELOAD_PROFILES.fetch(key) do
+      {
+        typical_crew: crew_required.to_i,
+        steps: [ { key: :reload, label: "Reload", rounds: [ reload_actions.to_i, 1 ].max, skill: nil, dc: nil } ]
+      }
+    end
+  end
+
+  def steps
+    profile[:steps]
+  end
+
+  def current_step
+    steps[reload_step_index]
+  end
+
+  def ready_to_fire?
+    reload_step_index >= steps.length
+  end
+
+  # D&D 3.5 Aid Another grants +2 per helper who beats DC 10
+  def max_aid_another_bonus
+    helpers = [ assigned_crew_count - 1, 0 ].max
+    helpers * 2
+  end
+
+  def rounds_remaining
+    return 0 if ready_to_fire?
+
+    remaining = steps[reload_step_index..].sum { |step| step[:rounds] }
+    remaining - reload_step_rounds
+  end
+
+  def undercrewed?
+    assigned_crew_count < profile[:typical_crew]
+  end
+
+  def advance_reload!(check_passed: true)
+    return false if ready_to_fire? || !check_passed
+
+    next_rounds = reload_step_rounds + 1
+    if next_rounds >= current_step[:rounds]
+      update!(reload_step_index: reload_step_index + 1, reload_step_rounds: 0)
+    else
+      update!(reload_step_rounds: next_rounds)
+    end
+    true
+  end
+
+  def fire!
+    raise "Weapon still reloading (#{current_step[:label]})" unless ready_to_fire?
+
+    update!(reload_step_index: 0, reload_step_rounds: 0)
+  end
+
   def destroyed?
     max_hp.to_i > 0 && current_hp.to_i <= 0
   end

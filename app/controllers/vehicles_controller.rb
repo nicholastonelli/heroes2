@@ -198,9 +198,16 @@ class VehiclesController < ApplicationController
 
   # POST /vehicles/battle_attack
   def battle_attack
-    attacker = Vehicle.includes(:character, :vehicle_weapons, :npcs).find(params[:attacker_id])
+    if params[:attacker_weapon_pair].present?
+      pair_attacker_id, pair_weapon_id = params[:attacker_weapon_pair].to_s.split(":", 2)
+    else
+      pair_attacker_id = params[:attacker_id]
+      pair_weapon_id = params[:weapon_id]
+    end
+
+    attacker = Vehicle.includes(:character, :vehicle_weapons, :npcs).find(pair_attacker_id)
     defender = Vehicle.includes(:character, :vehicle_weapons, :npcs).find(params[:defender_id])
-    weapon = attacker.vehicle_weapons.find(params[:weapon_id])
+    weapon = attacker.vehicle_weapons.find(pair_weapon_id)
 
     target_zone = params[:target_zone].to_s.presence_in(%w[hull rigging weapon]) || "hull"
     section_idx = [ params[:section_index].to_i, 0 ].max
@@ -210,9 +217,13 @@ class VehiclesController < ApplicationController
 
     d20 = rand(1..20)
     total_attack = d20 + attack_mod
-
-    target_weapon = defender.vehicle_weapons.find_by(id: params[:target_weapon_id]) if target_zone == "weapon"
-    target_ac, hardness =
+    target_weapon =
+      if target_zone == "weapon" && params[:target_weapon_id].present?
+        found = VehicleWeapon.find_by(id: params[:target_weapon_id])
+        defender = found.vehicle if found && found.vehicle_id != defender.id
+        found
+      end
+      target_ac, hardness =
       case target_zone
       when "rigging"
         [ defender.rigging_ac.to_i, defender.rigging_hardness.to_i ]

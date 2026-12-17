@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["defender", "zone", "section"]
+  static targets = ["defender", "zone", "section", "targetWeapon"]
   static values = { vessels: Object }
 
   connect() {
@@ -11,9 +11,12 @@ export default class extends Controller {
   refreshSections() {
     if (!this.hasSectionTarget || !this.hasDefenderTarget) return
 
-    const vessel = this.vesselsValue[this.defenderTarget.value]
+    const defenderId = this.defenderTarget.value
+    const vessel = this.vesselsValue[defenderId]
     const zone = this.hasZoneTarget ? this.zoneTarget.value : "hull"
     const previous = this.sectionTarget.value
+
+    this.refreshTargetWeapons(defenderId, zone)
 
     this.sectionTarget.innerHTML = ""
 
@@ -44,6 +47,39 @@ export default class extends Controller {
 
     if (Number(previous) < total) {
       this.sectionTarget.value = previous
+    }
+  }
+
+  refreshTargetWeapons(defenderId, zone) {
+    if (!this.hasTargetWeaponTarget) return
+
+    const select = this.targetWeaponTarget
+    const isWeaponZone = zone === "weapon"
+    select.disabled = !isWeaponZone
+
+    let selectedStillValid = false
+
+    for (const option of select.options) {
+      if (!option.value) {
+        option.hidden = false
+        option.disabled = false
+        continue
+      }
+
+      const matchesDefender = option.dataset.vehicleId === defenderId
+      option.hidden = !matchesDefender
+      option.disabled = !matchesDefender
+
+      if (matchesDefender && option.value === select.value) {
+        selectedStillValid = true
+      }
+    }
+
+    if (!isWeaponZone || !selectedStillValid) {
+      const firstValid = Array.from(select.options).find(
+        (opt) => opt.value && !opt.disabled
+      )
+      select.value = isWeaponZone && firstValid ? firstValid.value : ""
     }
   }
 }

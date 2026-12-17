@@ -1,0 +1,56 @@
+<%# locals: (vehicle_weapon:, alert: nil) %>
+<div id="<%= dom_id(vehicle_weapon) %>" class="weapon-row">
+  <div class="weapon-status">
+    <strong><%= vehicle_weapon.weapon_type.humanize %></strong>
+
+    <% if vehicle_weapon.ready_to_fire? %>
+      <span class="badge badge-ready">Ready to fire</span>
+    <% else %>
+      <% step = vehicle_weapon.current_step %>
+      <span class="badge badge-reloading">
+        <%= step[:label] %>
+        (<%= vehicle_weapon.reload_step_rounds %>/<%= step[:rounds] %> rd this step ·
+        <%= vehicle_weapon.rounds_remaining %> rd left)
+      </span>
+      <% if step[:dc] %>
+        <span class="badge badge-dc">
+          DC <%= step[:dc] %> <%= step[:skill].to_s.humanize %>
+          (+<%= vehicle_weapon.max_aid_another_bonus %> max Aid Another)
+        </span>
+      <% end %>
+    <% end %>
+  </div>
+
+  <% if alert.present? %>
+    <p class="weapon-alert"><%= alert %></p>
+  <% end %>
+
+  <div class="weapon-controls">
+    <%= form_with url: update_crew_vehicle_weapon_path(vehicle_weapon), method: :patch do |f| %>
+      <%= f.label :assigned_crew_count, "Crew" %>
+      <%= f.number_field :assigned_crew_count,
+            value: vehicle_weapon.assigned_crew_count,
+            min: 0,
+            max: 20,
+            onchange: "this.form.requestSubmit()" %>
+    <% end %>
+
+    <% if vehicle_weapon.ready_to_fire? %>
+      <%= button_to "Fire",
+            fire_vehicle_weapon_path(vehicle_weapon),
+            method: :post,
+            disabled: vehicle_weapon.assigned_crew_count.zero? %>
+    <% else %>
+      <%= button_to "Advance 1 rd",
+            advance_reload_vehicle_weapon_path(vehicle_weapon, check_passed: true),
+            method: :post,
+            disabled: vehicle_weapon.assigned_crew_count.zero? %>
+      <% if vehicle_weapon.current_step[:dc] %>
+        <%= button_to "Failed check",
+              advance_reload_vehicle_weapon_path(vehicle_weapon, check_passed: false),
+              method: :post,
+              disabled: vehicle_weapon.assigned_crew_count.zero? %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

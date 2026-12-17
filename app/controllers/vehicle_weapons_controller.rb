@@ -2,6 +2,9 @@ class VehicleWeaponsController < ApplicationController
   before_action :set_context
   before_action :authorize_vehicle_management!
   before_action :set_weapon, only: [ :update, :destroy, :fire, :reload_ammo, :adjust_hp ]
+  before_action :set_vehicle_weapon, only: [
+    :update, :destroy, :advance_reload, :fire, :update_crew, :reload_ammo, :adjust_hp
+  ]
 
   def create
     @weapon = @vehicle.vehicle_weapons.build(weapon_params)
@@ -25,15 +28,38 @@ class VehicleWeaponsController < ApplicationController
     end
   end
 
-  def fire
-    if @weapon.ammo_count.to_i > 0
-      @weapon.update!(ammo_count: @weapon.ammo_count.to_i - 1)
-    end
+  def advance_reload
+    return render_warning("Weapon not found or no longer mounted.") if @vehicle_weapon.nil?
+    return render_warning("Assign at least 1 crew member first.", weapon: @vehicle_weapon) if @vehicle_weapon.assigned_crew_count.to_i.zero?
 
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: refresh_weapons_stream }
-      format.html { redirect_to vehicle_redirect_path }
-    end
+    passed = ActiveModel::Type::Boolean.new.cast(params.fetch(:check_passed, true))
+    @vehicle_weapon.advance_reload!(check_passed: passed)
+    render_weapon_row
+  end
+
+  def fire
+    return render_warning("Weapon not found or no longer mounted.") if @vehicle_weapon.nil?
+    return render_warning("Assign at least 1 crew member first.", weapon: @vehicle_weapon) if @vehicle_weapon.assigned_crew_count.to_i.zero?
+
+    @vehicle_weapon.fire!
+    render_weapon_row
+  rescue RuntimeError => e
+    render_warning(e.message, weapon: @vehicle_weapon)
+  end
+
+  def update_crew
+    return render_warning("Weapon not found or no longer mounted.") if @vehicle_weapon.nil?
+
+    crew = params[:assigned_crew_count].to_i.clamp(0, 20)
+    @vehicle_weapon.update!(assigned_crew_count: crew)
+    render_weapon_row
+  end
+
+
+  def update_crew
+    crew = params[:assigned_crew_count].to_i.clamp(0, 20)
+    @vehicle_weapon.update!(assigned_crew_count: crew)
+    render_weapon_row
   end
 
   def reload_ammo
@@ -82,6 +108,56 @@ class VehicleWeaponsController < ApplicationController
 
   def set_weapon
     @weapon = @vehicle.vehicle_weapons.find(params[:id])
+  end
+
+  def set_vehicle_weapon
+    @vehicle_weapon = VehicleWeapon.find_by(id: params[:id])
+  end
+
+  def render_warning(message, weapon: nil)
+    flash.now[:alert] = message
+
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [
+          turbo_stream.update(
+            "flash-messages",
+            partial: "shared/flash_alert",
+            locals: { message: message }
+          )
+        ]
+        streams << weapon_replace_stream(weapon) if weapon.present?
+        render turbo_stream: streams
+      end
+      format.html { redirect_back fallback_location: root_path, alert: message }
+    end
+  end
+
+  def render_weapon_row
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: weapon_replace_stream(@vehicle_weapon) }
+      format.html { redirect_back fallback_location: root_path }
+    end
+  end
+
+  def weapon_replace_stream(weapon)
+    parent = weapon.vehicle
+
+    turbo_stream.replace(
+      ActionView::RecordIdentifier.dom_id(weapon),
+      partial: "vehicles/weapon_item",
+      locals: {
+        weapon: weapon,
+        vehicle: parent,
+        can_manage: true,
+        fire_url: ->(w) { polymorphic_path([ :fire, parent, w ]) },
+        reload_url: ->(w) { polymorphic_path([ :reload_ammo, parent, w ]) },
+        weapon_url: ->(w) { polymorphic_path([ parent, w ]) },
+        adjust_hp_url: ->(w) { polymorphic_path([ :adjust_hp, parent, w ]) },
+        advance_reload_url: ->(w) { polymorphic_path([ :advance_reload, parent, w ]) },
+        update_crew_url: ->(w) { polymorphic_path([ :update_crew, parent, w ]) }
+      }
+    )
   end
 
   def authorize_vehicle_management!
