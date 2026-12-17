@@ -3,7 +3,8 @@ class VehicleWeaponsController < ApplicationController
   before_action :authorize_vehicle_management!
   before_action :set_weapon, only: [ :update, :destroy, :fire, :reload_ammo, :adjust_hp ]
   before_action :set_vehicle_weapon, only: [
-    :update, :destroy, :advance_reload, :fire, :update_crew, :reload_ammo, :adjust_hp
+    :update, :destroy, :advance_reload, :attempt_reload, :fire,
+    :update_crew, :assign_npc, :unassign_npc, :reload_ammo, :adjust_hp
   ]
 
   def create
@@ -98,6 +99,50 @@ class VehicleWeaponsController < ApplicationController
     end
   end
 
+  def assign_npc
+    return render_warning("Weapon not found or no longer mounted.") if @vehicle_weapon.nil?
+
+    npc = @vehicle_weapon.vehicle.npcs.find_by(id: params[:npc_id])
+    return render_warning("Crew member not found on this vessel.", weapon: @vehicle_weapon) if npc.nil?
+
+    previous_weapon = npc.vehicle_weapon if npc.vehicle_weapon_id != @vehicle_weapon.id
+
+    if npc.update(vehicle_weapon: @vehicle_weapon)
+      @vehicle_weapon.reload
+      previous_weapon&.reload
+
+      render_reload_feedback(
+        "#{npc.name} assigned to #{@vehicle_weapon.name}.",
+        passed: true,
+        extra_weapons: Array(previous_weapon)
+      )
+    else
+      render_warning(npc.errors.full_messages.to_sentence, weapon: @vehicle_weapon)
+    end
+  end
+
+  def unassign_npc
+    return render_warning("Weapon not found or no longer mounted.") if @vehicle_weapon.nil?
+
+    npc = @vehicle_weapon.assigned_npcs.find_by(id: params[:npc_id])
+    return render_warning("Crew member is not assigned to this weapon.", weapon: @vehicle_weapon) if npc.nil?
+
+    npc.update!(vehicle_weapon: nil)
+    render_reload_feedback("#{npc.name} unassigned from #{@vehicle_weapon.name}.", passed: true)
+  end
+
+  def attempt_reload
+    return render_warning("Weapon not found or no longer mounted.") if @vehicle_weapon.nil?
+
+    npc = @vehicle_weapon.assigned_npcs.find_by(id: params[:npc_id])
+    return render_warning("Assign an NPC to #{@vehicle_weapon.name} first.", weapon: @vehicle_weapon) if npc.nil?
+
+    result = @vehicle_weapon.attempt_reload_step!(npc)
+    render_reload_feedback(result[:message], passed: result[:passed])
+  rescue RuntimeError => e
+    render_warning(e.message, weapon: @vehicle_weapon)
+  end
+
   private
 
   def set_context
@@ -140,6 +185,35 @@ class VehicleWeaponsController < ApplicationController
     end
   end
 
+  def render_reload_feedback(message, passed:, extra_weapons: [])
+    flash.now[passed ? :notice : :alert] = message
+
+    respond_to do |format|
+      format.turbo_stream do
+        streams = [
+          turbo_stream.update(
+            "flash-messages",
+            partial: "shared/flash_alert",
+            locals: { message: message, passed: passed }
+          ),
+          weapon_replace_stream(@vehicle_weapon)
+        ]
+
+        extra_weapons.each do |extra_weapon|
+          next if extra_weapon.nil? || extra_weapon.id == @vehicle_weapon.id
+
+          streams << weapon_replace_stream(extra_weapon)
+        end
+
+        render turbo_stream: streams
+      end
+      format.html do
+        redirect_back fallback_location: root_path,
+                      **(passed ? { notice: message } : { alert: message })
+      end
+    end
+  end
+
   def weapon_replace_stream(weapon)
     parent = weapon.vehicle
 
@@ -155,7 +229,10 @@ class VehicleWeaponsController < ApplicationController
         weapon_url: ->(w) { polymorphic_path([ parent, w ]) },
         adjust_hp_url: ->(w) { polymorphic_path([ :adjust_hp, parent, w ]) },
         advance_reload_url: ->(w) { polymorphic_path([ :advance_reload, parent, w ]) },
-        update_crew_url: ->(w) { polymorphic_path([ :update_crew, parent, w ]) }
+        attempt_reload_url: ->(w) { polymorphic_path([ :attempt_reload, parent, w ]) },
+        update_crew_url: ->(w) { polymorphic_path([ :update_crew, parent, w ]) },
+        assign_npc_url: ->(w) { polymorphic_path([ :assign_npc, parent, w ]) },
+        unassign_npc_url: ->(w, npc) { polymorphic_path([ :unassign_npc, parent, w ], npc_id: npc.id) }
       }
     )
   end

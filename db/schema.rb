@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_234237) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_211743) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -159,10 +159,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_234237) do
     t.string "speed", default: "30 ft."
     t.datetime "updated_at", null: false
     t.integer "vehicle_id"
+    t.integer "vehicle_weapon_id"
     t.string "weapon_damage", default: "1d6"
     t.integer "will_save", default: 0, null: false
     t.index ["character_id"], name: "index_npcs_on_character_id"
     t.index ["vehicle_id"], name: "index_npcs_on_vehicle_id"
+    t.index ["vehicle_weapon_id"], name: "index_npcs_on_vehicle_weapon_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -280,6 +282,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_234237) do
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
   add_foreign_key "npcs", "characters"
+  add_foreign_key "npcs", "vehicle_weapons", on_delete: :nullify
   add_foreign_key "npcs", "vehicles"
   add_foreign_key "sessions", "users"
   add_foreign_key "vehicle_weapons", "vehicles"

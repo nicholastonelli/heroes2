@@ -1,5 +1,6 @@
 class VehicleWeapon < ApplicationRecord
   belongs_to :vehicle
+  has_many :assigned_npcs, class_name: "Npc", dependent: :nullify
 
   MOUNT_TYPES = %w[Light Heavy].freeze
 
@@ -239,6 +240,92 @@ class VehicleWeapon < ApplicationRecord
       update!(reload_step_rounds: next_rounds)
     end
     true
+  end
+
+  def sync_assigned_crew_count!
+    update_column(:assigned_crew_count, assigned_npcs.count)
+  end
+
+  def attempt_reload_step!(npc)
+    raise "Weapon is already ready to fire." if ready_to_fire?
+    raise "Assign this NPC to #{name} first." unless npc && npc.vehicle_weapon_id == id
+
+    step = current_step
+    dc = step[:dc]
+
+    if dc.nil?
+      advance_reload!(check_passed: true)
+      return {
+        passed: true,
+        npc_name: npc.name,
+        step_label: step[:label],
+        skill: nil,
+        dc: nil,
+        d20: nil,
+        modifier: 0,
+        aid_bonus: 0,
+        aid_rolls: [],
+        total: nil,
+        message: "#{npc.name} completed #{step[:label]} (no check required)."
+      }
+    end
+
+    aid_rolls = []
+    other_npcs = assigned_npcs.where.not(id: npc.id).order(:name).to_a
+
+    other_npcs.each do |helper|
+      helper_mod = helper.reload_modifier_for(step[:skill])
+      helper_d20 = rand(1..20)
+      helper_total = helper_d20 + helper_mod
+      aid_rolls << {
+        name: helper.name,
+        d20: helper_d20,
+        modifier: helper_mod,
+        total: helper_total,
+        helped: helper_total >= 10
+      }
+    end
+
+    extra_helpers = [ (assigned_crew_count - 1) - other_npcs.length, 0 ].max
+    extra_helpers.times do |idx|
+      helper_d20 = rand(1..20)
+      aid_rolls << {
+        name: "Crew ##{idx + 1}",
+        d20: helper_d20,
+        modifier: 0,
+        total: helper_d20,
+        helped: helper_d20 >= 10
+      }
+    end
+
+    aid_succeeded = aid_rolls.count { |r| r[:helped] }
+    aid_bonus = aid_succeeded * 2
+
+    modifier = npc.reload_modifier_for(step[:skill])
+    d20 = rand(1..20)
+    total = d20 + modifier + aid_bonus
+    passed = total >= dc
+
+    advance_reload!(check_passed: true) if passed
+
+    skill_label = step[:skill] == :siege_engineer ? "Profession (siege engineer)" : step[:skill].to_s.humanize
+    mod_str = modifier >= 0 ? "+ #{modifier}" : "- #{modifier.abs}"
+    aid_str = aid_rolls.any? ? " + #{aid_bonus} Aid (#{aid_succeeded}/#{aid_rolls.length} hit DC 10)" : ""
+    outcome = passed ? "PASSED" : "FAILED"
+
+    {
+      passed: passed,
+      npc_name: npc.name,
+      step_label: step[:label],
+      skill: step[:skill],
+      dc: dc,
+      d20: d20,
+      modifier: modifier,
+      aid_bonus: aid_bonus,
+      aid_rolls: aid_rolls,
+      total: total,
+      message: "#{npc.name} #{outcome} #{step[:label]} (#{skill_label}): d20 (#{d20}) #{mod_str}#{aid_str} = #{total} vs DC #{dc}."
+    }
   end
 
   def fire!

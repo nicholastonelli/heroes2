@@ -18,11 +18,14 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <div id="flash-messages">
+  <div id="flash-messages"
+     class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] w-full max-w-xl px-4 pointer-events-none">
   <% if flash[:alert].present? %>
     <%= render "shared/flash_alert", message: flash[:alert] %>
+  <% elsif flash[:notice].present? %>
+    <%= render "shared/flash_alert", message: flash[:notice], passed: true %>
   <% end %>
-  </div>
+</div>
 
   <body class="bg-gray-50 min-h-screen">
     <%= render "shared/sidebar" %>

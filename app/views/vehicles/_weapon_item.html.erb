@@ -7,117 +7,190 @@
   no_crew = weapon.assigned_crew_count.to_i <= 0
   ready = weapon.ready_to_fire?
   step = weapon.current_step
+
+  attempt_reload_url = local_assigns.fetch(:attempt_reload_url) do
+    ->(w) { polymorphic_path([:attempt_reload, vehicle, w]) }
+  end
+  assign_npc_url = local_assigns.fetch(:assign_npc_url) do
+    ->(w) { polymorphic_path([:assign_npc, vehicle, w]) }
+  end
+  unassign_npc_url = local_assigns.fetch(:unassign_npc_url) do
+    ->(w, npc) { polymorphic_path([:unassign_npc, vehicle, w], npc_id: npc.id) }
+  end
+
+  assigned_npcs = weapon.assigned_npcs.order(:name).to_a
+  assignable_npcs = vehicle.npcs.where.not(id: assigned_npcs.map(&:id)).order(:name).to_a
 %>
-<li id="<%= dom_id(weapon) %>" class="px-4 py-3 text-sm <%= destroyed ? 'bg-red-50/40' : 'hover:bg-gray-50' %> space-y-2.5">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div class="space-y-1">
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="font-bold <%= destroyed ? 'line-through text-red-800' : 'text-gray-900' %>"><%= weapon.name %></span>
-        <% if destroyed %>
-          <span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
-            Destroyed (0 HP)
+<li id="<%= dom_id(weapon) %>" class="px-4 py-3 text-sm <%= destroyed ? 'bg-red-50/40' : 'hover:bg-gray-50' %> space-y-2.5 min-w-0">
+  <%# Band 1: Header, Status Badges & Meta %>
+  <div class="space-y-1 min-w-0">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="font-bold <%= destroyed ? 'line-through text-red-800' : 'text-gray-900' %>"><%= weapon.name %></span>
+      <% if destroyed %>
+        <span class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+          Destroyed (0 HP)
+        </span>
+      <% elsif ready %>
+        <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
+          Ready
+        </span>
+      <% else %>
+        <span class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
+          <%= weapon.profile[:label] || weapon.name %> · Step <%= weapon.reload_step_index + 1 %>/<%= weapon.steps.length %>: <%= step[:label] %> (<%= weapon.reload_step_rounds %>/<%= step[:rounds] %> rd · <%= weapon.rounds_remaining %> left)
+        </span>
+        <% if step[:dc] %>
+          <span class="rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-xs font-mono text-sky-800">
+            DC <%= step[:dc] %> <%= step[:skill].to_s.humanize %> (+<%= weapon.max_aid_another_bonus %> Aid)
           </span>
-        <% elsif ready %>
-          <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
-            Ready
-          </span>
-        <% else %>
-          <span class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">
-            <%= weapon.profile[:label] || weapon.name %> · Step <%= weapon.reload_step_index + 1 %>/<%= weapon.steps.length %>: <%= step[:label] %> (<%= weapon.reload_step_rounds %>/<%= step[:rounds] %> rd · <%= weapon.rounds_remaining %> left)
-          </span>
-          <% if step[:dc] %>
-            <span class="rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-xs font-mono text-sky-800">
-              DC <%= step[:dc] %> <%= step[:skill].to_s.humanize %> (+<%= weapon.max_aid_another_bonus %> Aid)
-            </span>
-          <% end %>
         <% end %>
-        <span class="rounded px-1.5 py-0.5 text-xs font-semibold <%= weapon.mount_type == 'Heavy' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800' %>">
-          <%= weapon.mount_type %> Mount
-        </span>
-        <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-mono font-bold text-gray-800">
-          <%= weapon.damage %> (<%= weapon.critical %>)
-        </span>
-        <span class="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-mono text-blue-700">
-          Range <%= weapon.range_increment %>
-        </span>
-        <span class="rounded px-1.5 py-0.5 text-xs font-mono font-semibold <%= weapon.ammo_count.to_i > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-200' %>">
-          Ammo: <%= weapon.ammo_count %>
-        </span>
-      </div>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-gray-600">
-        <span>
-          <strong>Crew:</strong> <%= weapon.assigned_crew_count %> / <%= weapon.crew_required %> typical
-        </span>
-        <span><strong>Reload:</strong> <%= weapon.reload_actions %> full-round actions</span>
-        <span><strong>Hardness:</strong> <%= weapon.hardness %></span>
-        <% if weapon.notes.present? %>
-          <span class="italic text-gray-500"><%= weapon.notes %></span>
-        <% end %>
-      </div>
+      <% end %>
+      <span class="rounded px-1.5 py-0.5 text-xs font-semibold <%= weapon.mount_type == 'Heavy' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800' %>">
+        <%= weapon.mount_type %> Mount
+      </span>
+      <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-mono font-bold text-gray-800">
+        <%= weapon.damage %> (<%= weapon.critical %>)
+      </span>
+      <span class="rounded bg-blue-50 px-1.5 py-0.5 text-xs font-mono text-blue-700">
+        Range <%= weapon.range_increment %>
+      </span>
+      <span class="rounded px-1.5 py-0.5 text-xs font-mono font-semibold <%= weapon.ammo_count.to_i > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-red-50 text-red-700 border border-red-200' %>">
+        Ammo: <%= weapon.ammo_count %>
+      </span>
     </div>
-    <% if can_manage %>
-      <div class="inline-flex flex-wrap items-center gap-1.5 shrink-0">
-        <%= form_with url: update_crew_url.call(weapon), method: :patch, class: "inline-flex items-center gap-1" do |f| %>
-          <%= f.label :assigned_crew_count, "Crew", class: "text-xs text-gray-600" %>
-          <%= f.number_field :assigned_crew_count,
-                             value: weapon.assigned_crew_count,
-                             min: 0,
-                             max: 20,
-                             onchange: "this.form.requestSubmit()",
-                             class: "w-14 rounded border-gray-300 text-xs py-1 px-1.5 bg-white font-mono" %>
-        <% end %>
-        <% if ready %>
-          <%= button_to "Fire (-1)",
-                        fire_url.call(weapon),
-                        method: :post,
-                        disabled: destroyed || no_crew || weapon.ammo_count.to_i <= 0,
-                        class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-amber-500 disabled:opacity-40 cursor-pointer" %>
-        <% else %>
-          <%= button_to "+1 Rd Reload",
+
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-gray-600">
+      <span><strong>Crew:</strong> <%= weapon.assigned_crew_count %> / <%= weapon.crew_required %> typical</span>
+      <span><strong>Reload:</strong> <%= weapon.reload_actions %> full-round actions</span>
+      <span><strong>Hardness:</strong> <%= weapon.hardness %></span>
+      <% if weapon.notes.present? %>
+        <span class="italic text-gray-500"><%= weapon.notes %></span>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Band 2: Full-width Wrapping Actions Row %>
+  <% if can_manage %>
+    <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-100 w-full min-w-0">
+      <% if ready %>
+        <%= button_to "Fire (-1)",
+                      fire_url.call(weapon),
+                      method: :post,
+                      disabled: destroyed || no_crew || weapon.ammo_count.to_i <= 0,
+                      class: "rounded bg-amber-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-amber-500 disabled:opacity-40 cursor-pointer" %>
+      <% else %>
+        <%= button_to "+1 Rd Reload",
+                      advance_reload_url.call(weapon),
+                      method: :post,
+                      params: { check_passed: "1" },
+                      disabled: destroyed || no_crew,
+                      class: "rounded bg-sky-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-sky-500 disabled:opacity-40 cursor-pointer" %>
+        <% if step[:dc] %>
+          <%= button_to "Fail Check",
                         advance_reload_url.call(weapon),
                         method: :post,
-                        params: { check_passed: "1" },
+                        params: { check_passed: "0" },
                         disabled: destroyed || no_crew,
-                        class: "rounded bg-sky-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-sky-500 disabled:opacity-40 cursor-pointer" %>
-          <% if step[:dc] %>
-            <%= button_to "Fail Check",
-                          advance_reload_url.call(weapon),
-                          method: :post,
-                          params: { check_passed: "0" },
-                          disabled: destroyed || no_crew,
-                          class: "rounded bg-amber-50 border border-amber-300 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 cursor-pointer" %>
+                        class: "rounded bg-amber-50 border border-amber-300 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-40 cursor-pointer" %>
+        <% end %>
+         <% if assigned_npcs.any? %>
+          <%
+            mod_label = lambda do |npc|
+              next nil unless step[:skill]
+
+              mod = npc.reload_modifier_for(step[:skill])
+              mod >= 0 ? "+#{mod}" : mod.to_s
+            end
+            initial_mod = mod_label.call(assigned_npcs.first)
+            initial_attempt_label = initial_mod ? "Attempt Step (#{initial_mod})" : "Attempt Step"
+          %>
+          <%= form_with url: attempt_reload_url.call(weapon),
+                        method: :post,
+                        class: "flex flex-wrap items-center gap-1 max-w-full" do |f| %>
+            <%= f.select :npc_id,
+                         options_for_select(
+                           assigned_npcs.map do |npc|
+                             formatted = mod_label.call(npc)
+                             [npc.name, npc.id, { data: { mod: formatted.to_s } }]
+                           end
+                         ),
+                         {},
+                         disabled: destroyed,
+                         onchange: "const mod = this.selectedOptions[0]?.dataset.mod; const btn = this.form.querySelector('[data-attempt-submit]'); if (btn) btn.value = mod ? `Attempt Step (${mod})` : 'Attempt Step';",
+                         class: "max-w-[180px] rounded border-gray-300 text-xs py-1 pl-1.5 pr-6 bg-white" %>
+            <%= f.submit initial_attempt_label,
+                         disabled: destroyed,
+                         data: { attempt_submit: true },
+                         class: "rounded bg-emerald-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-500 disabled:opacity-40 cursor-pointer" %>
           <% end %>
         <% end %>
-        <%= button_to "+10 Ammo",
-                      reload_url.call(weapon),
-                      method: :post,
-                      params: { amount: 10 },
-                      class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer" %>
-        <button type="button"
-                onclick="document.getElementById('weapon-hp-drawer-<%= weapon.id %>').classList.toggle('hidden')"
-                class="rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer">
-          Hit / Repair
-        </button>
-        <%= button_to "Unmount",
-                      weapon_url.call(weapon),
-                      method: :delete,
-                      data: { turbo_confirm: "Unmount #{weapon.name} from #{vehicle.name}?" },
-                      class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
-      </div>
+      <% end %>
+      <%= button_to "+10 Ammo",
+                    reload_url.call(weapon),
+                    method: :post,
+                    params: { amount: 10 },
+                    class: "rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer" %>
+      <button type="button"
+              onclick="document.getElementById('weapon-hp-drawer-<%= weapon.id %>').classList.toggle('hidden')"
+              class="rounded bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-200 cursor-pointer">
+        Hit / Repair
+      </button>
+      <%= button_to "Unmount",
+                    weapon_url.call(weapon),
+                    method: :delete,
+                    data: { turbo_confirm: "Unmount #{weapon.name} from #{vehicle.name}?" },
+                    class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
+    </div>
+  <% end %>
+  <%# Band 3: Assigned Crew & Assignment Picker %>
+  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs w-full min-w-0">
+    <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+      <span class="font-bold uppercase tracking-wider text-gray-500">Assigned Crew:</span>
+      <% if assigned_npcs.any? %>
+        <% assigned_npcs.each do |npc| %>
+          <span class="inline-flex items-center gap-1 rounded bg-gray-100 border border-gray-300 px-2 py-0.5 text-gray-800">
+            <span><%= npc.name %></span>
+            <% if can_manage %>
+              <%= button_to "×",
+                            unassign_npc_url.call(weapon, npc),
+                            method: :delete,
+                            title: "Unassign #{npc.name}",
+                            class: "text-gray-500 hover:text-red-600 font-bold leading-none cursor-pointer" %>
+            <% end %>
+          </span>
+        <% end %>
+      <% else %>
+        <span class="italic text-gray-400">None assigned</span>
+      <% end %>
+    </div>
+
+    <% if can_manage && assignable_npcs.any? %>
+      <%= form_with url: assign_npc_url.call(weapon),
+                    method: :patch,
+                    class: "flex flex-wrap items-center gap-1 max-w-full" do |f| %>
+        <%= f.select :npc_id,
+                     options_for_select(assignable_npcs.map { |n| ["#{n.name}#{n.vehicle_weapon_id.present? ? ' (reassign)' : ''}", n.id] }),
+                     { include_blank: "Assign crew…" },
+                     class: "max-w-[180px] rounded border-gray-300 text-xs py-0.5 pl-1.5 pr-6 bg-white" %>
+        <%= f.submit "Assign",
+                     class: "rounded bg-gray-800 px-2 py-0.5 text-xs font-semibold text-white hover:bg-gray-700 cursor-pointer" %>
+      <% end %>
     <% end %>
   </div>
-  <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs">
-    <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
-      <span class="font-bold uppercase tracking-wider text-gray-500 shrink-0">Weapon HP:</span>
-      <div class="w-32 sm:w-44 h-2 bg-gray-200 rounded-full overflow-hidden">
+
+  <%# Band 4: Dedicated Non-Shrinking Weapon HP Bar %>
+  <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-xs w-full min-w-0">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <span class="font-bold uppercase tracking-wider text-gray-500 whitespace-nowrap">Weapon HP:</span>
+      <div class="w-40 sm:w-48 h-2.5 shrink-0 bg-gray-200 rounded-full overflow-hidden">
         <div class="h-full <%= w_bar_color %> transition-all duration-150" style="width: <%= w_pct %>%"></div>
       </div>
-      <span class="font-mono font-bold <%= destroyed ? 'text-red-700' : 'text-gray-900' %>">
+      <span class="font-mono font-bold whitespace-nowrap <%= destroyed ? 'text-red-700' : 'text-gray-900' %>">
         <%= w_cur %> / <%= w_max %> hp
       </span>
     </div>
+
     <% if can_manage %>
-      <div class="inline-flex items-center gap-1 shrink-0">
+      <div class="flex flex-wrap items-center gap-1">
         <%= button_to "-5",
                       adjust_hp_url.call(weapon),
                       method: :patch,
@@ -139,6 +212,7 @@
       </div>
     <% end %>
   </div>
+
   <% if can_manage %>
     <div id="weapon-hp-drawer-<%= weapon.id %>" class="hidden pt-2.5 border-t border-gray-200 bg-gray-50 -mx-4 -mb-3 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
       <span class="font-bold uppercase tracking-wider text-gray-700">Apply Custom Hit / Repair to <%= weapon.name %>:</span>

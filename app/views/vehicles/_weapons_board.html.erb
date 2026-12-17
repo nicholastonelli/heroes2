@@ -32,6 +32,15 @@
   update_crew_url = local_assigns.fetch(:update_crew_url) do
     ->(w) { polymorphic_path([:update_crew, *parent_chain, w]) }
   end
+  attempt_reload_url = local_assigns.fetch(:attempt_reload_url) do
+    ->(w) { polymorphic_path([:attempt_reload, *parent_chain, w]) }
+  end
+  assign_npc_url = local_assigns.fetch(:assign_npc_url) do
+    ->(w) { polymorphic_path([:assign_npc, *parent_chain, w]) }
+  end
+  unassign_npc_url = local_assigns.fetch(:unassign_npc_url) do
+    ->(w, npc) { polymorphic_path([:unassign_npc, *parent_chain, w], npc_id: npc.id) }
+  end
 %>
 
 <div class="space-y-4">
@@ -60,7 +69,10 @@
                      weapon_url: weapon_url,
                      adjust_hp_url: adjust_hp_url,
                      advance_reload_url: advance_reload_url,
-                     update_crew_url: update_crew_url
+                     attempt_reload_url: attempt_reload_url,
+                     update_crew_url: update_crew_url,
+                     assign_npc_url: assign_npc_url,
+                     unassign_npc_url: unassign_npc_url
                    } %>
       <% end %>
     </ul>

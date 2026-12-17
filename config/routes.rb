@@ -18,8 +18,11 @@ Rails.application.routes.draw do
     resources :vehicle_weapons, only: [ :create, :update, :destroy ] do
       member do
         post :advance_reload
+        post :attempt_reload
         post :fire
         patch :update_crew
+        patch :assign_npc
+        delete :unassign_npc
         post :reload_ammo
         patch :adjust_hp
       end
