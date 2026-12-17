@@ -18,7 +18,7 @@ class VehicleWeapon < ApplicationRecord
       critical: "19-20/x2",
       range_increment: "120 ft.",
       crew_required: 1,
-      reload_actions: 2,
+      reload_actions: 3,
       max_hp: 50,
       hardness: 5,
       ammo_count: 20,
@@ -46,7 +46,7 @@ class VehicleWeapon < ApplicationRecord
       critical: "20/x2",
       range_increment: "150 ft. (100 ft. min)",
       crew_required: 2,
-      reload_actions: 3,
+      reload_actions: 5,
       max_hp: 50,
       hardness: 5,
       ammo_count: 15,
@@ -88,7 +88,7 @@ class VehicleWeapon < ApplicationRecord
       critical: "20/x3",
       range_increment: "150 ft.",
       crew_required: 3,
-      reload_actions: 4,
+      reload_actions: 5,
       max_hp: 90,
       hardness: 10,
       ammo_count: 20,
@@ -102,7 +102,7 @@ class VehicleWeapon < ApplicationRecord
       critical: "20/x3",
       range_increment: "200 ft.",
       crew_required: 4,
-      reload_actions: 8,
+      reload_actions: 9,
       max_hp: 90,
       hardness: 10,
       ammo_count: 20,
@@ -111,54 +111,93 @@ class VehicleWeapon < ApplicationRecord
     }
   ].freeze
 
+  PROFILE_ALIASES = {
+    "light_ballista" => "ballista"
+  }.freeze
+
   RELOAD_PROFILES = {
-  "ballista" => {
-    typical_crew: 1,
-    steps: [
-      { key: :wind_half, label: "Wind to half-cock", rounds: 1, skill: :strength, dc: 10 },
-      { key: :wind_full, label: "Wind to full-cock", rounds: 1, skill: :strength, dc: 10 },
-      { key: :load_bolt, label: "Load bolt",         rounds: 1, skill: nil,       dc: nil }
-    ]
-  },
-  "light_catapult" => {
-    typical_crew: 2,
-    steps: [
-      { key: :wind_half,  label: "Wind to half-cock", rounds: 1, skill: :strength,         dc: 10 },
-      { key: :wind_full,  label: "Wind to full-cock", rounds: 1, skill: :strength,         dc: 10 },
-      { key: :load_stone, label: "Load stone",        rounds: 1, skill: :siege_engineer,   dc: 15 },
-      { key: :aim,        label: "Aim",               rounds: 2, skill: nil,               dc: nil }
-    ]
-  },
-  "light_bombard" => {
-    typical_crew: 4,
-    steps: [
-      { key: :swab,   label: "Swab out bore",        rounds: 1, skill: :siege_engineer, dc: 10 },
-      { key: :powder, label: "Load powder and wad",  rounds: 1, skill: :siege_engineer, dc: 15 },
-      { key: :shot,   label: "Load stone shot",      rounds: 1, skill: :strength,       dc: 10 },
-      { key: :tamp,   label: "Tamp the shot",        rounds: 1, skill: :strength,       dc: 10 },
-      { key: :aim,    label: "Aim",                  rounds: 1, skill: nil,             dc: nil }
-    ]
-  },
-  "great_bombard" => {
-    typical_crew: 4,
-    steps: [
-      { key: :swab,   label: "Swab out bore",        rounds: 1, skill: :siege_engineer, dc: 10 },
-      { key: :powder, label: "Load powder and wad",  rounds: 2, skill: :siege_engineer, dc: 15 },
-      { key: :shot,   label: "Load stone shot",      rounds: 2, skill: :strength,       dc: 10 },
-      { key: :tamp,   label: "Tamp the shot",        rounds: 2, skill: :strength,       dc: 10 },
-      { key: :aim,    label: "Aim",                  rounds: 2, skill: nil,             dc: nil }
-    ]
-  }
-}.freeze
+    "ballista" => {
+      label: "Ballista",
+      typical_crew: 1,
+      steps: [
+        { key: :wind_half, label: "Wind to half-cock", rounds: 1, skill: :strength, dc: 10 },
+        { key: :wind_full, label: "Wind to full-cock", rounds: 1, skill: :strength, dc: 10 },
+        { key: :load_bolt, label: "Load bolt",         rounds: 1, skill: nil,       dc: nil }
+      ]
+    },
+    "heavy_ballista" => {
+      label: "Heavy Ballista",
+      typical_crew: 3,
+      steps: [
+        { key: :wind_half, label: "Wind to half-cock", rounds: 1, skill: :strength, dc: 10 },
+        { key: :wind_full, label: "Wind to full-cock", rounds: 2, skill: :strength, dc: 12 },
+        { key: :load_bolt, label: "Load heavy bolt",   rounds: 1, skill: nil,       dc: nil }
+      ]
+    },
+    "springal" => {
+      label: "Springal",
+      typical_crew: 2,
+      steps: [
+        { key: :wind_half,  label: "Tension torsion arms", rounds: 1, skill: :strength,       dc: 10 },
+        { key: :wind_full,  label: "Lock trigger frame",   rounds: 1, skill: :strength,       dc: 10 },
+        { key: :load_darts, label: "Load dart rack",       rounds: 1, skill: :siege_engineer, dc: 12 },
+        { key: :aim,        label: "Aim cone",             rounds: 1, skill: nil,             dc: nil }
+      ]
+    },
+    "light_catapult" => {
+      label: "Light Catapult",
+      typical_crew: 2,
+      steps: [
+        { key: :wind_half,  label: "Wind to half-cock", rounds: 1, skill: :strength,       dc: 10 },
+        { key: :wind_full,  label: "Wind to full-cock", rounds: 1, skill: :strength,       dc: 10 },
+        { key: :load_stone, label: "Load stone",        rounds: 1, skill: :siege_engineer, dc: 15 },
+        { key: :aim,        label: "Aim",               rounds: 2, skill: nil,             dc: nil }
+      ]
+    },
+    "heavy_catapult" => {
+      label: "Heavy Catapult",
+      typical_crew: 4,
+      steps: [
+        { key: :wind_half,  label: "Wind to half-cock", rounds: 1, skill: :strength,       dc: 12 },
+        { key: :wind_full,  label: "Wind to full-cock", rounds: 1, skill: :strength,       dc: 12 },
+        { key: :load_stone, label: "Load heavy stone",  rounds: 1, skill: :siege_engineer, dc: 15 },
+        { key: :aim,        label: "Aim",               rounds: 2, skill: nil,             dc: nil }
+      ]
+    },
+    "light_bombard" => {
+      label: "Light Bombard",
+      typical_crew: 4,
+      steps: [
+        { key: :swab,   label: "Swab out bore",       rounds: 1, skill: :siege_engineer, dc: 10 },
+        { key: :powder, label: "Load powder and wad", rounds: 1, skill: :siege_engineer, dc: 15 },
+        { key: :shot,   label: "Load stone shot",     rounds: 1, skill: :strength,       dc: 10 },
+        { key: :tamp,   label: "Tamp the shot",       rounds: 1, skill: :strength,       dc: 10 },
+        { key: :aim,    label: "Aim",                 rounds: 1, skill: nil,             dc: nil }
+      ]
+    },
+    "great_bombard" => {
+      label: "Great Bombard",
+      typical_crew: 4,
+      steps: [
+        { key: :swab,   label: "Swab out bore",       rounds: 1, skill: :siege_engineer, dc: 10 },
+        { key: :powder, label: "Load powder and wad", rounds: 2, skill: :siege_engineer, dc: 15 },
+        { key: :shot,   label: "Load stone shot",     rounds: 2, skill: :strength,       dc: 10 },
+        { key: :tamp,   label: "Tamp the shot",       rounds: 2, skill: :strength,       dc: 10 },
+        { key: :aim,    label: "Aim",                 rounds: 2, skill: nil,             dc: nil }
+      ]
+    }
+  }.freeze
 
   def profile
-    key = name.to_s.parameterize(separator: "_")
-    RELOAD_PROFILES.fetch(key) do
-      {
-        typical_crew: crew_required.to_i,
-        steps: [ { key: :reload, label: "Reload", rounds: [ reload_actions.to_i, 1 ].max, skill: nil, dc: nil } ]
-      }
-    end
+    base_name = name.to_s.sub(/\s*\(.*?\)\s*\z/, "")
+    key = base_name.parameterize(separator: "_")
+    resolved_key = RELOAD_PROFILES.key?(key) ? key : PROFILE_ALIASES[key]
+
+    RELOAD_PROFILES[resolved_key] || {
+      label: name.presence || "Siege Weapon",
+      typical_crew: crew_required.to_i,
+      steps: [ { key: :reload, label: "Reload", rounds: [ reload_actions.to_i, 1 ].max, skill: nil, dc: nil } ]
+    }
   end
 
   def steps

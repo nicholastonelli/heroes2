@@ -1,19 +1,39 @@
 <%
-  can_manage = character.present? ? can_manage_character?(character) : authenticated?
-  weapons = vehicle.vehicle_weapons.order(:mount_type, :name)
-  create_url    = character.present? ? character_vehicle_vehicle_weapons_path(character, vehicle) : vehicle_vehicle_weapons_path(vehicle)
-  weapon_url    = ->(w) { character.present? ? character_vehicle_vehicle_weapon_path(character, vehicle, w) : vehicle_vehicle_weapon_path(vehicle, w) }
-  fire_url      = ->(w) { character.present? ? fire_character_vehicle_vehicle_weapon_path(character, vehicle, w) : fire_vehicle_vehicle_weapon_path(vehicle, w) }
-  reload_url    = ->(w) { character.present? ? reload_ammo_character_vehicle_vehicle_weapon_path(character, vehicle, w) : reload_ammo_vehicle_vehicle_weapon_path(vehicle, w) }
-  adjust_hp_url = ->(w) { character.present? ? adjust_hp_character_vehicle_vehicle_weapon_path(character, vehicle, w) : adjust_hp_vehicle_vehicle_weapon_path(vehicle, w) }
-  has_open_mounts = vehicle.available_light_mounts > 0 || vehicle.available_heavy_mounts > 0
+  character = local_assigns.fetch(:character, vehicle.character)
+  can_manage = local_assigns.fetch(:can_manage) do
+    character.present? ? can_manage_character?(character) : authenticated?
+  end
+  weapons = local_assigns.fetch(:weapons) do
+    vehicle.vehicle_weapons.order(:mount_type, :name)
+  end
+  has_open_mounts = local_assigns.fetch(:has_open_mounts) do
+    vehicle.available_light_mounts.to_i > 0 || vehicle.available_heavy_mounts.to_i > 0
+  end
+  parent_chain = character.present? ? [character, vehicle] : [vehicle]
+
+  create_url = local_assigns.fetch(:create_url) do
+    polymorphic_path([*parent_chain, :vehicle_weapons])
+  end
+  weapon_url = local_assigns.fetch(:weapon_url) do
+    ->(w) { polymorphic_path([*parent_chain, w]) }
+  end
+  fire_url = local_assigns.fetch(:fire_url) do
+    ->(w) { polymorphic_path([:fire, *parent_chain, w]) }
+  end
+  reload_url = local_assigns.fetch(:reload_url) do
+    ->(w) { polymorphic_path([:reload_ammo, *parent_chain, w]) }
+  end
+  adjust_hp_url = local_assigns.fetch(:adjust_hp_url) do
+    ->(w) { polymorphic_path([:adjust_hp, *parent_chain, w]) }
+  end
   advance_reload_url = local_assigns.fetch(:advance_reload_url) do
-    ->(w) { advance_reload_vehicle_weapon_path(w) }
+    ->(w) { polymorphic_path([:advance_reload, *parent_chain, w]) }
   end
   update_crew_url = local_assigns.fetch(:update_crew_url) do
-    ->(w) { update_crew_vehicle_weapon_path(w) }
+    ->(w) { polymorphic_path([:update_crew, *parent_chain, w]) }
   end
 %>
+
 <div class="space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
     <div class="flex flex-wrap items-center gap-3">
@@ -26,35 +46,28 @@
       </span>
     </div>
   </div>
+
   <% if weapons.any? %>
     <ul class="divide-y divide-gray-200 border-2 border-gray-900 rounded-lg bg-white overflow-hidden">
-      <%
-        advance_reload_url = local_assigns.fetch(:advance_reload_url) do
-          ->(w) { polymorphic_path([:advance_reload, vehicle, w]) }
-        end
-        update_crew_url = local_assigns.fetch(:update_crew_url) do
-          ->(w) { polymorphic_path([:update_crew, vehicle, w]) }
-        end
-      %>
       <% weapons.each do |weapon| %>
         <%= render partial: "vehicles/weapon_item",
-             locals: {
-               weapon: weapon,
-               vehicle: vehicle,
-               can_manage: can_manage,
-               fire_url: fire_url,
-               reload_url: reload_url,
-               weapon_url: weapon_url,
-               adjust_hp_url: adjust_hp_url,
-               advance_reload_url: advance_reload_url,
-               update_crew_url: update_crew_url
-             } 
-             %>
+                   locals: {
+                     weapon: weapon,
+                     vehicle: vehicle,
+                     can_manage: can_manage,
+                     fire_url: fire_url,
+                     reload_url: reload_url,
+                     weapon_url: weapon_url,
+                     adjust_hp_url: adjust_hp_url,
+                     advance_reload_url: advance_reload_url,
+                     update_crew_url: update_crew_url
+                   } %>
       <% end %>
     </ul>
   <% else %>
     <p class="text-sm italic text-gray-400">No siege weapons currently installed on this vessel's mounts.</p>
   <% end %>
+
   <% if can_manage && has_open_mounts %>
     <div class="border-2 border-gray-900 rounded-lg p-4 bg-gray-50 space-y-3 text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -63,11 +76,11 @@
                   const d = JSON.parse(this.value);
                   const f = this.closest('div').nextElementSibling;
                   Object.entries(d).forEach(([k, v]) => {
-          const el = f.querySelector(`[name='vehicle_weapon[${k}]']`);
-          if (el) el.value = v;
-          });
-          }"
-          class="w-full sm:w-80 rounded border-gray-300 text-xs bg-white">
+                    const el = f.querySelector(`[name='vehicle_weapon[${k}]']`);
+                    if (el) el.value = v;
+                  });
+                }"
+                class="w-full sm:w-80 rounded border-gray-300 text-xs bg-white">
           <option value="">-- Quick-Fill Siege Engine Preset --</option>
           <% VehicleWeapon::SRD_CATALOG.group_by { |w| w[:mount_type] }.each do |mtype, items| %>
             <optgroup label="<%= mtype %> Mounts">
@@ -78,6 +91,7 @@
           <% end %>
         </select>
       </div>
+
       <%= form_with model: [vehicle, VehicleWeapon.new], url: create_url, class: "grid grid-cols-2 sm:grid-cols-6 gap-3 items-end" do |f| %>
         <div class="col-span-2">
           <%= f.label :name, "Weapon Name", class: "block text-xs font-medium text-gray-700" %>

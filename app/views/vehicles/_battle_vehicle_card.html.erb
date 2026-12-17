@@ -92,15 +92,14 @@
         </div>
       </div>
 
- 
       <% if hull_sections.size >= 4 %>
-      <div class="grid grid-cols-2 gap-3 text-center text-[11px] font-bold uppercase tracking-wider text-gray-500">
-        <div class="rounded bg-gray-100 py-1 border border-gray-300">Port Side (Left) &bull; Bow &rarr; Stern</div>
-        <div class="rounded bg-gray-100 py-1 border border-gray-300">Starboard Side (Right) &bull; Bow &rarr; Stern</div>
-      </div>
+        <div class="grid grid-cols-2 gap-3 text-center text-[11px] font-bold uppercase tracking-wider text-gray-500">
+          <div class="rounded bg-gray-100 py-1 border border-gray-300">Port Side (Left) &bull; Bow &rarr; Stern</div>
+          <div class="rounded bg-gray-100 py-1 border border-gray-300">Starboard Side (Right) &bull; Bow &rarr; Stern</div>
+        </div>
       <% end %>
 
-       <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-2 gap-2">
         <% hull_sections.each_with_index do |sec_hp, idx| %>
           <%
             side_label =
@@ -213,70 +212,21 @@
       </span>
     </div>
 
-    <%# Mounted Siege Weapons with Live HP Controls %>
-    <div class="pt-2 border-t border-gray-200 space-y-2">
-      <span class="block font-bold uppercase tracking-wider text-gray-500">
-        Mounted Siege Weapons (<%= weapons.size %>)
-      </span>
-
-      <% if weapons.any? %>
-        <ul class="divide-y divide-gray-200 rounded border border-gray-300 bg-gray-50 overflow-hidden">
-          <% weapons.each do |w| %>
-            <%
-              w_max = [w.max_hp.to_i, 1].max
-              w_cur = w.current_hp.to_i
-              w_pct = ((w_cur.to_f / w_max) * 100).clamp(0, 100)
-              w_destroyed = w.destroyed?
-              w_bar = w_destroyed ? "bg-red-600" : (w_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
-            %>
-            <li class="px-3 py-2 space-y-1.5 <%= 'bg-red-50/50' if w_destroyed %>">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <span class="font-bold text-gray-900"><%= w.name %></span>
-                  <span class="ml-1 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700">
-                    <%= w.mount_type %>
-                  </span>
-                  <span class="ml-1 font-mono text-gray-600">
-                    <%= w.damage %> (<%= w.critical %>)
-                  </span>
-                </div>
-
-                <div class="font-mono text-[11px] shrink-0 <%= w_destroyed ? 'font-bold text-red-700' : 'text-gray-700' %>">
-                  HP <%= w_cur %>/<%= w.max_hp %> <%= "(Destroyed)" if w_destroyed %> · Hrd <%= w.hardness %> · Ammo <%= w.ammo_count %>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex-1 min-w-[120px] h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                  <div class="h-full <%= w_bar %>" style="width: <%= w_pct %>%"></div>
-                </div>
-
-                <% if can_manage %>
-                  <div class="inline-flex items-center gap-1 shrink-0">
-                    <%= button_to "-5",
-                                  battle_adjust_hp_vehicle_path(vehicle),
-                                  method: :patch,
-                                  params: { target: "weapon", weapon_id: w.id, delta: -5, apply_hardness: "0" },
-                                  class: "rounded bg-red-50 border border-red-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
-                    <%= button_to "-1",
-                                  battle_adjust_hp_vehicle_path(vehicle),
-                                  method: :patch,
-                                  params: { target: "weapon", weapon_id: w.id, delta: -1, apply_hardness: "0" },
-                                  class: "rounded bg-red-50 border border-red-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-100 cursor-pointer" %>
-                    <%= button_to "+5",
-                                  battle_adjust_hp_vehicle_path(vehicle),
-                                  method: :patch,
-                                  params: { target: "weapon", weapon_id: w.id, delta: 5 },
-                                  class: "rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer" %>
-                  </div>
-                <% end %>
-              </div>
-            </li>
-          <% end %>
-        </ul>
-      <% else %>
-        <p class="italic text-gray-400">No siege weapons mounted.</p>
-      <% end %>
+    <%# Mounted Siege Weapons via _weapons_board & _weapon_item %>
+    <div class="pt-2 border-t border-gray-200">
+      <%= render partial: "vehicles/weapons_board",
+                 locals: {
+                   vehicle: vehicle,
+                   weapons: weapons,
+                   can_manage: can_manage,
+                   has_open_mounts: false,
+                   fire_url: ->(w) { polymorphic_path([ :fire, vehicle, w ]) },
+                   reload_url: ->(w) { polymorphic_path([ :reload_ammo, vehicle, w ]) },
+                   weapon_url: ->(w) { polymorphic_path([ vehicle, w ]) },
+                   adjust_hp_url: ->(w) { polymorphic_path([ :adjust_hp, vehicle, w ]) },
+                   advance_reload_url: ->(w) { polymorphic_path([ :advance_reload, vehicle, w ]) },
+                   update_crew_url: ->(w) { polymorphic_path([ :update_crew, vehicle, w ]) }
+                 } %>
     </div>
   </div>
 </div>
