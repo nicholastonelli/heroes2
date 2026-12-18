@@ -94,8 +94,9 @@
         </ul>
       </li>
       <%# Dynamic Party Roster %>
+      <% party_roster_open = controller_name == "characters" && action_name == "show" %>
       <li>
-        <details class="group">
+        <details <%= "open" if party_roster_open %> class="group">
           <summary class="flex items-center justify-between text-xs/6 font-semibold text-gray-400 hover:text-white cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <span>Party Roster</span>
             <svg class="size-4 shrink-0 text-gray-500 transition-transform duration-150 group-open:rotate-90 group-hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
@@ -118,8 +119,9 @@
       </li>
 
       <%# Rulebook & Gear %>
+      <% rulebook_open = %w[items special_abilities feats slot_types].include?(controller_name) || current_page?(new_character_path) %>
       <li>
-        <details class="group">
+        <details <%= "open" if rulebook_open %> class="group">
           <summary class="flex items-center justify-between text-xs/6 font-semibold text-gray-400 hover:text-white cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <span>Rulebook &amp; Gear</span>
             <svg class="size-4 shrink-0 text-gray-500 transition-transform duration-150 group-open:rotate-90 group-hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">

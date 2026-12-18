@@ -42,6 +42,65 @@
                     class: "font-semibold text-gray-700 hover:text-gray-900 underline" %>
       <% end %>
     </div>
+
+    <%
+      filter_url = is_nested ? character_character_items_path(@character) : character_items_path
+      has_filters = params[:q].present? || params[:slot_category].present? || params[:status].present? || (!is_nested && params[:character_id].present?)
+    %>
+    <div class="px-5 py-3 bg-gray-50 text-xs">
+      <%= form_with url: filter_url, method: :get, class: "flex flex-wrap items-end gap-2.5" do %>
+        <div class="flex-1 min-w-[180px]">
+          <%= label_tag :q, "Search Item or Notes", class: "block font-medium text-gray-700" %>
+          <%= text_field_tag :q,
+                             params[:q],
+                             placeholder: "e.g., Cutlass, Spyglass, +1…",
+                             class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <% unless is_nested %>
+          <div class="min-w-[160px]">
+            <%= label_tag :character_id, "Character", class: "block font-medium text-gray-700" %>
+            <%= select_tag :character_id,
+                           options_from_collection_for_select(@characters, :id, :name, params[:character_id]),
+                           include_blank: "All Characters",
+                           class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+          </div>
+        <% end %>
+
+        <div class="min-w-[160px]">
+          <%= label_tag :slot_category, "Slot Category", class: "block font-medium text-gray-700" %>
+          <%= select_tag :slot_category,
+                         options_for_select(
+                           @slot_categories.map { |c| [c.titleize, c] } + [["Gear / Consumable", "unslotted"]],
+                           params[:slot_category]
+                         ),
+                         include_blank: "All Categories",
+                         class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <div class="min-w-[140px]">
+          <%= label_tag :status, "Status", class: "block font-medium text-gray-700" %>
+          <%= select_tag :status,
+                         options_for_select(
+                           [["Equipped", "equipped"], ["Unequipped", "unequipped"]],
+                           params[:status]
+                         ),
+                         include_blank: "All Statuses",
+                         class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+
+        <div class="inline-flex items-center gap-1.5">
+          <%= submit_tag "Filter",
+                         class: "rounded bg-gray-900 px-3 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+          <% if has_filters %>
+            <%= link_to "Reset",
+                        filter_url,
+                        class: "rounded bg-gray-200 px-2.5 py-1.5 font-semibold text-gray-700 hover:bg-gray-300" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    
     <div class="p-5">
       <% if @character_items.any? %>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -109,22 +168,25 @@
                 <%= link_to "Inspect Item →",
                             show_path,
                             class: "text-xs font-bold uppercase tracking-wider text-gray-900 hover:text-blue-600" %>
-                <div class="inline-flex items-center gap-2">
-                  <%= link_to "Edit",
+                <% if can_manage %>
+                  <div class="inline-flex items-center gap-2">
+                    <%= link_to "Edit",
                                 edit_character_character_item_path(owner, ci),
                                 class: "rounded bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300" %>
-                  <%= button_to "Delete",
+                    <%= button_to "Delete",
                                   character_character_item_path(owner, ci),
                                   method: :delete,
                                   data: { turbo_confirm: "Remove #{ci.display_name} from #{owner.name}?" },
                                   class: "rounded bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100 cursor-pointer" %>
-                </div>
+                  </div>
+                <% end %>
               </div>
-            <% end %>
-          </div>
-        <% else %>
-          <p class="text-sm italic text-gray-400 text-center py-8">No character items recorded yet.</p>
-        <% end %>
-      </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm italic text-gray-400 text-center py-8">No character items recorded yet.</p>
+      <% end %>
     </div>
   </div>
+</div>
