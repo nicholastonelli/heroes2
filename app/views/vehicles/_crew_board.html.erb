@@ -105,7 +105,7 @@
           <div class="space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="font-bold text-sm text-gray-900 truncate"><%= npc.name %></div>
+                <%= link_to npc.name, npc_path(npc), class: "font-bold text-sm text-gray-900 truncate hover:underline" %>
                 <div class="text-[11px] font-semibold text-gray-600 truncate"><%= npc.role_name %></div>
               </div>
               <span class="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 border border-amber-200">

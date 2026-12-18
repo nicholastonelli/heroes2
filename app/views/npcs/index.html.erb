@@ -1,0 +1,140 @@
+<%
+  fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
+  total_daily_wage = @npcs.sum { |n| n.daily_wage_gp.to_f }
+%>
+
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-4 text-xs">
+  <%# Header & Payroll Summary %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-base font-bold text-gray-900">
+        <%= @character.present? ? "#{@character.name} — Crew & NPC Roster" : "All Crew & NPCs" %>
+      </h1>
+      <p class="text-gray-500">
+        <%= @npcs.size %> <%= "NPC".pluralize(@npcs.size) %> ·
+        <span class="font-mono font-semibold text-gray-700">
+          <%= number_with_precision(total_daily_wage, precision: 2, strip_insignificant_zeros: true) %> gp/day
+        </span> total wages
+      </p>
+    </div>
+
+    <% if @character.present? %>
+      <%= link_to "← #{@character.name}", character_path(@character), class: "font-semibold text-gray-600 hover:text-gray-900" %>
+    <% end %>
+
+    <%= link_to "+ New NPC",
+            (@character.present? ? new_character_npc_path(@character) : new_npc_path),
+            class: "rounded bg-gray-900 px-3 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800" %>
+  </div>
+
+  <%# Filter Bar %>
+  <div class="border-2 border-gray-900 rounded-lg bg-gray-50 p-3">
+    <%= form_with url: (@character.present? ? character_npcs_path(@character) : npcs_path),
+                  method: :get,
+                  class: "flex flex-wrap items-end gap-2.5" do %>
+      <div class="flex-1 min-w-[180px]">
+        <%= label_tag :q, "Search Name, Role, or Skill", class: "block font-medium text-gray-700" %>
+        <%= text_field_tag :q,
+                           params[:q],
+                           placeholder: "e.g., Gunner, Siege, Bosun…",
+                           class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+
+      <div class="min-w-[180px]">
+        <%= label_tag :vehicle_id, "Vessel", class: "block font-medium text-gray-700" %>
+        <%= select_tag :vehicle_id,
+                       options_from_collection_for_select(@vehicles, :id, :name, params[:vehicle_id]),
+                       include_blank: "All Vessels",
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5">
+        <%= submit_tag "Filter",
+                       class: "rounded bg-gray-900 px-3 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+        <% if params[:q].present? || params[:vehicle_id].present? %>
+          <%= link_to "Reset",
+                      (@character.present? ? character_npcs_path(@character) : npcs_path),
+                      class: "rounded bg-gray-200 px-2.5 py-1.5 font-semibold text-gray-700 hover:bg-gray-300" %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Roster Table %>
+  <% if @npcs.any? %>
+    <div class="border-2 border-gray-900 rounded-lg bg-white overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 text-left">
+        <thead class="bg-gray-900 text-white uppercase tracking-wider text-[11px]">
+          <tr>
+            <th class="px-3 py-2.5">Name / Role</th>
+            <th class="px-3 py-2.5">Employer</th>
+            <th class="px-3 py-2.5">Vessel &amp; Station</th>
+            <th class="px-3 py-2.5 text-center">HP / AC</th>
+            <th class="px-3 py-2.5 text-center">Siege Mod</th>
+            <th class="px-3 py-2.5 text-right">Wage</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          <% @npcs.each do |npc| %>
+            <% downed = npc.current_hp.to_i <= 0 %>
+            <tr class="<%= downed ? 'bg-red-50/40' : 'hover:bg-gray-50' %>">
+              <td class="px-3 py-2.5">
+                <div class="flex items-center gap-1.5">
+                  <%= link_to npc.name,
+                              npc_path(npc),
+                              class: "font-bold #{downed ? 'line-through text-red-800' : 'text-gray-900 hover:underline'}" %>
+                  <span class="rounded bg-gray-100 border border-gray-300 px-1.5 py-0.5 text-[10px] text-gray-700">
+                    <%= npc.assignment_status %>
+                  </span>
+                </div>
+                <div class="text-gray-500"><%= npc.role_name %> · <%= npc.race_class %></div>
+              </td>
+
+              <td class="px-3 py-2.5">
+                <% if npc.character.present? %>
+                  <%= link_to npc.character.name, character_path(npc.character), class: "font-medium text-gray-800 hover:underline" %>
+                <% else %>
+                  <span class="text-gray-400">—</span>
+                <% end %>
+              </td>
+
+              <td class="px-3 py-2.5 space-y-0.5">
+                <% if npc.vehicle.present? %>
+                  <div>
+                    <%= link_to npc.vehicle.name, vehicle_path(npc.vehicle), class: "font-semibold text-gray-900 hover:underline" %>
+                  </div>
+                  <% if npc.vehicle_weapon.present? %>
+                    <div class="text-gray-600">Station: <strong><%= npc.vehicle_weapon.name %></strong></div>
+                  <% else %>
+                    <div class="italic text-gray-400">Deck Duty</div>
+                  <% end %>
+                <% else %>
+                  <span class="italic text-gray-400">Unassigned</span>
+                <% end %>
+              </td>
+
+              <td class="px-3 py-2.5 text-center font-mono">
+                <span class="font-bold <%= downed ? 'text-red-700' : 'text-gray-900' %>">
+                  <%= npc.current_hp %>/<%= npc.max_hp %>
+                </span>
+                <span class="text-gray-500">· AC <%= npc.armor_class %></span>
+              </td>
+
+              <td class="px-3 py-2.5 text-center font-mono">
+                <span class="rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 text-sky-900">
+                  <%= fmt_signed.call(npc.reload_modifier_for(:siege_engineer)) %>
+                </span>
+              </td>
+
+              <td class="px-3 py-2.5 text-right font-mono text-gray-800">
+                <%= number_with_precision(npc.daily_wage_gp, precision: 2, strip_insignificant_zeros: true) %> gp
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="italic text-gray-500">No NPCs match the current filter.</p>
+  <% end %>
+</div>

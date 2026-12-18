@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_211743) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_161836) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -144,7 +144,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_211743) do
     t.string "assignment_status", default: "Aboard Ship"
     t.string "attack_bonus", default: "+1"
     t.string "category", default: "Sailors & Deckhands"
-    t.integer "character_id", null: false
+    t.integer "character_id"
     t.datetime "created_at", null: false
     t.integer "current_hp", default: 6, null: false
     t.decimal "daily_wage_gp", precision: 8, scale: 2, default: "0.3"

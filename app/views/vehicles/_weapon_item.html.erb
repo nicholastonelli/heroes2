@@ -148,7 +148,7 @@
       <% if assigned_npcs.any? %>
         <% assigned_npcs.each do |npc| %>
           <span class="inline-flex items-center gap-1 rounded bg-gray-100 border border-gray-300 px-2 py-0.5 text-gray-800">
-            <span><%= npc.name %></span>
+            <%= link_to npc.name, npc_path(npc), class: "text-xs text-gray-800 truncate hover:underline" %>
             <% if can_manage %>
               <%= button_to "×",
                             unassign_npc_url.call(weapon, npc),

@@ -1,0 +1,215 @@
+<%
+  can_manage = @npc.character.present? ? can_manage_character?(@npc.character) : authenticated?
+  fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
+  hp_pct = @npc.max_hp.to_i > 0 ? ((@npc.current_hp.to_f / @npc.max_hp) * 100).clamp(0, 100) : 0
+  hp_bar = @npc.current_hp.to_i <= 0 ? "bg-red-600" : (hp_pct <= 50 ? "bg-amber-500" : "bg-emerald-600")
+%>
+
+<div class="max-w-4xl mx-auto px-4 py-6 space-y-6 text-xs">
+  <%# Top Navigation %>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-3 text-gray-600">
+      <%= link_to "← All NPCs", npcs_path, class: "font-semibold hover:text-gray-900" %>
+      <% if @npc.vehicle.present? %>
+        <%= link_to "← #{@npc.vehicle.name}", vehicle_path(@npc.vehicle), class: "font-semibold hover:text-gray-900" %>
+      <% end %>
+      <% if @npc.character.present? %>
+        <%= link_to "← #{@npc.character.name}", character_path(@npc.character), class: "font-semibold hover:text-gray-900" %>
+      <% end %>
+    </div>
+
+    <% if can_manage %>
+      <div class="inline-flex items-center gap-2">
+        <%= link_to "Edit NPC",
+                    edit_npc_path(@npc),
+                    class: "rounded bg-gray-900 px-3 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800" %>
+        <%= button_to "Remove",
+                      npc_path(@npc),
+                      method: :delete,
+                      data: { turbo_confirm: "Remove #{@npc.name}?" },
+                      class: "rounded bg-red-50 border border-red-200 px-3 py-1.5 font-semibold text-red-700 hover:bg-red-100 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Main NPC Card %>
+  <div class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden">
+    <div class="bg-gray-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="space-y-0.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-base font-bold"><%= @npc.name %></h1>
+          <span class="rounded bg-gray-800 border border-gray-700 px-2 py-0.5 text-[11px] text-gray-300">
+            <%= @npc.assignment_status %>
+          </span>
+        </div>
+        <p class="text-gray-300"><%= @npc.role_name %> · <%= @npc.category %></p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="rounded bg-gray-800 border border-gray-700 px-2 py-0.5 font-medium text-gray-200">
+          <%= @npc.race_class %>
+        </span>
+        <% if @npc.daily_wage_gp.present? %>
+          <span class="rounded bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 font-mono font-semibold text-amber-200">
+            <%= number_with_precision(@npc.daily_wage_gp, precision: 2, strip_insignificant_zeros: true) %> gp/day
+          </span>
+        <% end %>
+      </div>
+    </div>
+
+    <div class="p-4 space-y-4">
+      <%# Combat & Saves Strip %>
+      <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-center">
+        <div class="rounded border border-gray-300 bg-gray-50 p-2 space-y-1">
+          <span class="block text-[10px] font-bold uppercase text-gray-500">HP</span>
+          <span class="block font-mono text-sm font-bold text-gray-900">
+            <%= @npc.current_hp %> / <%= @npc.max_hp %>
+          </span>
+          <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+            <div class="h-full <%= hp_bar %>" style="width: <%= hp_pct %>%"></div>
+          </div>
+        </div>
+
+        <div class="rounded border border-gray-300 bg-gray-50 p-2">
+          <span class="block text-[10px] font-bold uppercase text-gray-500">AC</span>
+          <span class="font-mono text-sm font-bold text-gray-900"><%= @npc.armor_class %></span>
+        </div>
+
+        <div class="rounded border border-gray-300 bg-gray-50 p-2">
+          <span class="block text-[10px] font-bold uppercase text-gray-500">Attack</span>
+          <span class="font-mono text-sm font-bold text-gray-900"><%= @npc.attack_bonus.presence || "—" %></span>
+        </div>
+
+        <div class="rounded border border-gray-300 bg-gray-50 p-2">
+          <span class="block text-[10px] font-bold uppercase text-gray-500">Damage</span>
+          <span class="font-mono text-sm font-bold text-gray-900"><%= @npc.weapon_damage.presence || "—" %></span>
+        </div>
+
+        <div class="rounded border border-gray-300 bg-gray-50 p-2">
+          <span class="block text-[10px] font-bold uppercase text-gray-500">Speed</span>
+          <span class="font-mono text-sm font-bold text-gray-900"><%= @npc.speed.presence || "—" %></span>
+        </div>
+
+        <div class="rounded border border-gray-300 bg-gray-50 p-2">
+          <span class="block text-[10px] font-bold uppercase text-gray-500">Fort / Ref / Will</span>
+          <span class="font-mono text-sm font-bold text-gray-900">
+            <%= fmt_signed.call(@npc.fort_save) %> / <%= fmt_signed.call(@npc.ref_save) %> / <%= fmt_signed.call(@npc.will_save) %>
+          </span>
+        </div>
+      </div>
+
+      <%# Employer, Vessel & Battle Station Assignment %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-200">
+        <div class="rounded border border-gray-200 bg-gray-50 p-3 space-y-2">
+          <div class="space-y-1">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-500">Employer &amp; Assigned Vessel</span>
+            <div class="text-gray-700">
+              <strong>Employer:</strong>
+              <% if @npc.character.present? %>
+                <%= link_to @npc.character.name, character_path(@npc.character), class: "font-semibold text-gray-900 hover:underline" %>
+              <% else %>
+                <span class="italic text-gray-400">Free Agent</span>
+              <% end %>
+            </div>
+            <div class="text-gray-700">
+              <strong>Vessel:</strong>
+              <% if @npc.vehicle.present? %>
+                <%= link_to @npc.vehicle.name, vehicle_path(@npc.vehicle), class: "font-bold text-gray-900 hover:underline" %>
+                <span class="text-gray-500">(<%= @npc.vehicle.size %> <%= @npc.vehicle.vehicle_type %>)</span>
+              <% else %>
+                <span class="italic text-gray-400">No vessel assigned</span>
+              <% end %>
+            </div>
+          </div>
+
+          <% if can_manage %>
+            <%= form_with model: @npc, url: npc_path(@npc), method: :patch, class: "space-y-2 pt-2 border-t border-gray-200" do |f| %>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div>
+                  <%= f.label :character_id, "Employer", class: "block text-[10px] font-bold uppercase text-gray-500" %>
+                  <%= f.collection_select :character_id,
+                                          @characters,
+                                          :id,
+                                          :name,
+                                          { include_blank: "Free Agent (None)" },
+                                          class: "mt-0.5 block w-full rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white" %>
+                </div>
+                <div>
+                  <%= f.label :vehicle_id, "Vessel", class: "block text-[10px] font-bold uppercase text-gray-500" %>
+                  <%= f.collection_select :vehicle_id,
+                                          @vehicles,
+                                          :id,
+                                          :name,
+                                          { include_blank: "Unassigned" },
+                                          class: "mt-0.5 block w-full rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white" %>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <%= f.select :assignment_status,
+                             options_for_select(
+                               ["Aboard Ship", "On Shore / Leave", "Unassigned", "Watch Duty", "Incapacitated"],
+                               @npc.assignment_status
+                             ),
+                             {},
+                             class: "flex-1 rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white" %>
+                <%= f.submit "Save Assignment",
+                             class: "rounded bg-gray-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+
+        <div class="rounded border border-gray-200 bg-gray-50 p-3 space-y-1.5">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-gray-500">Siege Weapon Station</span>
+          <% if @npc.vehicle_weapon.present? %>
+            <div>
+              <span class="font-bold text-gray-900"><%= @npc.vehicle_weapon.name %></span>
+              <span class="text-gray-500">(<%= @npc.vehicle_weapon.mount_type %> Mount)</span>
+            </div>
+          <% else %>
+            <span class="block italic text-gray-400">Unassigned / General Deck Duty</span>
+          <% end %>
+
+          <% if can_manage && @npc.vehicle.present? && @npc.vehicle.vehicle_weapons.any? %>
+            <%= form_with model: @npc, url: npc_path(@npc), method: :patch, class: "flex flex-wrap items-center gap-1.5 pt-2 border-t border-gray-200" do |f| %>
+              <%= f.collection_select :vehicle_weapon_id,
+                                      @npc.vehicle.vehicle_weapons.order(:mount_type, :name),
+                                      :id,
+                                      :name,
+                                      { include_blank: "Unassigned (Deck Duty)" },
+                                      class: "rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white" %>
+              <%= f.submit "Update Station",
+                           class: "rounded bg-gray-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gray-700 cursor-pointer" %>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+
+      <%# Skills & Siege Check Modifiers %>
+      <div class="pt-2 border-t border-gray-200 space-y-2">
+        <span class="block font-bold uppercase tracking-wider text-gray-500">Skills &amp; Siege Modifiers</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded bg-sky-50 border border-sky-200 px-2 py-0.5 font-mono text-sky-900">
+            Profession (siege engineer): <%= fmt_signed.call(@npc.reload_modifier_for(:siege_engineer)) %>
+          </span>
+          <span class="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 font-mono text-indigo-900">
+            Strength Check: <%= fmt_signed.call(@npc.reload_modifier_for(:strength)) %>
+          </span>
+        </div>
+
+        <% if @npc.skill_summary.present? %>
+          <p class="text-gray-700"><strong>Skill Summary:</strong> <%= @npc.skill_summary %></p>
+        <% end %>
+      </div>
+
+      <%# Notes %>
+      <% if @npc.notes.present? %>
+        <div class="pt-2 border-t border-gray-200 space-y-1">
+          <span class="block font-bold uppercase tracking-wider text-gray-500">Notes</span>
+          <p class="text-gray-700 whitespace-pre-line"><%= @npc.notes %></p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,14 @@
+<div class="max-w-3xl mx-auto px-4 py-6 space-y-4 text-xs">
+  <div class="flex items-center justify-between">
+    <h1 class="text-base font-bold text-gray-900">Edit <%= @npc.name %></h1>
+    <%= link_to "← Back to #{@npc.name}",
+                npc_path(@npc),
+                class: "font-semibold text-gray-600 hover:text-gray-900" %>
+  </div>
+
+  <%= render "npcs/form",
+             npc: @npc,
+             characters: @characters,
+             vehicles: @vehicles,
+             character: nil %>
+</div>

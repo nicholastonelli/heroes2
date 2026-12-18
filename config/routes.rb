@@ -29,6 +29,8 @@ Rails.application.routes.draw do
     end
   end
 
+  resources :npcs, only: [ :index, :new, :create, :show, :edit, :update, :destroy ]
+
   resources :vehicles, concerns: :vehicle_subresources do
     collection do
       get :battle

@@ -1,10 +1,11 @@
 class Npc < ApplicationRecord
-  belongs_to :character
+  belongs_to :character, optional: true
   belongs_to :vehicle, optional: true
   belongs_to :vehicle_weapon, optional: true
 
   validate :vehicle_weapon_belongs_to_same_vehicle
   after_commit :sync_weapon_crew_counts, on: [ :create, :update, :destroy ]
+  before_validation :clear_weapon_if_vehicle_changed
 
 
   CATEGORIES = [ "Sailors & Deckhands", "Ship's Officers", "Marines & Siege Crew", "Specialists", "Organization & Retainers" ].freeze
@@ -137,6 +138,10 @@ class Npc < ApplicationRecord
   end
 
   private
+
+  def clear_weapon_if_vehicle_changed
+    self.vehicle_weapon_id = nil if will_save_change_to_vehicle_id?
+  end
 
   def vehicle_weapon_belongs_to_same_vehicle
     return if vehicle_weapon.blank? || vehicle_id.blank?
