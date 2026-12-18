@@ -209,14 +209,44 @@ class VehiclesController < ApplicationController
     defender = Vehicle.includes(:character, :vehicle_weapons, :npcs).find(params[:defender_id])
     weapon = attacker.vehicle_weapons.find(pair_weapon_id)
 
-    target_zone = params[:target_zone].to_s.presence_in(%w[hull rigging weapon]) || "hull"
-    section_idx = [ params[:section_index].to_i, 0 ].max
+    target_zone = params[:target_zone].to_s.downcase.presence_in(%w[overall hull rigging weapon]) ||     section_idx = [ params[:section_index].to_i, 0 ].max
+    hull_count = [ defender.hull_sections.to_i, 1 ].max
+    section_idx =
+      if target_zone == "overall"
+        hull_hps = Array(defender.hull_sections_current_hp).map(&:to_i)
+        hull_hps = Array.new(hull_count, defender.hull_section_hp.to_i) if hull_hps.empty?
+        intact_indices = hull_hps.each_index.select { |i| hull_hps[i] > 0 }
+        (intact_indices.presence || (0...hull_count).to_a).sample
+      else
+        [ params[:section_index].to_i, 0 ].max
+      end
+
     attack_mod = params[:attack_mod].to_i
     apply_hardness = params[:apply_hardness].to_s == "1"
     consume_ammo = params[:consume_ammo].to_s == "1"
 
+    distance_ft = params[:distance_ft].present? ? params[:distance_ft].to_i : nil
+    range_penalty = 0
+
+    if distance_ft && (inc_match = weapon.range_increment.to_s.match(/(\d+)\s*ft/i))
+      inc_ft = inc_match[1].to_i
+      min_match = weapon.range_increment.to_s.match(/(\d+)\s*ft\.?\s*min/i)
+      min_ft = min_match ? min_match[1].to_i : 0
+      max_increments = min_ft > 0 ? 10 : 5
+
+      if inc_ft > 0
+        increments = distance_ft.zero? ? 1 : (distance_ft.to_f / inc_ft).ceil
+        if (min_ft > 0 && distance_ft < min_ft) || increments > max_increments
+          return redirect_back(fallback_location: battle_vehicles_path, alert: "#{weapon.name} cannot fire at #{distance_ft} ft. (out of range bounds).")
+        end
+        range_penalty = increments > 1 ? -2 * (increments - 1) : 0
+      end
+    end
+
+    effective_attack_mod = attack_mod + range_penalty
+
     d20 = rand(1..20)
-    total_attack = d20 + attack_mod
+    total_attack = d20 + effective_attack_mod
     target_weapon =
       if target_zone == "weapon" && params[:target_weapon_id].present?
         found = VehicleWeapon.find_by(id: params[:target_weapon_id])
@@ -225,6 +255,8 @@ class VehiclesController < ApplicationController
       end
       target_ac, hardness =
       case target_zone
+      when "overall"
+        [ defender.overall_ac.to_i, defender.hull_section_hardness.to_i ]
       when "rigging"
         [ defender.rigging_ac.to_i, defender.rigging_hardness.to_i ]
       when "weapon"
@@ -232,6 +264,8 @@ class VehiclesController < ApplicationController
       else
         [ defender.hull_section_ac.to_i, defender.hull_section_hardness.to_i ]
       end
+
+    damage_zone = target_zone == "overall" ? "hull" : target_zone
 
     hit = d20 == 20 || (d20 != 1 && total_attack >= target_ac)
     raw_damage = 0
@@ -246,13 +280,15 @@ class VehiclesController < ApplicationController
     if hit
       raw_damage = roll_dice_expression(weapon.damage)
       applied_damage = apply_hardness ? [ raw_damage - hardness, 0 ].max : raw_damage
-      splash_events = apply_battle_damage!(defender, target_zone, section_idx, target_weapon, applied_damage)
+      splash_events = apply_battle_damage!(defender, damage_zone, section_idx, target_weapon, applied_damage)
     end
 
     round_num = [ params[:round].to_i, 1 ].max
 
     target_label =
       case target_zone
+      when "overall"
+        "Overall AC → #{battle_hull_section_label(defender, section_idx)}"
       when "weapon"
         target_weapon&.name || "Weapon"
       when "hull"
@@ -268,14 +304,15 @@ class VehiclesController < ApplicationController
       defender_name: defender.name,
       target_label: target_label,
       d20: d20,
-      attack_mod: attack_mod,
+      attack_mod: effective_attack_mod,
       total_attack: total_attack,
       target_ac: target_ac,
       hit: hit,
       raw_damage: raw_damage,
       hardness: apply_hardness ? hardness : 0,
       applied_damage: applied_damage,
-      splash_events: splash_events
+      splash_events: splash_events,
+      distance_ft: distance_ft
     }
 
     attacker.reload

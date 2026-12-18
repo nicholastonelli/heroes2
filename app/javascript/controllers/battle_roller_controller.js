@@ -1,11 +1,64 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["defender", "zone", "section", "targetWeapon"]
+  static targets = ["defender", "zone", "section", "targetWeapon", "attackerWeapon", "distance", "rangeBadge"]
   static values = { vessels: Object }
 
   connect() {
     this.refreshSections()
+  }
+
+  updatePositions(event) {
+    this.mapPositions = event.detail?.positions || {}
+    this.squareFeet = event.detail?.squareFeet || 50
+    this.refreshRange()
+  }
+
+  refreshRange() {
+    if (!this.hasAttackerWeaponTarget || !this.hasDefenderTarget) return
+
+    const pair = this.attackerWeaponTarget.value || ""
+    const attackerId = pair.split(":")[0]
+    const defenderId = this.defenderTarget.value
+    const posA = this.mapPositions?.[attackerId]
+    const posB = this.mapPositions?.[defenderId]
+
+    if (!posA || !posB) {
+      if (this.hasDistanceTarget) this.distanceTarget.value = ""
+      if (this.hasRangeBadgeTarget) this.rangeBadgeTarget.textContent = "Range: —"
+      return
+    }
+
+    const squares = Math.max(Math.abs(posA.x - posB.x), Math.abs(posA.y - posB.y))
+    const distFt = squares * (this.squareFeet || 50)
+    if (this.hasDistanceTarget) this.distanceTarget.value = String(distFt)
+
+    const rawRange = this.attackerWeaponTarget.selectedOptions[0]?.dataset.range || ""
+    const incMatch = rawRange.match(/(\d+)\s*ft/i)
+    const minMatch = rawRange.match(/(\d+)\s*ft\.?\s*min/i)
+    const incFt = incMatch ? parseInt(incMatch[1], 10) : 0
+    const minFt = minMatch ? parseInt(minMatch[1], 10) : 0
+    const isIndirect = minFt > 0
+    const maxIncrements = isIndirect ? 10 : 5
+
+    if (!this.hasRangeBadgeTarget) return
+
+    if (incFt <= 0) {
+      this.rangeBadgeTarget.textContent = `Distance: ${distFt} ft.`
+      return
+    }
+
+    const increments = distFt === 0 ? 1 : Math.ceil(distFt / incFt)
+    const rangePenalty = increments > 1 ? -2 * (increments - 1) : 0
+
+    if (minFt > 0 && distFt < minFt) {
+      this.rangeBadgeTarget.textContent = `${distFt} ft. · UNDER MIN RANGE (${minFt} ft.)`
+    } else if (increments > maxIncrements) {
+      this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF MAX RANGE (${incFt * maxIncrements} ft.)`
+    } else {
+      const penLabel = rangePenalty === 0 ? "No range penalty" : `${rangePenalty} range penalty`
+      this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel})`
+    }
   }
 
   refreshSections() {
@@ -13,15 +66,16 @@ export default class extends Controller {
 
     const defenderId = this.defenderTarget.value
     const vessel = this.vesselsValue[defenderId]
-    const zone = this.hasZoneTarget ? this.zoneTarget.value : "hull"
+    const zone = this.hasZoneTarget ? this.zoneTarget.value : "overall"
     const previous = this.sectionTarget.value
 
     this.refreshTargetWeapons(defenderId, zone)
 
     this.sectionTarget.innerHTML = ""
 
-    if (zone === "weapon") {
-      this.sectionTarget.add(new Option("N/A (Pick Weapon)", "0"))
+    if (zone === "weapon" || zone === "overall") {
+      const placeholder = zone === "overall" ? "Random Hull Section" : "N/A (Pick Weapon)"
+      this.sectionTarget.add(new Option(placeholder, "0"))
       this.sectionTarget.disabled = true
       return
     }
@@ -48,6 +102,7 @@ export default class extends Controller {
     if (Number(previous) < total) {
       this.sectionTarget.value = previous
     }
+    this.refreshRange()
   }
 
   refreshTargetWeapons(defenderId, zone) {

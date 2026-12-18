@@ -1,7 +1,11 @@
 <%
   weapon_options = battle_vehicles.flat_map do |v|
     v.vehicle_weapons.reject(&:destroyed?).map do |w|
-      ["#{v.name} — #{w.name} (#{w.damage}, Ammo #{w.ammo_count})", "#{v.id}:#{w.id}"]
+      [
+        "#{v.name} — #{w.name} (#{w.damage}, Ammo #{w.ammo_count})",
+        "#{v.id}:#{w.id}",
+        { data: { range: w.range_increment.to_s } }
+      ]
     end
   end
   target_weapon_options = battle_vehicles.flat_map do |v|
@@ -30,15 +34,23 @@
   end
 %>
 <div data-controller="battle-roller"
-     data-battle-roller-vessels-value="<%= vessel_counts.to_json %>"
-     class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-3 text-xs">
-  <span class="block font-bold uppercase tracking-wider text-gray-700">
-    Siege Attack &amp; Damage Roller
-  </span>
+     data-action="battle-map:updated@window->battle-roller#updatePositions"
+  data-battle-roller-vessels-value="<%= vessel_counts.to_json %>"
+  class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-3 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="font-bold uppercase tracking-wider text-gray-700">
+      Siege Attack &amp; Damage Roller
+    </span>
+    <span data-battle-roller-target="rangeBadge"
+          class="rounded bg-sky-50 border border-sky-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-900">
+      Range: —
+    </span>
+  </div>
   <% if weapon_options.any? %>
     <%= form_with url: battle_attack_vehicles_path,
                   method: :post,
                   class: "grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end" do %>
+      <%= hidden_field_tag :distance_ft, "", data: { battle_roller_target: "distance" } %>
       <div>
         <%= label_tag :round, "Round #", class: "block font-medium text-gray-700" %>
         <%= number_field_tag :round, 1, min: 1, step: 1, class: "mt-1 block w-full rounded border-gray-300 text-xs font-mono bg-white" %>
@@ -47,6 +59,7 @@
         <%= label_tag :attacker_weapon_pair, "Attacking Weapon", class: "block font-medium text-gray-700" %>
         <%= select_tag :attacker_weapon_pair,
                        options_for_select(weapon_options),
+                       data: { battle_roller_target: "attackerWeapon", action: "change->battle-roller#refreshRange" },
                        class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
       </div>
       <div class="col-span-2">
@@ -59,7 +72,12 @@
       <div>
         <%= label_tag :target_zone, "Target Zone", class: "block font-medium text-gray-700" %>
         <%= select_tag :target_zone,
-                       options_for_select([["Hull Section", "hull"], ["Rigging Section", "rigging"], ["Siege Weapon", "weapon"]]),
+                       options_for_select([
+                         ["Ship (Overall AC)", "overall"],
+                         ["Hull Section", "hull"],
+                         ["Rigging Section", "rigging"],
+                         ["Siege Weapon", "weapon"]
+                       ]),
                        data: { battle_roller_target: "zone", action: "change->battle-roller#refreshSections" },
                        class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
       </div>
