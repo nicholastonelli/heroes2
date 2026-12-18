@@ -345,9 +345,20 @@ class VehiclesController < ApplicationController
     end
   end
 
+  def assign_helmsman
+    vehicle = Vehicle.find(params[:id])
+    npc = params[:helmsman_id].present? ? vehicle.npcs.find_by(id: params[:helmsman_id]) : nil
+
+    if params[:helmsman_id].present? && npc.nil?
+      return redirect_back(fallback_location: vehicle_path(vehicle), alert: "Helmsman must be aboard #{vehicle.name}.")
+    end
+
+    vehicle.update!(helmsman: npc)
+    notice_msg = npc ? "#{npc.name} assigned to the helm of #{vehicle.name}." : "Helm cleared on #{vehicle.name}."
+    redirect_back fallback_location: vehicle_path(vehicle), notice: notice_msg
+  end
+
   private
-
-
 
   def set_character
     @character = Character.find(params[:character_id]) if params[:character_id].present?
@@ -375,7 +386,7 @@ class VehiclesController < ApplicationController
       :rigging_sections, :rigging_hp, :rigging_ac, :rigging_hardness,
       :light_mounts, :heavy_mounts, :space,
       :complement, :current_complement, :max_capacity,
-      :watch, :cargo, :cost, :notes
+      :watch, :cargo, :cost, :notes, :helmsman_id
     )
   end
 

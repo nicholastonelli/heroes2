@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_161836) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_231541) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -239,6 +239,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_161836) do
     t.integer "current_rigging_hp"
     t.string "description"
     t.integer "heavy_mounts", default: 0
+    t.integer "helmsman_id"
     t.integer "hull_section_ac", default: 10
     t.integer "hull_section_hardness", default: 5
     t.integer "hull_section_hp", default: 0
@@ -263,6 +264,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_161836) do
     t.string "vehicle_type", default: "Ship"
     t.integer "watch", default: 1
     t.index ["character_id"], name: "index_vehicles_on_character_id"
+    t.index ["helmsman_id"], name: "index_vehicles_on_helmsman_id"
   end
 
   add_foreign_key "character_assets", "characters"
@@ -287,4 +289,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_161836) do
   add_foreign_key "sessions", "users"
   add_foreign_key "vehicle_weapons", "vehicles"
   add_foreign_key "vehicles", "characters"
+  add_foreign_key "vehicles", "npcs", column: "helmsman_id", on_delete: :nullify
 end

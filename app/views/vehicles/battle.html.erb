@@ -2,7 +2,21 @@
   selected_ids = @battle_vehicles.map(&:id)
   fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
   map_vehicles = @battle_vehicles.map do |v|
-    { id: v.id, name: v.name, speed: v.speed.to_s }
+    aboard_crew = v.npcs.order(:name).map do |npc|
+      m = npc.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+      { id: npc.id, name: npc.name, mod: m ? m[1].to_i : 0 }
+    end
+
+    {
+      id: v.id,
+      name: v.name,
+      speed: v.speed.to_s,
+      shipHandling: v.ship_handling.to_i,
+      helmsmanId: v.helmsman_id,
+      helmsmanName: v.helmsman&.name || "Unassigned Helmsman",
+      helmsmanMod: v.helmsman ? v.helmsman_sailor_modifier : 0,
+      crew: aboard_crew
+    }
   end
 %>
 <div class="w-full max-w-7xl mx-auto px-4 py-8 space-y-6">

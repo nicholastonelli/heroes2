@@ -5,13 +5,12 @@
       <span class="font-bold uppercase tracking-wider text-gray-800">Ocean Battlefield (50 ft. / Square)</span>
       <p data-battle-map-target="statusLine" class="font-mono text-[11px] text-gray-600 mt-0.5"></p>
     </div>
-
     <div class="flex flex-wrap items-center gap-1.5">
       <label class="inline-flex items-center gap-1 rounded border border-sky-200 bg-sky-50 px-2 py-1 font-semibold text-sky-900">
         <span>Wind →</span>
         <select data-battle-map-target="windSelect"
                 data-action="change->battle-map#changeWind"
-                class="border-0 bg-transparent p-0 pr-5 text-xs font-bold text-sky-950 focus:ring-0">
+          class="border-0 bg-transparent p-0 pr-5 text-xs font-bold text-sky-950 focus:ring-0">
           <option value="0">N (0°)</option>
           <option value="45">NE (45°)</option>
           <option value="90" selected>E (90°)</option>
@@ -22,63 +21,99 @@
           <option value="315">NW (315°)</option>
         </select>
       </label>
-
       <select data-battle-map-target="shipSelect"
               data-action="change->battle-map#onShipChange"
-              class="rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white font-semibold">
+        class="rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white font-semibold">
         <% battle_vehicles.each do |v| %>
           <option value="<%= v.id %>"><%= v.name %></option>
         <% end %>
       </select>
 
+      <%= form_with url: "#",
+                    method: :patch,
+                    data: { battle_map_target: "helmForm" },
+                    class: "inline-flex items-center gap-1" do %>
+        <label class="inline-flex items-center gap-1 rounded border border-gray-300 bg-gray-50 px-2 py-1 font-semibold text-gray-800">
+          <span>Helm:</span>
+          <select name="helmsman_id"
+                  data-battle-map-target="helmSelect"
+                  onchange="this.form.requestSubmit()"
+                  class="border-0 bg-transparent p-0 pr-5 text-xs font-bold text-gray-900 focus:ring-0">
+          </select>
+        </label>
+      <% end %>
+      
       <span data-battle-map-target="moveBadge"
             class="rounded bg-emerald-50 border border-emerald-200 px-2 py-1 font-mono text-[11px] font-semibold text-emerald-900">
         Move: —
       </span>
 
       <button type="button"
+              data-action="click->battle-map#turnHardPort"
+        title="Hard turn 90° Port (DC 20)"
+        class="rounded bg-gray-100 border border-gray-300 px-2 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
+        ↺↺ Port 90°
+      </button>
+
+      <button type="button"
               data-action="click->battle-map#turnPort"
-              title="Turn 45° Port (Left)"
-              class="rounded bg-gray-100 border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
+        title="Turn 45° Port (Left)"
+        class="rounded bg-gray-100 border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
         ↺ Port 45°
       </button>
 
       <button type="button"
               data-battle-map-target="forwardBtn"
               data-action="click->battle-map#moveForward"
-              title="Advance 1 square (50 ft.) along current heading"
-              class="rounded bg-sky-600 px-2.5 py-1 font-bold text-white hover:bg-sky-500 disabled:opacity-40 cursor-pointer">
-        ▲ Ahead 50 ft.
+        title="Advance 1 square (5 ft.) along current heading"
+        class="rounded bg-sky-600 px-2.5 py-1 font-bold text-white hover:bg-sky-500 disabled:opacity-40 cursor-pointer">
+        ▲ Ahead 5 ft.
+      </button>
+      
+      <button type="button"
+              data-battle-map-target="fullAheadBtn"
+              data-action="click->battle-map#moveFullAhead"
+        title="Spend all remaining movement allowance along current heading"
+        class="rounded bg-sky-800 px-2.5 py-1 font-bold text-white hover:bg-sky-700 disabled:opacity-40 cursor-pointer">
+        ▲▲ Full Ahead
       </button>
 
       <button type="button"
               data-action="click->battle-map#moveReverse"
-              title="Back water 1 square (50 ft.)"
-              class="rounded bg-gray-100 border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
-        ▼ Astern 50 ft.
+        title="Back water 1 square (5 ft.)"
+        class="rounded bg-gray-100 border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
+        ▼ Astern 5 ft.
       </button>
 
       <button type="button"
               data-action="click->battle-map#turnStarboard"
-              title="Turn 45° Starboard (Right)"
-              class="rounded bg-gray-100 border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
+        title="Turn 45° Starboard (Right)"
+        class="rounded bg-gray-100 border border-gray-300 px-2.5 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
         ↻ Stbd 45°
       </button>
 
       <button type="button"
+              data-action="click->battle-map#turnHardStarboard"
+              title="Hard turn 90° Starboard (DC 20)"
+              class="rounded bg-gray-100 border border-gray-300 px-2 py-1 font-semibold text-gray-800 hover:bg-gray-200 cursor-pointer">
+        ↻↻ Stbd 90°
+      </button>
+
+      <button type="button"
               data-action="click->battle-map#newRound"
-              title="Reset movement allowance for all vessels"
-              class="rounded bg-amber-100 border border-amber-300 px-2.5 py-1 font-bold text-amber-900 hover:bg-amber-200 cursor-pointer">
+        title="Reset movement allowance for all vessels"
+        class="rounded bg-amber-100 border border-amber-300 px-2.5 py-1 font-bold text-amber-900 hover:bg-amber-200 cursor-pointer">
         New Round
       </button>
 
       <button type="button"
               data-action="click->battle-map#resetMap"
-              class="rounded bg-red-50 border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer">
+        class="rounded bg-red-50 border border-red-200 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer">
         Reset
       </button>
     </div>
   </div>
-
+  <div data-battle-map-target="helmFeedback"
+       class="hidden rounded border px-3 py-1.5 font-mono text-[11px] font-medium"></div>
   <div data-battle-map-target="canvas" class="w-full overflow-x-auto"></div>
 </div>

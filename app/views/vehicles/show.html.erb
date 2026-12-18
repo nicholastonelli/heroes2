@@ -65,7 +65,7 @@
     <%# Primary Handling, Speed & Overall Defense Block %>
     <div class="px-5 py-5 space-y-4">
       <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500">Navigation &amp; Defense</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div class="grid grid-cols-2 sm:grid-cols-7 gap-3">
         <div class="border-2 border-gray-900 rounded-lg p-3 bg-gray-50 text-center">
           <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Overall AC</span>
           <span class="mt-1 block font-mono text-xl font-bold text-gray-900"><%= @vehicle.overall_ac %></span>
@@ -83,6 +83,48 @@
           <span class="mt-1 block font-mono text-sm font-bold text-gray-900">
             <%= @vehicle.speed.presence || "—" %>
           </span>
+        </div>
+        <div class="col-span-2 border-2 border-gray-900 rounded-lg p-3 bg-gray-50 flex flex-col justify-between gap-2">
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Helmsman</span>
+            <% if @vehicle.helmsman.present? %>
+              <%
+                sailor_mod = @vehicle.helmsman_sailor_modifier
+                total_turn_mod = sailor_mod + @vehicle.ship_handling.to_i
+              %>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                <%= link_to @vehicle.helmsman.name, npc_path(@vehicle.helmsman), class: "font-bold text-gray-900 hover:underline" %>
+                <span class="rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 font-mono text-[11px] text-sky-900">
+                  Sailor <%= fmt_signed.call(sailor_mod) %> · Turn <%= fmt_signed.call(total_turn_mod) %>
+                </span>
+              </div>
+            <% else %>
+              <span class="mt-1 block text-xs italic text-gray-400">
+                Unassigned (Turn <%= fmt_signed.call(@vehicle.ship_handling.to_i) %>)
+              </span>
+            <% end %>
+          </div>
+
+          <% if can_manage && @vehicle.npcs.any? %>
+            <%= form_with url: assign_helmsman_vehicle_path(@vehicle),
+                          method: :patch,
+                          class: "flex items-center gap-1.5" do %>
+              <%= select_tag :helmsman_id,
+                             options_for_select(
+                               @vehicle.npcs.order(:name).map do |npc|
+                                 m = npc.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+                                 mod = m ? m[1].to_i : 0
+                                 station = npc.vehicle_weapon.present? ? " [#{npc.vehicle_weapon.name}]" : ""
+                                 ["#{npc.name} (#{fmt_signed.call(mod)})#{station}", npc.id]
+                               end,
+                               @vehicle.helmsman_id
+                             ),
+                             include_blank: "Unassigned",
+                             class: "flex-1 min-w-0 rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white" %>
+              <%= submit_tag "Assign",
+                             class: "rounded bg-gray-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+            <% end %>
+          <% end %>
         </div>
       </div>
     </div>
