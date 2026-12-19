@@ -15,6 +15,7 @@ Rails.application.routes.draw do
       patch :adjust_section
       post :repair_all
       patch :assign_helmsman
+      patch :assign_captain
     end
     resources :vehicle_weapons, only: [ :create, :update, :destroy ] do
       member do

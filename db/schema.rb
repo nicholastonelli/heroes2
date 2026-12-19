@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_231541) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_161451) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -230,6 +230,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_231541) do
   end
 
   create_table "vehicles", force: :cascade do |t|
+    t.integer "captain_id"
+    t.string "captain_type"
     t.integer "cargo", default: 0
     t.integer "character_id", null: false
     t.integer "complement", default: 0
@@ -263,6 +265,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_231541) do
     t.datetime "updated_at", null: false
     t.string "vehicle_type", default: "Ship"
     t.integer "watch", default: 1
+    t.index ["captain_type", "captain_id"], name: "index_vehicles_on_captain"
     t.index ["character_id"], name: "index_vehicles_on_character_id"
     t.index ["helmsman_id"], name: "index_vehicles_on_helmsman_id"
   end

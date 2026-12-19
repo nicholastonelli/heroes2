@@ -84,6 +84,67 @@
             <%= @vehicle.speed.presence || "—" %>
           </span>
         </div>
+
+                <div class="col-span-2 border-2 border-gray-900 rounded-lg p-3 bg-gray-50 flex flex-col justify-between gap-2">
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Captain</span>
+            <% if @vehicle.captain.present? %>
+              <%
+                cap = @vehicle.captain
+                cap_path = cap.is_a?(Character) ? character_path(cap) : npc_path(cap)
+                cap_badge = cap.is_a?(Character) ? "PC" : "NPC"
+                cap_sailor = @vehicle.captain_sailor_modifier
+              %>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                <%= link_to cap.name, cap_path, class: "font-bold text-gray-900 hover:underline" %>
+                <span class="rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-gray-700">
+                  <%= cap_badge %>
+                </span>
+                <span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 font-mono text-[11px] text-amber-900">
+                  Sailor <%= fmt_signed.call(cap_sailor) %>
+                </span>
+              </div>
+            <% else %>
+              <span class="mt-1 block text-xs italic text-gray-400">No captain assigned</span>
+            <% end %>
+          </div>
+
+          <% if can_manage %>
+            <%
+              pc_options = Character.order(:name).map do |pc|
+                ranks = pc.skill_ranks.to_h
+                s_ranks = (ranks["Profession (sailor)"] || ranks["profession_sailor"] || 0).to_i
+                wis_mod = pc.wisdom.present? ? ((pc.wisdom.to_i - 10) / 2) : 0
+                ["#{pc.name} (Sailor #{fmt_signed.call(s_ranks + wis_mod)})", "Character:#{pc.id}"]
+              end
+
+              npc_options = @vehicle.npcs.order(:name).map do |npc|
+                m = npc.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+                mod = m ? m[1].to_i : 0
+                ["#{npc.name} (Sailor #{fmt_signed.call(mod)})", "Npc:#{npc.id}"]
+              end
+
+              grouped_captains = [
+                ["Player Characters", pc_options],
+                ["Crew Aboard", npc_options]
+              ].reject { |_, opts| opts.empty? }
+
+              current_captain_key = @vehicle.captain.present? ? "#{@vehicle.captain_type}:#{@vehicle.captain_id}" : ""
+            %>
+            <%= form_with url: assign_captain_vehicle_path(@vehicle),
+                          method: :patch,
+                          class: "flex items-center gap-1.5" do %>
+              <%= select_tag :captain_key,
+                             grouped_options_for_select(grouped_captains, current_captain_key),
+                             include_blank: "Unassigned",
+                             class: "flex-1 min-w-0 rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white" %>
+              <%= submit_tag "Assign",
+                             class: "rounded bg-gray-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+            <% end %>
+          <% end %>
+        </div>
+
+
         <div class="col-span-2 border-2 border-gray-900 rounded-lg p-3 bg-gray-50 flex flex-col justify-between gap-2">
           <div>
             <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-500">Helmsman</span>

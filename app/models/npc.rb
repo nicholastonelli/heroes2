@@ -5,7 +5,7 @@ class Npc < ApplicationRecord
 
   validate :vehicle_weapon_belongs_to_same_vehicle
   after_commit :sync_weapon_crew_counts, on: [ :create, :update, :destroy ]
-  after_commit :clear_stale_helmsman_role, on: [ :update, :destroy ]
+  after_commit :clear_stale_ship_roles, on: [ :update, :destroy ]
   before_validation :clear_weapon_if_vehicle_changed
 
 
@@ -140,9 +140,11 @@ class Npc < ApplicationRecord
 
   private
 
-  def clear_stale_helmsman_role
+  def clear_stale_ship_roles
     Vehicle.where(helmsman_id: id).where.not(id: vehicle_id).update_all(helmsman_id: nil)
     Vehicle.where(helmsman_id: id).update_all(helmsman_id: nil) if vehicle_weapon_id.present?
+
+    Vehicle.where(captain_type: "Npc", captain_id: id).where.not(id: vehicle_id).update_all(captain_type: nil, captain_id: nil)
   end
 
   def clear_weapon_if_vehicle_changed

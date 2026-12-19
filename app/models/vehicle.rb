@@ -4,8 +4,12 @@ class Vehicle < ApplicationRecord
   has_many :character_assets, dependent: :nullify
   has_many :npcs, dependent: :nullify
 
+
   belongs_to :helmsman, class_name: "Npc", optional: true
+  belongs_to :captain, polymorphic: true, optional: true
+
   validate :helmsman_must_be_aboard
+  validate :captain_must_be_valid
 
   VEHICLE_TYPES = [ "Ship", "Land Vehicle", "Airship", "Submersible" ].freeze
   SIZES = %w[Medium Large Huge Gargantuan Colossal].freeze
@@ -13,6 +17,23 @@ class Vehicle < ApplicationRecord
   validates :name, presence: true
   validates :cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   has_many :vehicle_weapons, dependent: :destroy
+
+  def captain_sailor_modifier
+    return 0 unless captain
+
+    if captain.is_a?(Npc)
+      match = captain.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+      match ? match[1].to_i : 0
+    elsif captain.is_a?(Character)
+      ranks = captain.skill_ranks.to_h
+      sailor_ranks = (ranks["Profession (sailor)"] || ranks["profession_sailor"] || 0).to_i
+      wis_mod = captain.wisdom.present? ? ((captain.wisdom.to_i - 10) / 2) : 0
+      sailor_ranks + wis_mod
+    else
+      0
+    end
+  end
+
 
   def helmsman_sailor_modifier
     return 0 unless helmsman
@@ -397,6 +418,14 @@ class Vehicle < ApplicationRecord
   end
 
   private
+
+  def captain_must_be_valid
+    return if captain.blank?
+
+    if captain.is_a?(Npc) && captain.vehicle_id != id
+      errors.add(:captain, "must be assigned to this vessel")
+    end
+  end
 
   def helmsman_must_be_aboard
     return if helmsman.blank?

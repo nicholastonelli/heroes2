@@ -358,6 +358,32 @@ class VehiclesController < ApplicationController
     redirect_back fallback_location: vehicle_path(vehicle), notice: notice_msg
   end
 
+  def assign_captain
+    vehicle = Vehicle.find(params[:id])
+    raw = params[:captain_key].to_s
+
+    if raw.blank?
+      vehicle.update!(captain_type: nil, captain_id: nil)
+      return redirect_back(fallback_location: vehicle_path(vehicle), status: :see_other, notice: "Captain cleared on #{vehicle.name}.")
+    end
+
+    type, id = raw.split(":", 2)
+    record =
+      case type
+      when "Character"
+        Character.find_by(id: id)
+      when "Npc"
+        vehicle.npcs.find_by(id: id)
+      end
+
+    if record.nil?
+      return redirect_back(fallback_location: vehicle_path(vehicle), status: :see_other, alert: "Selected captain must be a valid PC or an NPC aboard #{vehicle.name}.")
+    end
+
+    vehicle.update!(captain_type: record.class.name, captain_id: record.id)
+    redirect_back fallback_location: vehicle_path(vehicle), status: :see_other, notice: "#{record.name} appointed captain of #{vehicle.name}."
+  end
+
   private
 
   def set_character
