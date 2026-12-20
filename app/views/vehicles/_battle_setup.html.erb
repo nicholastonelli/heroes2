@@ -1,0 +1,180 @@
+<%# locals: (battle_vehicles:) %>
+<%
+  setup_vehicles = battle_vehicles.map do |v|
+    {
+      id: v.id,
+      name: v.name,
+      shipHandling: v.ship_handling.to_i,
+      captainName: v.captain&.name,
+      captainType: v.captain_type,
+      captainSailorMod: v.captain.present? ? v.captain_sailor_modifier : 0
+    }
+  end
+
+  seen_pc_ids = {}
+  setup_combatants = []
+
+  battle_vehicles.each do |v|
+    [v.character, (v.captain if v.captain.is_a?(Character))].compact.uniq.each do |pc|
+      next if seen_pc_ids[pc.id]
+      seen_pc_ids[pc.id] = true
+
+      dex_mod = pc.dexterity.present? ? ((pc.dexterity.to_i - 10) / 2) : 0
+      has_imp_init = pc.respond_to?(:feats) && pc.feats.any? { |f| f.name.to_s.casecmp("Improved Initiative").zero? }
+      init_mod = dex_mod + (has_imp_init ? 4 : 0)
+
+      setup_combatants << {
+        key: "pc-#{pc.id}",
+        name: pc.name,
+        role: "PC",
+        vesselName: v.name,
+        mod: init_mod
+      }
+    end
+
+    v.npcs.order(:name).each do |npc|
+      m = npc.skill_summary.to_s.match(/\bInit(?:iative)?\s*([+-]?\d+)/i)
+      setup_combatants << {
+        key: "npc-#{npc.id}",
+        name: npc.name,
+        role: npc.role_name,
+        vesselName: v.name,
+        mod: m ? m[1].to_i : 0
+      }
+    end
+  end
+%>
+
+<div data-controller="battle-setup"
+     data-battle-setup-vehicles-value="<%= setup_vehicles.to_json %>"
+     data-battle-setup-combatants-value="<%= setup_combatants.to_json %>"
+     class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-4 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="font-bold uppercase tracking-wider text-gray-800">
+        Pre-Battle Setup
+      </span>
+      <span data-battle-setup-target="distanceStatus"
+            class="rounded bg-sky-50 border border-sky-200 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-900"></span>
+      <span data-battle-setup-target="advantageSummary"
+            class="rounded bg-amber-50 border border-amber-300 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-900"></span>
+    </div>
+
+    <button type="button"
+            data-battle-setup-target="toggleBtn"
+            data-action="click->battle-setup#toggleSetup"
+            class="rounded bg-gray-900 px-3 py-1 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer">
+      Begin Round 1
+    </button>
+  </div>
+
+  <div data-battle-setup-target="wizardBody" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <%# Step 1: Encounter Distance %>
+    <div class="rounded border border-gray-300 bg-white p-3 space-y-2.5">
+      <span class="block font-bold uppercase tracking-wider text-gray-700">
+        1. Determine Encounter Distance
+      </span>
+      <p class="text-[11px] text-gray-500">
+        Establish starting range between vessels and place them on the ocean grid.
+      </p>
+
+      <div class="space-y-2">
+        <div class="flex items-center gap-1.5">
+          <select data-battle-setup-target="visibilitySelect"
+                  class="flex-1 rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white">
+            <option value="clear">Open Sea / Clear (4d6 × 100 ft.)</option>
+            <option value="rain">Rain / Haze (2d6 × 50 ft.)</option>
+            <option value="fog">Fog / Night (2d6 × 10 ft.)</option>
+          </select>
+          <button type="button"
+                  data-action="click->battle-setup#rollEncounterDistance"
+                  class="rounded bg-sky-600 px-2.5 py-1 font-bold text-white hover:bg-sky-500 cursor-pointer">
+            Roll
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <input type="number"
+                 data-battle-setup-target="distanceInput"
+                 value="300"
+                 min="5"
+                 max="1150"
+                 step="5"
+                 class="w-24 rounded border-gray-300 text-xs py-1 px-2 font-mono bg-white" />
+          <span class="text-gray-500">ft.</span>
+          <button type="button"
+                  data-action="click->battle-setup#applyEncounterDistance"
+                  class="ml-auto rounded bg-gray-900 px-2.5 py-1 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer">
+            Set on Map
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <%# Step 2: Individual Initiative %>
+    <div class="rounded border border-gray-300 bg-white p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold uppercase tracking-wider text-gray-700">
+          2. Individual Initiative
+        </span>
+        <button type="button"
+                data-action="click->battle-setup#rollAllInitiatives"
+                class="rounded bg-emerald-600 px-2.5 py-1 font-bold text-white hover:bg-emerald-500 cursor-pointer">
+          Roll All
+        </button>
+      </div>
+      <p class="text-[11px] text-gray-500">
+        PCs, crew, and monsters roll individually (ships do not roll initiative).
+      </p>
+
+      <div data-battle-setup-target="initiativeList" class="space-y-1 max-h-40 overflow-y-auto"></div>
+
+      <div class="flex items-center gap-1 pt-1 border-t border-gray-200">
+        <input type="text"
+               data-battle-setup-target="customNameInput"
+               placeholder="Add monster / extra…"
+               class="flex-1 min-w-0 rounded border-gray-300 text-xs py-1 px-2 bg-white" />
+        <input type="number"
+               data-battle-setup-target="customModInput"
+               value="0"
+               step="1"
+               title="Initiative modifier"
+               class="w-14 rounded border-gray-300 text-xs py-1 px-1.5 font-mono bg-white" />
+        <button type="button"
+                data-action="click->battle-setup#addCustomCombatant"
+                class="rounded bg-gray-800 px-2 py-1 font-semibold text-white hover:bg-gray-700 cursor-pointer">
+          + Add
+        </button>
+      </div>
+    </div>
+
+    <%# Step 3: Initial Tactical Advantage %>
+    <div class="rounded border border-gray-300 bg-white p-3 space-y-2.5 flex flex-col justify-between">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold uppercase tracking-wider text-gray-700">
+            3. Initial Tactical Advantage
+          </span>
+          <button type="button"
+                  data-action="click->battle-setup#rollCaptainAdvantage"
+                  class="rounded bg-amber-600 px-2.5 py-1 font-bold text-white hover:bg-amber-500 cursor-pointer">
+            Roll Opposed
+          </button>
+        </div>
+        <p class="text-[11px] text-gray-500">
+          Captains roll opposed Profession (sailor) + Ship Handling to claim Round 1 Advantage.
+        </p>
+
+        <div data-battle-setup-target="advantageList" class="space-y-1.5"></div>
+      </div>
+
+      <div class="pt-2 border-t border-gray-200 flex justify-end">
+        <button type="button"
+                data-action="click->battle-setup#beginRoundOne"
+                class="w-full rounded bg-gray-900 px-3 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer">
+          Lock Setup &amp; Begin Round 1 →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

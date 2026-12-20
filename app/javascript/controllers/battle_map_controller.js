@@ -374,4 +374,31 @@ export default class extends Controller {
                 : ""
         }
     }
+
+    setEncounterDistance(event) {
+    const distFt = Number(event.detail?.distanceFt)
+    if (!distFt || distFt < 0) return
+
+    const squares = Math.round(distFt / this.squareFeetValue)
+    const midX = Math.floor(this.gridColsValue / 2)
+    const midY = Math.floor(this.gridRowsValue / 2)
+    const halfSpan = Math.floor(squares / 2)
+
+    this.vehiclesValue.forEach((v, idx) => {
+      const isLeftSide = idx % 2 === 0
+      const rowOffset = Math.floor(idx / 2) * 15
+      const x = isLeftSide
+        ? Math.max(midX - halfSpan, 2)
+        : Math.min(midX + (squares - halfSpan), this.gridColsValue - 3)
+
+      this.positions[String(v.id)] = {
+        x,
+        y: Math.min(Math.max(midY - 15 + rowOffset, 5), this.gridRowsValue - 10),
+        heading: isLeftSide ? 90 : 270,
+        movedFt: 0
+      }
+    })
+
+    this.commitAndRefresh()
+  }
 }

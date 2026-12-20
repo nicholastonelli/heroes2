@@ -46,8 +46,16 @@
              all_vehicles: @all_vehicles,
              selected_ids: selected_ids
            } %>
+
+    <%# Battle Setup Bar %>
+    <div class="p-5">
+    <%= render partial: "vehicles/battle_setup", locals: { battle_vehicles: @battle_vehicles } %>
+    </div>
+
     <%# Side-by-Side Engaged Vessels Grid %>
-    <div class="p-5" data-controller="battle-map" data-battle-map-vehicles-value="<%= map_vehicles.to_json %>">
+    <div class="p-5" data-controller="battle-map" 
+         data-battle-map-vehicles-value="<%= map_vehicles.to_json %>"
+         data-action="battle-setup:applyDistance@window->battle-map#setEncounterDistance">
       <div class="mb-5">
         <%= render partial: "vehicles/battle_attack_roller", locals: { battle_vehicles: @battle_vehicles } %>
       </div>
