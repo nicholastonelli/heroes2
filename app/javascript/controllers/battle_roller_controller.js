@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["defender", "zone", "section", "targetWeapon", "attackerWeapon", "distance", "rangeBadge"]
+  static targets = ["defender", "zone", "section", "targetWeapon", "attackerWeapon", "distance", "rangeBadge", "round"]
   static values = { vessels: Object }
 
   connect() {
@@ -59,6 +59,19 @@ export default class extends Controller {
       const penLabel = rangePenalty === 0 ? "No range penalty" : `${rangePenalty} range penalty`
       this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel})`
     }
+  }
+
+  resetRound() {
+    if (!this.hasRoundTarget) return
+
+    this.roundTarget.value = "1"
+  }
+
+  incrementRound() {
+    if (!this.hasRoundTarget) return
+
+    const current = parseInt(this.roundTarget.value, 10) || 1
+    this.roundTarget.value = String(current + 1)
   }
 
   refreshSections() {

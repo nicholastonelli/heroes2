@@ -48,6 +48,7 @@
 <div data-controller="battle-setup"
      data-battle-setup-vehicles-value="<%= setup_vehicles.to_json %>"
      data-battle-setup-combatants-value="<%= setup_combatants.to_json %>"
+     data-action="battle-map:newRound@window->battle-setup#onNewRound"
      class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-4 text-xs">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <div class="flex flex-wrap items-center gap-2">

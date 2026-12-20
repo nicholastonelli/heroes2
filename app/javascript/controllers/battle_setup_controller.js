@@ -187,6 +187,7 @@ export default class extends Controller {
     }
     this.renderInitiatives()
     this.renderAdvantage()
+    this.broadcastAdvantage()
 
     if (this.hasWizardBodyTarget) {
       this.wizardBodyTarget.classList.toggle("hidden", Boolean(this.state.started))
@@ -253,11 +254,13 @@ export default class extends Controller {
     const winner = this.vehiclesValue.find((v) => String(v.id) === String(this.state.advantageId))
 
     if (this.hasAdvantageSummaryTarget) {
+      const winnerRoll = (this.state.advantageRolls || []).find(
+        (r) => String(r.vehicleId) === String(this.state.advantageId)
+      )
       this.advantageSummaryTarget.textContent = winner
-        ? `Advantage: ${winner.name}`
+        ? `Advantage: ${winner.name}${winnerRoll ? ` (${winnerRoll.total})` : ""}`
         : "Advantage: Undecided"
     }
-
     if (!this.hasAdvantageListTarget) return
 
     const rollsById = {}
@@ -294,4 +297,21 @@ export default class extends Controller {
     }).join("")
   }
 
+  broadcastAdvantage() {
+    this.dispatch("advantageUpdated", {
+      detail: {
+        advantageId: this.state.advantageId ? String(this.state.advantageId) : null,
+        started: Boolean(this.state.started)
+      }
+    })
+  }
+
+  onNewRound() {
+    this.rollCaptainAdvantage()
+
+    const winnerRoll = this.state.advantageRolls?.[0]
+    if (winnerRoll && this.hasAdvantageSummaryTarget) {
+      this.advantageSummaryTarget.textContent = `Advantage: ${winnerRoll.vesselName} (${winnerRoll.total})`
+    }
+  }
 }

@@ -17,7 +17,8 @@ export default class extends Controller {
 
     static targets = [
         "canvas", "shipSelect", "statusLine", "windSelect",
-        "moveBadge", "forwardBtn", "fullAheadBtn", "helmFeedback", "helmForm", "helmSelect"
+        "moveBadge", "forwardBtn", "fullAheadBtn", "helmFeedback",
+        "helmForm", "helmSelect", "advantageBadge"
     ]
 
     static values = {
@@ -215,14 +216,17 @@ export default class extends Controller {
             st.movedFt = 0
         })
         this.commitAndRefresh()
+        this.dispatch("newRound")
     }
 
+
     resetMap() {
-        sessionStorage.removeItem(this.storageKey())
-        this.positions = {}
-        this.ensureAllVehiclesPlaced()
-        this.commitAndRefresh()
-    }
+    sessionStorage.removeItem(this.storageKey())
+    this.positions = {}
+    this.ensureAllVehiclesPlaced()
+    this.commitAndRefresh()
+    this.dispatch("reset")
+  }
 
     commitAndRefresh() {
         this.saveState()
@@ -314,6 +318,9 @@ export default class extends Controller {
             const isSelected = String(v.id) === activeId
             const ring = isSelected ? `<circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="#facc15" stroke-width="2.5" />` : ""
 
+            const hasAdv = String(v.id) === String(this.advantageId)
+            const label = hasAdv ? `★ ${v.name}` : v.name
+
             return `
         <g>
           ${ring}
@@ -321,7 +328,7 @@ export default class extends Controller {
             <polygon points="0,-11 8,9 0,5 -8,9" fill="${color}" stroke="#0f172a" stroke-width="1.5" />
           </g>
           <text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">
-            ${v.name}
+            ${label}
           </text>
         </g>
       `
@@ -373,32 +380,77 @@ export default class extends Controller {
                 ? `${active.name} (${st.x + 1}, ${st.y + 1}) Heading ${dirLabel} · Wind → ${windLabel} (${pointLabel})${others ? " — " + others : ""}`
                 : ""
         }
+
+        this.renderAdvantageOrder()
     }
 
     setEncounterDistance(event) {
-    const distFt = Number(event.detail?.distanceFt)
-    if (!distFt || distFt < 0) return
+        const distFt = Number(event.detail?.distanceFt)
+        if (!distFt || distFt < 0) return
 
-    const squares = Math.round(distFt / this.squareFeetValue)
-    const midX = Math.floor(this.gridColsValue / 2)
-    const midY = Math.floor(this.gridRowsValue / 2)
-    const halfSpan = Math.floor(squares / 2)
+        const squares = Math.round(distFt / this.squareFeetValue)
+        const midX = Math.floor(this.gridColsValue / 2)
+        const midY = Math.floor(this.gridRowsValue / 2)
+        const halfSpan = Math.floor(squares / 2)
 
-    this.vehiclesValue.forEach((v, idx) => {
-      const isLeftSide = idx % 2 === 0
-      const rowOffset = Math.floor(idx / 2) * 15
-      const x = isLeftSide
-        ? Math.max(midX - halfSpan, 2)
-        : Math.min(midX + (squares - halfSpan), this.gridColsValue - 3)
+        this.vehiclesValue.forEach((v, idx) => {
+            const isLeftSide = idx % 2 === 0
+            const rowOffset = Math.floor(idx / 2) * 15
+            const x = isLeftSide
+                ? Math.max(midX - halfSpan, 2)
+                : Math.min(midX + (squares - halfSpan), this.gridColsValue - 3)
 
-      this.positions[String(v.id)] = {
-        x,
-        y: Math.min(Math.max(midY - 15 + rowOffset, 5), this.gridRowsValue - 10),
-        heading: isLeftSide ? 90 : 270,
-        movedFt: 0
-      }
-    })
+            this.positions[String(v.id)] = {
+                x,
+                y: Math.min(Math.max(midY - 15 + rowOffset, 5), this.gridRowsValue - 10),
+                heading: isLeftSide ? 90 : 270,
+                movedFt: 0
+            }
+        })
 
-    this.commitAndRefresh()
-  }
+        this.commitAndRefresh()
+    }
+
+    updateAdvantage(event) {
+        const prevStarted = this.setupStarted
+        const prevAdvantageId = this.advantageId
+        this.advantageId = event.detail?.advantageId || null
+        this.setupStarted = Boolean(event.detail?.started)
+
+        // Default the active helm selector to the ship that must move FIRST (non-advantage)
+        // whenever Round 1 starts or Tactical Advantage changes hands on a new round
+        const advantageChanged = String(prevAdvantageId || "") !== String(this.advantageId || "")
+        if (this.setupStarted && this.advantageId && (!prevStarted || advantageChanged) && this.hasShipSelectTarget) {
+            const firstMover = this.vehiclesValue.find((v) => String(v.id) !== String(this.advantageId))
+            if (firstMover) this.shipSelectTarget.value = String(firstMover.id)
+        }
+
+        this.renderMap()
+    }
+
+    renderAdvantageOrder() {
+        if (!this.hasAdvantageBadgeTarget) return
+
+        if (!this.advantageId) {
+            this.advantageBadgeTarget.textContent = "Helm Order: Roll Setup Advantage"
+            this.advantageBadgeTarget.className = "rounded bg-gray-100 border border-gray-300 px-2 py-1 font-mono text-[11px] font-semibold text-gray-700"
+            return
+        }
+
+        const advShip = this.vehiclesValue.find((v) => String(v.id) === String(this.advantageId))
+        const otherShips = this.vehiclesValue.filter((v) => String(v.id) !== String(this.advantageId))
+        const allOthersMoved = otherShips.every((v) => (this.positions[String(v.id)]?.movedFt || 0) > 0)
+        const activeIsAdv = String(this.activeVehicleId()) === String(this.advantageId)
+
+        if (activeIsAdv && !allOthersMoved) {
+            this.advantageBadgeTarget.textContent = `★ ${advShip?.name} holds Advantage (moves LAST — waiting on opponent)`
+            this.advantageBadgeTarget.className = "rounded bg-amber-50 border border-amber-300 px-2 py-1 font-mono text-[11px] font-bold text-amber-900"
+        } else if (activeIsAdv && allOthersMoved) {
+            this.advantageBadgeTarget.textContent = `★ ${advShip?.name} holds Advantage — Your Reactive Helm Turn`
+            this.advantageBadgeTarget.className = "rounded bg-emerald-50 border border-emerald-300 px-2 py-1 font-mono text-[11px] font-bold text-emerald-900"
+        } else {
+            this.advantageBadgeTarget.textContent = `Moves First (★ ${advShip?.name} holds Advantage)`
+            this.advantageBadgeTarget.className = "rounded bg-sky-50 border border-sky-200 px-2 py-1 font-mono text-[11px] font-semibold text-sky-900"
+        }
+    }
 }
