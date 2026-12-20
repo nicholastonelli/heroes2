@@ -243,8 +243,34 @@ class VehiclesController < ApplicationController
       end
     end
 
-    effective_attack_mod = attack_mod + range_penalty
 
+    # 1. Calculate range-increment penalty from map distance (if set)
+    distance_ft = params[:distance_ft].present? ? params[:distance_ft].to_i : nil
+    range_penalty = 0
+
+    if distance_ft && (inc_match = weapon.range_increment.to_s.match(/(\d+)\s*ft/i))
+      inc_ft = inc_match[1].to_i
+      min_match = weapon.range_increment.to_s.match(/(\d+)\s*ft\.?\s*min/i)
+      min_ft = min_match ? min_match[1].to_i : 0
+      max_increments = min_ft > 0 ? 10 : 5
+
+      if inc_ft > 0
+        increments = distance_ft.zero? ? 1 : (distance_ft.to_f / inc_ft).ceil
+        if (min_ft > 0 && distance_ft < min_ft) || increments > max_increments
+          return redirect_back(
+            fallback_location: battle_vehicles_path,
+            alert: "#{weapon.name} cannot fire at #{distance_ft} ft. (out of range bounds)."
+          )
+        end
+        range_penalty = increments > 1 ? -2 * (increments - 1) : 0
+      end
+    end
+
+    # 2. Apply weather ranged penalty (-2 Strong Wind, -4 Squall)
+    weather_penalty = params[:weather_penalty].to_i.clamp(-10, 0)
+
+    # 3. Combine base modifier, range penalty, and weather penalty
+    effective_attack_mod = attack_mod + range_penalty + weather_penalty
     d20 = rand(1..20)
     total_attack = d20 + effective_attack_mod
     target_weapon =
@@ -303,6 +329,9 @@ class VehiclesController < ApplicationController
       weapon_name: weapon.name,
       defender_name: defender.name,
       target_label: target_label,
+      distance_ft: distance_ft,
+      range_penalty: range_penalty,
+      weather_penalty: weather_penalty,
       d20: d20,
       attack_mod: effective_attack_mod,
       total_attack: total_attack,
@@ -311,8 +340,7 @@ class VehiclesController < ApplicationController
       raw_damage: raw_damage,
       hardness: apply_hardness ? hardness : 0,
       applied_damage: applied_damage,
-      splash_events: splash_events,
-      distance_ft: distance_ft
+      splash_events: splash_events
     }
 
     attacker.reload

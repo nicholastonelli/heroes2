@@ -70,27 +70,53 @@
   </div>
 
   <div data-battle-setup-target="wizardBody" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <%# Step 1: Encounter Distance %>
+    <%# Step 1: Encounter Distance, Wind & Weather %>
     <div class="rounded border border-gray-300 bg-white p-3 space-y-2.5">
       <span class="block font-bold uppercase tracking-wider text-gray-700">
-        1. Determine Encounter Distance
+        1. Weather, Wind &amp; Distance
       </span>
       <p class="text-[11px] text-gray-500">
-        Establish starting range between vessels and place them on the ocean grid.
+        Establish sea conditions, wind direction, and starting vessel separation.
       </p>
 
       <div class="space-y-2">
         <div class="flex items-center gap-1.5">
-          <select data-battle-setup-target="visibilitySelect"
+          <select data-battle-setup-target="weatherSelect"
+                  data-action="change->battle-setup#applyEnvironment"
                   class="flex-1 rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white">
-            <option value="clear">Open Sea / Clear (4d6 × 100 ft.)</option>
-            <option value="rain">Rain / Haze (2d6 × 50 ft.)</option>
-            <option value="fog">Fog / Night (2d6 × 10 ft.)</option>
+            <option value="clear">Clear · Moderate Wind (1× sail, 4d6×100 ft.)</option>
+            <option value="strong">Strong Wind (1.5× sail, -2 rng, 2d6×100 ft.)</option>
+            <option value="squall">Severe Squall (2× sail, -4 rng, 2d6×50 ft.)</option>
+            <option value="becalmed">Becalmed / Doldrums (0× sail, 4d6×100 ft.)</option>
+            <option value="fog">Dense Fog / Mist (1× sail, 2d6×10 ft.)</option>
           </select>
           <button type="button"
                   data-action="click->battle-setup#rollEncounterDistance"
+                  title="Roll starting encounter distance for selected weather"
                   class="rounded bg-sky-600 px-2.5 py-1 font-bold text-white hover:bg-sky-500 cursor-pointer">
-            Roll
+            Roll Dist
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <label class="text-[11px] font-semibold text-gray-600 shrink-0">Wind →</label>
+          <select data-battle-setup-target="windSelect"
+                  data-action="change->battle-setup#applyEnvironment"
+                  class="flex-1 rounded border-gray-300 text-xs py-1 pl-2 pr-6 bg-white">
+            <option value="0">North (0°)</option>
+            <option value="45">Northeast (45°)</option>
+            <option value="90" selected>East (90°)</option>
+            <option value="135">Southeast (135°)</option>
+            <option value="180">South (180°)</option>
+            <option value="225">Southwest (225°)</option>
+            <option value="270">West (270°)</option>
+            <option value="315">Northwest (315°)</option>
+          </select>
+          <button type="button"
+                  data-action="click->battle-setup#rollWindDirection"
+                  title="Roll 1d8 random compass wind direction"
+                  class="rounded bg-gray-200 px-2 py-1 font-semibold text-gray-800 hover:bg-gray-300 cursor-pointer">
+            1d8
           </button>
         </div>
 

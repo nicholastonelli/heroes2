@@ -1,5 +1,11 @@
 <% if local_assigns[:result].present? %>
-  <% r = result %>
+  <%
+    r = result
+    breakdown_parts = []
+    breakdown_parts << "#{r[:distance_ft]} ft." if r[:distance_ft].present?
+    breakdown_parts << "#{r[:range_penalty]} range" if r[:range_penalty].to_i != 0
+    breakdown_parts << "#{r[:weather_penalty]} weather" if r[:weather_penalty].to_i != 0
+  %>
   <div class="rounded-lg border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 <%= r[:hit] ? 'border-red-300 bg-red-50 text-red-950' : 'border-gray-300 bg-white text-gray-800' %>">
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="rounded bg-gray-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
@@ -8,6 +14,11 @@
       <span>
         <strong><%= r[:attacker_name] %></strong> fired <strong><%= r[:weapon_name] %></strong>
         at <strong><%= r[:defender_name] %></strong> (<%= r[:target_label] %>):
+        <% if breakdown_parts.any? %>
+          <span class="rounded bg-sky-50 border border-sky-200 px-1.5 py-0.5 font-mono text-[11px] text-sky-900">
+            <%= breakdown_parts.join(" · ") %>
+          </span>
+        <% end %>
         <span class="font-mono font-bold">
           d20 (<%= r[:d20] %>) <%= r[:attack_mod] >= 0 ? "+ #{r[:attack_mod]}" : "- #{r[:attack_mod].abs}" %> = <%= r[:total_attack] %>
         </span>

@@ -1,7 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["defender", "zone", "section", "targetWeapon", "attackerWeapon", "distance", "rangeBadge", "round"]
+  static targets = [
+    "defender", "zone", "section", "targetWeapon",
+    "attackerWeapon", "distance", "weatherPenalty", "rangeBadge", "round"
+  ]
+
   static values = { vessels: Object }
 
   connect() {
@@ -11,6 +15,17 @@ export default class extends Controller {
   updatePositions(event) {
     this.mapPositions = event.detail?.positions || {}
     this.squareFeet = event.detail?.squareFeet || 50
+    this.refreshRange()
+  }
+
+  updateEnvironment(event) {
+    const penalty = Number(event.detail?.rangePenalty || 0)
+    this.weatherPenalty = penalty
+    this.weatherLabel = event.detail?.weatherLabel || ""
+
+    if (this.hasWeatherPenaltyTarget) {
+      this.weatherPenaltyTarget.value = String(penalty)
+    }
     this.refreshRange()
   }
 
@@ -51,13 +66,16 @@ export default class extends Controller {
     const increments = distFt === 0 ? 1 : Math.ceil(distFt / incFt)
     const rangePenalty = increments > 1 ? -2 * (increments - 1) : 0
 
+    const weatherPen = Number(this.weatherPenalty || 0)
+    const weatherNote = weatherPen !== 0 ? ` · ${weatherPen} ${this.weatherLabel || "weather"}` : ""
+
     if (minFt > 0 && distFt < minFt) {
       this.rangeBadgeTarget.textContent = `${distFt} ft. · UNDER MIN RANGE (${minFt} ft.)`
     } else if (increments > maxIncrements) {
       this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF MAX RANGE (${incFt * maxIncrements} ft.)`
     } else {
       const penLabel = rangePenalty === 0 ? "No range penalty" : `${rangePenalty} range penalty`
-      this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel})`
+      this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel}${weatherNote})`
     }
   }
 

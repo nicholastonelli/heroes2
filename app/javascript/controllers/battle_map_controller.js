@@ -221,12 +221,12 @@ export default class extends Controller {
 
 
     resetMap() {
-    sessionStorage.removeItem(this.storageKey())
-    this.positions = {}
-    this.ensureAllVehiclesPlaced()
-    this.commitAndRefresh()
-    this.dispatch("reset")
-  }
+        sessionStorage.removeItem(this.storageKey())
+        this.positions = {}
+        this.ensureAllVehiclesPlaced()
+        this.commitAndRefresh()
+        this.dispatch("reset")
+    }
 
     commitAndRefresh() {
         this.saveState()
@@ -259,7 +259,7 @@ export default class extends Controller {
 
         const { windFt, oarFt } = this.parseSpeeds(v.speed)
         const point = this.windPointOfSail(st.heading)
-        const sailAllowance = Math.floor((windFt * point.mult) / this.squareFeetValue) * this.squareFeetValue
+        const sailAllowance = Math.floor((windFt * point.mult) * (this.weatherSailMult ?? 1.0) / this.squareFeetValue) * this.squareFeetValue
         const maxFt = Math.max(sailAllowance, oarFt)
         const movedFt = st.movedFt || 0
         return {
@@ -452,5 +452,20 @@ export default class extends Controller {
             this.advantageBadgeTarget.textContent = `Moves First (★ ${advShip?.name} holds Advantage)`
             this.advantageBadgeTarget.className = "rounded bg-sky-50 border border-sky-200 px-2 py-1 font-mono text-[11px] font-semibold text-sky-900"
         }
+    }
+
+    updateEnvironment(event) {
+        const { windHeading, sailMult, weatherLabel } = event.detail || {}
+        if (typeof windHeading === "number") {
+            this.windHeading = windHeading
+            if (this.hasWindSelectTarget) this.windSelectTarget.value = String(windHeading)
+        }
+        if (typeof sailMult === "number") {
+            this.weatherSailMult = sailMult
+        }
+        if (weatherLabel) {
+            this.weatherLabel = weatherLabel
+        }
+        this.commitAndRefresh()
     }
 }

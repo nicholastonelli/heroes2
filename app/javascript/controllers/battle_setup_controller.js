@@ -1,13 +1,23 @@
 import { Controller } from "@hotwired/stimulus"
 
+const WEATHER_PRESETS = {
+  clear:    { label: "Clear",       sailMult: 1.0, rangePenalty: 0,  dice: [4, 6, 100] },
+  strong:   { label: "Strong Wind", sailMult: 1.5, rangePenalty: -2, dice: [2, 6, 100] },
+  squall:   { label: "Squall",      sailMult: 2.0, rangePenalty: -4, dice: [2, 6, 50]  },
+  becalmed: { label: "Becalmed",    sailMult: 0.0, rangePenalty: 0,  dice: [4, 6, 100] },
+  fog:      { label: "Dense Fog",   sailMult: 1.0, rangePenalty: 0,  dice: [2, 6, 10]  }
+}
+
+const COMPASS_HEADINGS = [0, 45, 90, 135, 180, 225, 270, 315]
+
 export default class extends Controller {
   static targets = [
-    "distanceInput", "visibilitySelect", "distanceStatus",
+    "distanceInput", "weatherSelect", "windSelect", "distanceStatus",
     "initiativeList", "customNameInput", "customModInput",
     "advantageList", "advantageSummary",
     "wizardBody", "summaryBar", "toggleBtn"
   ]
-  
+
   static values = {
     vehicles: Array,
     combatants: Array
@@ -313,5 +323,70 @@ export default class extends Controller {
     if (winnerRoll && this.hasAdvantageSummaryTarget) {
       this.advantageSummaryTarget.textContent = `Advantage: ${winnerRoll.vesselName} (${winnerRoll.total})`
     }
+  }
+
+    rollWindDirection() {
+    const deg = COMPASS_HEADINGS[Math.floor(Math.random() * COMPASS_HEADINGS.length)]
+    if (this.hasWindSelectTarget) this.windSelectTarget.value = String(deg)
+    this.applyEnvironment()
+  }
+
+  applyEnvironment() {
+    const weather = this.hasWeatherSelectTarget ? this.weatherSelectTarget.value : (this.state.weather || "clear")
+    const windHeading = this.hasWindSelectTarget ? parseInt(this.windSelectTarget.value, 10) : (this.state.windHeading ?? 90)
+    const preset = WEATHER_PRESETS[weather] || WEATHER_PRESETS.clear
+
+    this.state.weather = weather
+    this.state.windHeading = windHeading
+    this.saveState()
+    this.renderState()
+
+    this.dispatch("environmentUpdated", {
+      detail: {
+        weather,
+        weatherLabel: preset.label,
+        sailMult: preset.sailMult,
+        rangePenalty: preset.rangePenalty,
+        windHeading
+      }
+    })
+  }
+
+  rollEncounterDistance() {
+    const weather = this.hasWeatherSelectTarget ? this.weatherSelectTarget.value : "clear"
+    const preset = WEATHER_PRESETS[weather] || WEATHER_PRESETS.clear
+    const [n, sides, mult] = preset.dice
+    const roll = Array.from({ length: n }, () => Math.floor(Math.random() * sides) + 1).reduce((a, b) => a + b, 0)
+
+    const dist = Math.min(Math.max(roll * mult, 10), 1150)
+    if (this.hasDistanceInputTarget) this.distanceInputTarget.value = dist
+    this.applyEnvironment()
+    this.applyEncounterDistance()
+  }
+
+  applyEncounterDistance() {
+    const raw = this.hasDistanceInputTarget ? parseInt(this.distanceInputTarget.value, 10) : 300
+    const snapped = Math.min(Math.max(Math.round((raw || 50) / 5) * 5, 5), 1150)
+    const weather = this.hasWeatherSelectTarget ? this.weatherSelectTarget.value : (this.state.weather || "clear")
+    const windHeading = this.hasWindSelectTarget ? parseInt(this.windSelectTarget.value, 10) : (this.state.windHeading ?? 90)
+    const preset = WEATHER_PRESETS[weather] || WEATHER_PRESETS.clear
+
+    this.state.distanceFt = snapped
+    this.state.weather = weather
+    this.state.windHeading = windHeading
+    if (this.hasDistanceInputTarget) this.distanceInputTarget.value = snapped
+    this.saveState()
+    this.renderState()
+
+    this.dispatch("applyDistance", {
+      detail: {
+        distanceFt: snapped,
+        weather,
+        weatherLabel: preset.label,
+        sailMult: preset.sailMult,
+        rangePenalty: preset.rangePenalty,
+        windHeading
+      }
+    })
   }
 }
