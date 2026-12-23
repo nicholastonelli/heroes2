@@ -17,13 +17,17 @@
       helmsmanMod: v.helmsman ? v.helmsman_sailor_modifier : 0,
       crew: aboard_crew,
       weapons: v.vehicle_weapons.reject(&:destroyed?).map do |w|
-      inc_ft = w.range_increment.to_s[/(\d+)\s*ft/i, 1]&.to_i || 150
-      {
-        id: w.id,
-        name: w.name,
-        facing: w.facing.to_s.downcase,
-        rangeFt: inc_ft
-      }
+        raw = w.range_increment.to_s
+        inc_ft = raw[/(\d+)\s*ft/i, 1]&.to_i || 150
+        min_ft = raw[/(\d+)\s*ft\.?\s*min/i, 1]&.to_i || 0
+        {
+          id: w.id,
+          name: w.name,
+          facing: w.facing.to_s.downcase,
+          rangeFt: inc_ft,
+          minRangeFt: min_ft,
+          rawRange: raw
+        }
       end
     }
   end

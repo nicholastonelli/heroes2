@@ -109,6 +109,114 @@ export default class extends Controller {
         }
     }
 
+    parseWeaponRangeBounds(rawRange, fallbackIncFt = 150, fallbackMinFt = 0) {
+        const text = String(rawRange || "")
+        const incMatch = text.match(/(\d+)\s*ft/i)
+        const minMatch = text.match(/(\d+)\s*ft\.?\s*min/i)
+        const incFt = incMatch ? parseInt(incMatch[1], 10) : (Number(fallbackIncFt) || 150)
+        const minFt = minMatch ? parseInt(minMatch[1], 10) : (Number(fallbackMinFt) || 0)
+        const maxIncrements = minFt > 0 ? 10 : 5
+        return {
+            incFt,
+            minFt,
+            maxIncrements,
+            maxRangeFt: incFt * maxIncrements
+        }
+    }
+
+    buildRangeIncrementArcsSvg(cx, cy, headingDeg, facing, bounds, cell, arcDegrees = 30) {
+        const { incFt, minFt, maxIncrements, maxRangeFt } = bounds
+        const maxPx = (maxRangeFt / this.squareFeetValue) * cell
+        const minPx = minFt > 0 ? (minFt / this.squareFeetValue) * cell : 0
+        const normalized = String(facing || "swivel").toLowerCase()
+
+        // 1. Swivel (360°): concentric dashed rings for each range increment up to max range
+        if (normalized === "swivel") {
+            let rings = ""
+            for (let i = 1; i <= maxIncrements; i++) {
+                const r = ((incFt * i) / this.squareFeetValue) * cell
+                const isFirst = i === 1
+                const isLast = i === maxIncrements
+                rings += `
+                  <circle cx="${cx}" cy="${cy}" r="${r}"
+                          fill="none"
+                          stroke="#64748b"
+                          stroke-width="${isFirst || isLast ? 1.1 : 0.7}"
+                          stroke-dasharray="${isFirst ? "none" : "3,3"}"
+                          opacity="${Math.max(0.65 - (i - 1) * 0.08, 0.2)}" />
+                `
+            }
+            if (minPx > 0) {
+                rings += `<circle cx="${cx}" cy="${cy}" r="${minPx}" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="2,2" opacity="0.7" />`
+            }
+            return rings
+        }
+
+        // 2. Directional 30° Wedge: outer cone out to maxRangeFt + curved increment dividers
+        const centerOffset = FACING_CENTER_ANGLES[normalized]
+        if (centerOffset === undefined) return ""
+
+        const styles = {
+            port: { fill: "rgba(244, 63, 94, 0.12)", stroke: "#e11d48" },
+            starboard: { fill: "rgba(16, 185, 129, 0.12)", stroke: "#059669" },
+            bow: { fill: "rgba(6, 182, 212, 0.12)", stroke: "#0891b2" },
+            stern: { fill: "rgba(249, 115, 22, 0.12)", stroke: "#ea580c" }
+        }
+        const style = styles[normalized] || { fill: "rgba(148, 163, 184, 0.12)", stroke: "#64748b" }
+
+        const half = arcDegrees / 2
+        const startRad = ((headingDeg + centerOffset - half - 90) * Math.PI) / 180
+        const endRad = ((headingDeg + centerOffset + half - 90) * Math.PI) / 180
+
+        const x1 = cx + maxPx * Math.cos(startRad)
+        const y1 = cy + maxPx * Math.sin(startRad)
+        const x2 = cx + maxPx * Math.cos(endRad)
+        const y2 = cy + maxPx * Math.sin(endRad)
+
+        // Outer wedge to full max range
+        let svg = `
+          <path d="M ${cx} ${cy} L ${x1} ${y1} A ${maxPx} ${maxPx} 0 0 1 ${x2} ${y2} Z"
+                fill="${style.fill}"
+                stroke="${style.stroke}"
+                stroke-width="1"
+                stroke-dasharray="4,2" />
+        `
+
+        // Internal range-increment arcs (Inc 1 solid = 0 penalty; Inc 2..N dashed = -2 per inc)
+        for (let i = 1; i < maxIncrements; i++) {
+            const r = ((incFt * i) / this.squareFeetValue) * cell
+            const ix1 = cx + r * Math.cos(startRad)
+            const iy1 = cy + r * Math.sin(startRad)
+            const ix2 = cx + r * Math.cos(endRad)
+            const iy2 = cy + r * Math.sin(endRad)
+
+            svg += `
+              <path d="M ${ix1} ${iy1} A ${r} ${r} 0 0 1 ${ix2} ${iy2}"
+                    fill="none"
+                    stroke="${style.stroke}"
+                    stroke-width="${i === 1 ? 1.25 : 0.75}"
+                    stroke-dasharray="${i === 1 ? "none" : "2,2"}"
+                    opacity="${i === 1 ? 0.9 : 0.55}" />
+            `
+        }
+
+        // Optional minimum-range deadzone arc (e.g., 100 ft. min for catapults)
+        if (minPx > 0) {
+            const mx1 = cx + minPx * Math.cos(startRad)
+            const my1 = cy + minPx * Math.sin(startRad)
+            const mx2 = cx + minPx * Math.cos(endRad)
+            const my2 = cy + minPx * Math.sin(endRad)
+            svg += `
+              <path d="M ${cx} ${cy} L ${mx1} ${my1} A ${minPx} ${minPx} 0 0 1 ${mx2} ${my2} Z"
+                    fill="rgba(239, 68, 68, 0.14)"
+                    stroke="#dc2626"
+                    stroke-width="1" />
+            `
+        }
+
+        return svg
+    }
+
     ensureAllVehiclesPlaced() {
         const midY = Math.floor(this.gridRowsValue / 2)
         this.vehiclesValue.forEach((v, idx) => {
@@ -450,34 +558,30 @@ export default class extends Controller {
                 const cx = st.x * cell + cell / 2
                 const cy = st.y * cell + cell / 2
 
-                // Deduplicate identical facing + range combinations on the same ship
                 const seen = new Set()
                 return (v.weapons || []).map((w) => {
                     const facing = String(w.facing || "swivel").toLowerCase()
-                    const rangeFt = Number(w.rangeFt) || 150
-                    const key = `${facing}:${rangeFt}`
+                    const bounds = this.parseWeaponRangeBounds(w.rawRange, w.rangeFt, w.minRangeFt)
+                    const key = `${facing}:${bounds.incFt}:${bounds.minFt}`
                     if (seen.has(key)) return ""
                     seen.add(key)
 
-                    const rangePx = (rangeFt / this.squareFeetValue) * cell
-                    if (facing === "swivel") {
-                        return `<circle cx="${cx}" cy="${cy}" r="${rangePx}" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="3,3" opacity="0.55" />`
-                    }
-                    return this.buildArcWedgeSvg(cx, cy, st.heading, facing, rangePx, 30)
+                    return this.buildRangeIncrementArcsSvg(cx, cy, st.heading, facing, bounds, cell, 30)
                 }).join("")
             }).join("")
-        } else if (this.previewArc && this.previewArc.facing && this.previewArc.facing !== "swivel") {
+        } else if (this.previewArc && this.previewArc.facing) {
             const st = this.positions[String(this.previewArc.vehicleId)]
             if (st) {
                 const cx = st.x * cell + cell / 2
                 const cy = st.y * cell + cell / 2
-                const rangePx = ((this.previewArc.rangeFt || 150) / this.squareFeetValue) * cell
-                arcOverlay = this.buildArcWedgeSvg(
+                const bounds = this.parseWeaponRangeBounds(this.previewArc.rawRange, this.previewArc.rangeFt, 0)
+                arcOverlay = this.buildRangeIncrementArcsSvg(
                     cx,
                     cy,
                     st.heading,
                     this.previewArc.facing,
-                    rangePx,
+                    bounds,
+                    cell,
                     this.previewArc.arcDegrees || 30
                 )
             }

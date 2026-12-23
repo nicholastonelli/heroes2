@@ -23,7 +23,17 @@ export default class extends Controller {
     const selectedOpt = this.hasAttackerWeaponTarget ? this.attackerWeaponTarget.selectedOptions[0] : null
 
     if (!enabled || !selectedOpt || !selectedOpt.value) {
-      window.dispatchEvent(new CustomEvent("weapon:preview-arc", { detail: null }))
+      window.dispatchEvent(
+        new CustomEvent("weapon:preview-arc", {
+          detail: {
+            vehicleId: attackerId,
+            facing,
+            rangeFt,
+            rawRange,
+            arcDegrees: 30
+          }
+        })
+      )
       return
     }
 
