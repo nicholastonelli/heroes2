@@ -261,7 +261,7 @@ class VehicleWeaponsController < ApplicationController
     params.require(:vehicle_weapon).permit(
       :name, :mount_type, :damage, :critical, :range_increment,
       :crew_required, :reload_actions, :current_hp, :max_hp, :hardness,
-      :ammo_count, :cost, :notes
+      :ammo_count, :cost, :notes, :facing
     )
   end
 end

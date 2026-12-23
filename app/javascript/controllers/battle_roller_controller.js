@@ -3,8 +3,10 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [
     "defender", "zone", "section", "targetWeapon",
-    "attackerWeapon", "distance", "weatherPenalty", "rangeBadge", "round"
+    "attackerWeapon", "distance", "weatherPenalty",
+    "rangeBadge", "round", "arcPreviewToggle"
   ]
+
 
   static values = { vessels: Object }
 
@@ -12,10 +14,43 @@ export default class extends Controller {
     this.refreshSections()
   }
 
+  toggleArcPreview() {
+    this.syncArcPreview()
+  }
+
+  syncArcPreview() {
+    const enabled = this.hasArcPreviewToggleTarget && this.arcPreviewToggleTarget.checked
+    const selectedOpt = this.hasAttackerWeaponTarget ? this.attackerWeaponTarget.selectedOptions[0] : null
+
+    if (!enabled || !selectedOpt || !selectedOpt.value) {
+      window.dispatchEvent(new CustomEvent("weapon:preview-arc", { detail: null }))
+      return
+    }
+
+    const attackerId = selectedOpt.value.split(":")[0]
+    const facing = selectedOpt.dataset.facing || "swivel"
+    const rawRange = selectedOpt.dataset.range || ""
+    const incMatch = rawRange.match(/(\d+)\s*ft/i)
+    const rangeFt = incMatch ? parseInt(incMatch[1], 10) : 150
+
+    window.dispatchEvent(
+      new CustomEvent("weapon:preview-arc", {
+        detail: {
+          vehicleId: attackerId,
+          facing,
+          rangeFt,
+          arcDegrees: 30
+        }
+      })
+    )
+  }
+
   updatePositions(event) {
     this.mapPositions = event.detail?.positions || {}
+    this.mapArcs = event.detail?.arcs || {}
     this.squareFeet = event.detail?.squareFeet || 50
     this.refreshRange()
+    this.syncArcPreview()
   }
 
   updateEnvironment(event) {
@@ -32,7 +67,11 @@ export default class extends Controller {
   refreshRange() {
     if (!this.hasAttackerWeaponTarget || !this.hasDefenderTarget) return
 
-    const pair = this.attackerWeaponTarget.value || ""
+    // Keep map cone synced if user switches attacker weapon while checkbox is checked
+    this.syncArcPreview()
+
+    const selectedOpt = this.attackerWeaponTarget.selectedOptions[0]
+    const pair = selectedOpt?.value || ""
     const attackerId = pair.split(":")[0]
     const defenderId = this.defenderTarget.value
     const posA = this.mapPositions?.[attackerId]
@@ -48,7 +87,11 @@ export default class extends Controller {
     const distFt = squares * (this.squareFeet || 50)
     if (this.hasDistanceTarget) this.distanceTarget.value = String(distFt)
 
-    const rawRange = this.attackerWeaponTarget.selectedOptions[0]?.dataset.range || ""
+    const facing = (selectedOpt?.dataset.facing || "swivel").toLowerCase()
+    const validFacings = this.mapArcs?.[attackerId]?.[defenderId]?.validFacings
+    const inArc = facing === "swivel" || !validFacings || validFacings.includes(facing)
+
+    const rawRange = selectedOpt?.dataset.range || ""
     const incMatch = rawRange.match(/(\d+)\s*ft/i)
     const minMatch = rawRange.match(/(\d+)\s*ft\.?\s*min/i)
     const incFt = incMatch ? parseInt(incMatch[1], 10) : 0
@@ -57,6 +100,12 @@ export default class extends Controller {
     const maxIncrements = isIndirect ? 10 : 5
 
     if (!this.hasRangeBadgeTarget) return
+
+    if (!inArc) {
+      const facingLabel = facing.charAt(0).toUpperCase() + facing.slice(1)
+      this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF ${facingLabel.toUpperCase()} ARC (30°)`
+      return
+    }
 
     if (incFt <= 0) {
       this.rangeBadgeTarget.textContent = `Distance: ${distFt} ft.`
@@ -78,7 +127,6 @@ export default class extends Controller {
       this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel}${weatherNote})`
     }
   }
-
   resetRound() {
     if (!this.hasRoundTarget) return
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_161451) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_203734) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -215,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_161451) do
     t.string "critical", default: "19-20/x2"
     t.integer "current_hp", default: 50
     t.string "damage", default: "3d8"
+    t.string "facing", default: "swivel", null: false
     t.integer "hardness", default: 5
     t.integer "max_hp", default: 50
     t.string "mount_type", default: "Light", null: false

@@ -3,18 +3,71 @@ class VehicleWeapon < ApplicationRecord
   has_many :assigned_npcs, class_name: "Npc", dependent: :nullify
 
   MOUNT_TYPES = %w[Light Heavy].freeze
+  FACINGS     = %w[swivel port starboard bow stern].freeze
+  DEFAULT_ARC_DEGREES = 30.0
 
-  validates :name, presence: true
+  FACING_CENTER_ANGLES = {
+    "bow"       => 0.0,
+    "starboard" => 90.0,
+    "stern"     => 180.0,
+    "port"      => 270.0
+  }.freeze
+
+
+ validates :name, presence: true
   validates :mount_type, inclusion: { in: MOUNT_TYPES }
+  validates :facing, inclusion: { in: FACINGS }
   validate :within_vehicle_mount_capacity, on: :create
 
   before_validation :sync_initial_hp, on: :create
+
+   scope :able_to_fire_at, ->(bearing) {
+    normalized = bearing.to_s.downcase
+    if normalized == "swivel"
+      all
+    else
+      where(facing: [ "swivel", normalized ])
+    end
+  }
+
+  def swivel?
+    facing == "swivel"
+  end
+
+  # Total cone width in degrees (defaults to 30° -> ±15° from center)
+  def firing_arc_degrees
+    (self[:arc_degrees].presence || DEFAULT_ARC_DEGREES).to_f
+  end
+
+  # Checks if a relative bearing (0..360, clockwise from bow) is inside the weapon's arc
+  def in_firing_arc?(relative_bearing)
+    return true if swivel?
+
+    center = FACING_CENTER_ANGLES[facing]
+    return false unless center
+
+    half_arc = firing_arc_degrees / 2.0
+    shortest_angular_distance(relative_bearing.to_f, center) <= half_arc
+  end
+
+  # Pass the target's relative bearing (:port, :starboard, :bow, :stern)
+  def can_fire_at?(target_bearing)
+    return false if destroyed?
+    return true if swivel?
+
+    facing == target_bearing.to_s.downcase
+  end
+
+  def facing_label
+    facing == "swivel" ? "Swivel (360°)" : facing.capitalize
+  end
 
   # D&D 3.5e DMG / Stormwrack Ship-Mounted Siege Engines
   SRD_CATALOG = [
     {
       name: "Light Ballista",
       mount_type: "Light",
+      facing: "swivel",
       damage: "3d8",
       critical: "19-20/x2",
       range_increment: "120 ft.",
@@ -29,6 +82,7 @@ class VehicleWeapon < ApplicationRecord
     {
       name: "Springal (Arrow Volley)",
       mount_type: "Light",
+      facing: "swivel",
       damage: "4d6",
       critical: "20/x2",
       range_increment: "60 ft. (cone)",
@@ -43,6 +97,7 @@ class VehicleWeapon < ApplicationRecord
     {
       name: "Light Catapult (Onager)",
       mount_type: "Light",
+      facing: "swivel",
       damage: "4d6",
       critical: "20/x2",
       range_increment: "150 ft. (100 ft. min)",
@@ -57,6 +112,7 @@ class VehicleWeapon < ApplicationRecord
     {
       name: "Heavy Ballista",
       mount_type: "Heavy",
+      facing: "swivel",
       damage: "4d8",
       critical: "19-20/x2",
       range_increment: "180 ft.",
@@ -71,6 +127,7 @@ class VehicleWeapon < ApplicationRecord
     {
       name: "Heavy Catapult",
       mount_type: "Heavy",
+      facing: "swivel",
       damage: "6d6",
       critical: "20/x2",
       range_increment: "200 ft. (100 ft. min)",
@@ -85,6 +142,7 @@ class VehicleWeapon < ApplicationRecord
     {
       name: "Light Bombard (Cannon)",
       mount_type: "Heavy",
+      facing: "port",
       damage: "6d8",
       critical: "20/x3",
       range_increment: "150 ft.",
@@ -99,6 +157,7 @@ class VehicleWeapon < ApplicationRecord
     {
       name: "Great Bombard (Heavy Cannon)",
       mount_type: "Heavy",
+      facing: "port",
       damage: "6d10",
       critical: "20/x3",
       range_increment: "200 ft.",
@@ -354,6 +413,11 @@ class VehicleWeapon < ApplicationRecord
   end
 
   private
+
+  def shortest_angular_distance(angle_a, angle_b)
+    diff = (angle_a - angle_b) % 360.0
+    diff > 180.0 ? 360.0 - diff : diff
+  end
 
   def sync_initial_hp
     self.max_hp = 50 if max_hp.to_i <= 0

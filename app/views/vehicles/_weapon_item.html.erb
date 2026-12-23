@@ -47,6 +47,19 @@
       <span class="rounded px-1.5 py-0.5 text-xs font-semibold <%= weapon.mount_type == 'Heavy' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800' %>">
         <%= weapon.mount_type %> Mount
       </span>
+      <%
+        facing_badge_style = case weapon.facing
+                             when "port"      then "bg-rose-100 text-rose-800 border border-rose-200"
+                             when "starboard" then "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                             when "bow"       then "bg-cyan-100 text-cyan-800 border border-cyan-200"
+                             when "stern"     then "bg-orange-100 text-orange-800 border border-orange-200"
+                             else                  "bg-slate-100 text-slate-700 border border-slate-200"
+                             end
+      %>
+      <span class="rounded px-1.5 py-0.5 text-xs font-semibold <%= facing_badge_style %>">
+        <%= weapon.facing == "swivel" ? "Swivel (360°)" : weapon.facing.capitalize %>
+      </span>
+
       <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs font-mono font-bold text-gray-800">
         <%= weapon.damage %> (<%= weapon.critical %>)
       </span>

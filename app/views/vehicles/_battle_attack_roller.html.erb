@@ -1,10 +1,11 @@
 <%
   weapon_options = battle_vehicles.flat_map do |v|
     v.vehicle_weapons.reject(&:destroyed?).map do |w|
+      facing_tag = w.facing == "swivel" ? "Swivel" : w.facing.capitalize
       [
-        "#{v.name} — #{w.name} (#{w.damage}, Ammo #{w.ammo_count})",
+        "#{v.name} — #{w.name} [#{facing_tag}] (#{w.damage}, Ammo #{w.ammo_count})",
         "#{v.id}:#{w.id}",
-        { data: { range: w.range_increment.to_s } }
+        { data: { range: w.range_increment.to_s, facing: w.facing.to_s } }
       ]
     end
   end
@@ -35,8 +36,8 @@
 %>
 <div data-controller="battle-roller"
      data-action="battle-map:updated@window->battle-roller#updatePositions battle-map:newRound@window->battle-roller#incrementRound battle-map:reset@window->battle-roller#resetRound battle-setup:environmentUpdated@window->battle-roller#updateEnvironment battle-setup:applyDistance@window->battle-roller#updateEnvironment"
-     data-battle-roller-vessels-value="<%= vessel_counts.to_json %>"
-     class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-3 text-xs">
+  data-battle-roller-vessels-value="<%= vessel_counts.to_json %>"
+  class="border-2 border-gray-900 rounded-lg bg-gray-50 p-4 space-y-3 text-xs">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <span class="font-bold uppercase tracking-wider text-gray-700">
       Siege Attack &amp; Damage Roller
@@ -113,6 +114,13 @@
       <label class="inline-flex items-center gap-1.5 text-gray-700 pb-1.5 cursor-pointer">
         <%= check_box_tag :consume_ammo, "1", true, class: "rounded border-gray-300 text-gray-900" %>
         <span>Use 1 Ammo</span>
+      </label>
+      <label class="inline-flex items-center gap-1.5 text-gray-700 pb-1.5 cursor-pointer select-none">
+        <input type="checkbox"
+               data-battle-roller-target="arcPreviewToggle"
+               data-action="change->battle-roller#toggleArcPreview"
+               class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" />
+        <span>Show Firing Arc</span>
       </label>
       <div>
         <%= submit_tag "Roll & Fire",

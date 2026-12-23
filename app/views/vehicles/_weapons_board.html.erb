@@ -4,7 +4,10 @@
     character.present? ? can_manage_character?(character) : authenticated?
   end
   weapons = local_assigns.fetch(:weapons) do
-    vehicle.vehicle_weapons.order(:mount_type, :name)
+    facing_order = VehicleWeapon::FACINGS # %w[swivel port starboard bow stern]
+    vehicle.vehicle_weapons.sort_by do |w|
+      [facing_order.index(w.facing) || 99, w.mount_type, w.name]
+    end
   end
   has_open_mounts = local_assigns.fetch(:has_open_mounts) do
     vehicle.available_light_mounts.to_i > 0 || vehicle.available_heavy_mounts.to_i > 0
@@ -104,7 +107,7 @@
         </select>
       </div>
 
-      <%= form_with model: [vehicle, VehicleWeapon.new], url: create_url, class: "grid grid-cols-2 sm:grid-cols-6 gap-3 items-end" do |f| %>
+      <%= form_with model: [vehicle, VehicleWeapon.new], url: create_url, class: "grid grid-cols-2 sm:grid-cols-7 gap-3 items-end" do |f| %>
         <div class="col-span-2">
           <%= f.label :name, "Weapon Name", class: "block text-xs font-medium text-gray-700" %>
           <%= f.text_field :name, required: true, placeholder: "e.g., Light Ballista", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
@@ -113,6 +116,13 @@
           <%= f.label :mount_type, "Mount Slot", class: "block text-xs font-medium text-gray-700" %>
           <%= f.select :mount_type,
                        VehicleWeapon::MOUNT_TYPES.select { |t| t == "Light" ? vehicle.available_light_mounts > 0 : vehicle.available_heavy_mounts > 0 },
+                       {},
+                       class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+        </div>
+        <div>
+          <%= f.label :facing, "Facing / Arc", class: "block text-xs font-medium text-gray-700" %>
+          <%= f.select :facing,
+                       VehicleWeapon::FACINGS.map { |dir| [dir == "swivel" ? "Swivel (360°)" : dir.capitalize, dir] },
                        {},
                        class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
         </div>
@@ -129,14 +139,14 @@
         </div>
         <%= f.hidden_field :critical, value: "19-20/x2" %>
         <%= f.hidden_field :crew_required, value: 1 %>
-        <%= f.hidden_field :reload_actions, value: 2 %>
+        <%= f.hidden_field :reload_actions, value: 3 %>
         <%= f.hidden_field :max_hp, value: 50 %>
         <%= f.hidden_field :hardness, value: 5 %>
         <%= f.hidden_field :ammo_count, value: 20 %>
         <%= f.hidden_field :cost, value: 500 %>
-        <div class="col-span-2 sm:col-span-6">
+        <div class="col-span-2 sm:col-span-7">
           <%= f.label :notes, "Notes / Deck Position", class: "block text-xs font-medium text-gray-700" %>
-          <%= f.text_field :notes, placeholder: "e.g., Bow swivel mount, loaded with chain shot or alchemical bolts", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
+          <%= f.text_field :notes, placeholder: "e.g., Foredeck swivel mount, loaded with chain shot or alchemical bolts", class: "mt-1 block w-full rounded border-gray-300 text-xs bg-white" %>
         </div>
       <% end %>
     </div>

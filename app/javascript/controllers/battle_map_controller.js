@@ -11,6 +11,13 @@ const DIRECTIONS = [
     { deg: 315, label: "NW", dx: -1, dy: -1 }
 ]
 
+const FACING_CENTER_ANGLES = {
+    bow: 0,
+    starboard: 90,
+    stern: 180,
+    port: 270
+}
+
 const SHIP_COLORS = ["#dc2626", "#2563eb", "#059669", "#d97706", "#7c3aed", "#0891b2"]
 
 export default class extends Controller {
@@ -18,7 +25,7 @@ export default class extends Controller {
     static targets = [
         "canvas", "shipSelect", "statusLine", "windSelect",
         "moveBadge", "forwardBtn", "fullAheadBtn", "helmFeedback",
-        "helmForm", "helmSelect", "advantageBadge"
+        "helmForm", "helmSelect", "advantageBadge", "allArcsBtn"
     ]
 
     static values = {
@@ -39,6 +46,42 @@ export default class extends Controller {
         this.saveState()
         this.renderMap()
         this.broadcastPositions()
+    }
+
+    // Returns 0..360 clockwise relative to attacker's bow (0° = dead ahead, 90° = starboard, 180° = stern, 270° = port)
+    relativeBearingBetween(attackerId, targetId) {
+        const a = this.positions[String(attackerId)]
+        const b = this.positions[String(targetId)]
+        if (!a || !b) return null
+
+        const dx = b.x - a.x
+        const dy = -(b.y - a.y) // Invert Y because +y goes South/down on the grid
+        if (dx === 0 && dy === 0) return 0
+
+        const worldBearing = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360
+        return (worldBearing - a.heading + 360) % 360
+    }
+
+    isTargetInArc(attackerId, targetId, facing = "swivel", arcDegrees = 30) {
+        const normalized = String(facing || "swivel").toLowerCase()
+        if (normalized === "swivel") return true
+
+        const center = FACING_CENTER_ANGLES[normalized]
+        if (center === undefined) return false
+
+        const relBearing = this.relativeBearingBetween(attackerId, targetId)
+        if (relBearing === null) return false
+
+        let diff = Math.abs(relBearing - center) % 360
+        if (diff > 180) diff = 360 - diff
+
+        return diff <= arcDegrees / 2
+    }
+
+    validFacingsBetween(attackerId, targetId, arcDegrees = 30) {
+        return ["swivel", "bow", "starboard", "stern", "port"].filter((facing) =>
+            this.isTargetInArc(attackerId, targetId, facing, arcDegrees)
+        )
     }
 
     storageKey() {
@@ -280,13 +323,76 @@ export default class extends Controller {
     }
 
     broadcastPositions() {
+        const arcs = {}
+        this.vehiclesValue.forEach((attacker) => {
+            arcs[String(attacker.id)] = {}
+            this.vehiclesValue.forEach((target) => {
+                if (attacker.id === target.id) return
+                arcs[String(attacker.id)][String(target.id)] = {
+                    distanceFt: this.distanceFeet(attacker.id, target.id),
+                    relativeBearing: this.relativeBearingBetween(attacker.id, target.id),
+                    validFacings: this.validFacingsBetween(attacker.id, target.id, 30)
+                }
+            })
+        })
+
         this.dispatch("updated", {
             detail: {
                 positions: this.positions,
+                arcs,
                 squareFeet: this.squareFeetValue,
                 directions: DIRECTIONS
             }
         })
+    }
+
+    previewWeaponArc(event) {
+        this.previewArc = event.detail || null // e.g., { vehicleId, facing, rangeFt, arcDegrees: 30 }
+        this.renderMap()
+    }
+
+    toggleAllArcs() {
+        this.showAllArcs = !this.showAllArcs
+        if (this.hasAllArcsBtnTarget) {
+            this.allArcsBtnTarget.textContent = this.showAllArcs ? "Hide All Firing Arcs" : "Show All Firing Arcs"
+            this.allArcsBtnTarget.classList.toggle("bg-indigo-600", this.showAllArcs)
+            this.allArcsBtnTarget.classList.toggle("text-white", this.showAllArcs)
+            this.allArcsBtnTarget.classList.toggle("border-indigo-600", this.showAllArcs)
+            this.allArcsBtnTarget.classList.toggle("bg-white", !this.showAllArcs)
+            this.allArcsBtnTarget.classList.toggle("text-gray-700", !this.showAllArcs)
+        }
+        this.renderMap()
+    }
+
+    buildArcWedgeSvg(cx, cy, headingDeg, facing, rangePx = 95, arcDegrees = 30) {
+        const normalized = String(facing || "").toLowerCase()
+        const centerOffset = FACING_CENTER_ANGLES[normalized]
+        if (centerOffset === undefined) return ""
+
+        const styles = {
+            port: { fill: "rgba(244, 63, 94, 0.16)", stroke: "#e11d48" },
+            starboard: { fill: "rgba(16, 185, 129, 0.16)", stroke: "#059669" },
+            bow: { fill: "rgba(6, 182, 212, 0.16)", stroke: "#0891b2" },
+            stern: { fill: "rgba(249, 115, 22, 0.16)", stroke: "#ea580c" }
+        }
+        const style = styles[normalized] || { fill: "rgba(148, 163, 184, 0.15)", stroke: "#64748b" }
+
+        const half = arcDegrees / 2
+        const startRad = ((headingDeg + centerOffset - half - 90) * Math.PI) / 180
+        const endRad = ((headingDeg + centerOffset + half - 90) * Math.PI) / 180
+
+        const x1 = cx + rangePx * Math.cos(startRad)
+        const y1 = cy + rangePx * Math.sin(startRad)
+        const x2 = cx + rangePx * Math.cos(endRad)
+        const y2 = cy + rangePx * Math.sin(endRad)
+
+        return `
+          <path d="M ${cx} ${cy} L ${x1} ${y1} A ${rangePx} ${rangePx} 0 0 1 ${x2} ${y2} Z"
+                fill="${style.fill}"
+                stroke="${style.stroke}"
+                stroke-width="1"
+                stroke-dasharray="3,2" />
+        `
     }
 
     renderMap() {
@@ -334,9 +440,53 @@ export default class extends Controller {
       `
         }).join("")
 
+        let arcOverlay = ""
+
+        if (this.showAllArcs) {
+            arcOverlay = this.vehiclesValue.map((v) => {
+                const st = this.positions[String(v.id)]
+                if (!st) return ""
+
+                const cx = st.x * cell + cell / 2
+                const cy = st.y * cell + cell / 2
+
+                // Deduplicate identical facing + range combinations on the same ship
+                const seen = new Set()
+                return (v.weapons || []).map((w) => {
+                    const facing = String(w.facing || "swivel").toLowerCase()
+                    const rangeFt = Number(w.rangeFt) || 150
+                    const key = `${facing}:${rangeFt}`
+                    if (seen.has(key)) return ""
+                    seen.add(key)
+
+                    const rangePx = (rangeFt / this.squareFeetValue) * cell
+                    if (facing === "swivel") {
+                        return `<circle cx="${cx}" cy="${cy}" r="${rangePx}" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="3,3" opacity="0.55" />`
+                    }
+                    return this.buildArcWedgeSvg(cx, cy, st.heading, facing, rangePx, 30)
+                }).join("")
+            }).join("")
+        } else if (this.previewArc && this.previewArc.facing && this.previewArc.facing !== "swivel") {
+            const st = this.positions[String(this.previewArc.vehicleId)]
+            if (st) {
+                const cx = st.x * cell + cell / 2
+                const cy = st.y * cell + cell / 2
+                const rangePx = ((this.previewArc.rangeFt || 150) / this.squareFeetValue) * cell
+                arcOverlay = this.buildArcWedgeSvg(
+                    cx,
+                    cy,
+                    st.heading,
+                    this.previewArc.facing,
+                    rangePx,
+                    this.previewArc.arcDegrees || 30
+                )
+            }
+        }
+
         this.canvasTarget.innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto rounded border border-sky-300 bg-sky-50 select-none">
         ${gridLines}
+        ${arcOverlay}
         ${shipTokens}
       </svg>
     `
@@ -373,7 +523,14 @@ export default class extends Controller {
             const { pointLabel } = this.allowanceFor(activeId)
             const others = this.vehiclesValue
                 .filter((v) => String(v.id) !== activeId)
-                .map((v) => `${v.name}: ${this.distanceFeet(activeId, v.id)} ft.`)
+                .map((v) => {
+                    const dist = this.distanceFeet(activeId, v.id)
+                    const valid = this.validFacingsBetween(activeId, v.id, 30)
+                        .filter((f) => f !== "swivel")
+                        .map((f) => f.toUpperCase())
+                    const arcTag = valid.length ? ` [${valid.join("/")}]` : " [Swivel only]"
+                    return `${v.name}: ${dist} ft.${arcTag}`
+                })
                 .join(" · ")
 
             this.statusLineTarget.textContent = active && st
