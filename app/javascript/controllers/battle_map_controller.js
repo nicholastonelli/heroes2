@@ -124,17 +124,32 @@ export default class extends Controller {
         }
     }
 
-    buildRangeIncrementArcsSvg(cx, cy, headingDeg, facing, bounds, cell, arcDegrees = 30) {
+    buildRangeIncrementArcsSvg(cx, cy, headingDeg, facing, bounds, cell, arcDegrees = 30, showLabels = false) {
         const { incFt, minFt, maxIncrements, maxRangeFt } = bounds
         const maxPx = (maxRangeFt / this.squareFeetValue) * cell
         const minPx = minFt > 0 ? (minFt / this.squareFeetValue) * cell : 0
         const normalized = String(facing || "swivel").toLowerCase()
 
+        const renderLabel = (lx, ly, text, color, anchor = "start") => `
+          <text x="${lx}" y="${ly}"
+                text-anchor="${anchor}"
+                dominant-baseline="middle"
+                font-size="8"
+                font-weight="700"
+                font-family="monospace"
+                fill="${color}"
+                stroke="#ffffff"
+                stroke-width="2.5"
+                paint-order="stroke"
+                opacity="0.95">${text}</text>
+        `
+
         // 1. Swivel (360°): concentric dashed rings for each range increment up to max range
         if (normalized === "swivel") {
             let rings = ""
             for (let i = 1; i <= maxIncrements; i++) {
-                const r = ((incFt * i) / this.squareFeetValue) * cell
+                const dist = incFt * i
+                const r = (dist / this.squareFeetValue) * cell
                 const isFirst = i === 1
                 const isLast = i === maxIncrements
                 rings += `
@@ -145,9 +160,16 @@ export default class extends Controller {
                           stroke-dasharray="${isFirst ? "none" : "3,3"}"
                           opacity="${Math.max(0.65 - (i - 1) * 0.08, 0.2)}" />
                 `
+                if (showLabels) {
+                    const pen = i > 1 ? ` (-${2 * (i - 1)})` : ""
+                    rings += renderLabel(cx, cy - r - 3, `${dist}'${pen}`, "#334155", "middle")
+                }
             }
             if (minPx > 0) {
                 rings += `<circle cx="${cx}" cy="${cy}" r="${minPx}" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="2,2" opacity="0.7" />`
+                if (showLabels) {
+                    rings += renderLabel(cx, cy - minPx + 6, `${minFt}' min`, "#dc2626", "middle")
+                }
             }
             return rings
         }
@@ -157,16 +179,16 @@ export default class extends Controller {
         if (centerOffset === undefined) return ""
 
         const styles = {
-            port: { fill: "rgba(244, 63, 94, 0.12)", stroke: "#e11d48" },
-            starboard: { fill: "rgba(16, 185, 129, 0.12)", stroke: "#059669" },
-            bow: { fill: "rgba(6, 182, 212, 0.12)", stroke: "#0891b2" },
-            stern: { fill: "rgba(249, 115, 22, 0.12)", stroke: "#ea580c" }
+            port:      { fill: "rgba(244, 63, 94, 0.12)",  stroke: "#e11d48", text: "#be123c" },
+            starboard: { fill: "rgba(16, 185, 129, 0.12)", stroke: "#059669", text: "#047857" },
+            bow:       { fill: "rgba(6, 182, 212, 0.12)",  stroke: "#0891b2", text: "#0e7490" },
+            stern:     { fill: "rgba(249, 115, 22, 0.12)", stroke: "#ea580c", text: "#c2410c" }
         }
-        const style = styles[normalized] || { fill: "rgba(148, 163, 184, 0.12)", stroke: "#64748b" }
+        const style = styles[normalized] || { fill: "rgba(148, 163, 184, 0.12)", stroke: "#64748b", text: "#334155" }
 
         const half = arcDegrees / 2
         const startRad = ((headingDeg + centerOffset - half - 90) * Math.PI) / 180
-        const endRad = ((headingDeg + centerOffset + half - 90) * Math.PI) / 180
+        const endRad   = ((headingDeg + centerOffset + half - 90) * Math.PI) / 180
 
         const x1 = cx + maxPx * Math.cos(startRad)
         const y1 = cy + maxPx * Math.sin(startRad)
@@ -182,22 +204,35 @@ export default class extends Controller {
                 stroke-dasharray="4,2" />
         `
 
-        // Internal range-increment arcs (Inc 1 solid = 0 penalty; Inc 2..N dashed = -2 per inc)
-        for (let i = 1; i < maxIncrements; i++) {
-            const r = ((incFt * i) / this.squareFeetValue) * cell
+        // Internal range-increment arcs + distance labels along the wedge edge
+        for (let i = 1; i <= maxIncrements; i++) {
+            const dist = incFt * i
+            const r = (dist / this.squareFeetValue) * cell
             const ix1 = cx + r * Math.cos(startRad)
             const iy1 = cy + r * Math.sin(startRad)
             const ix2 = cx + r * Math.cos(endRad)
             const iy2 = cy + r * Math.sin(endRad)
 
-            svg += `
-              <path d="M ${ix1} ${iy1} A ${r} ${r} 0 0 1 ${ix2} ${iy2}"
-                    fill="none"
-                    stroke="${style.stroke}"
-                    stroke-width="${i === 1 ? 1.25 : 0.75}"
-                    stroke-dasharray="${i === 1 ? "none" : "2,2"}"
-                    opacity="${i === 1 ? 0.9 : 0.55}" />
-            `
+            if (i < maxIncrements) {
+                svg += `
+                  <path d="M ${ix1} ${iy1} A ${r} ${r} 0 0 1 ${ix2} ${iy2}"
+                        fill="none"
+                        stroke="${style.stroke}"
+                        stroke-width="${i === 1 ? 1.25 : 0.75}"
+                        stroke-dasharray="${i === 1 ? "none" : "2,2"}"
+                        opacity="${i === 1 ? 0.9 : 0.55}" />
+                `
+            }
+
+            if (showLabels) {
+                // Place label slightly outside the start edge of the wedge
+                const perpRad = startRad - Math.PI / 2
+                const lx = ix1 + 4 * Math.cos(perpRad)
+                const ly = iy1 + 4 * Math.sin(perpRad)
+                const anchor = Math.cos(perpRad) < -0.2 ? "end" : (Math.cos(perpRad) > 0.2 ? "start" : "middle")
+                const pen = i > 1 ? ` (-${2 * (i - 1)})` : ""
+                svg += renderLabel(lx, ly, `${dist}'${pen}`, style.text, anchor)
+            }
         }
 
         // Optional minimum-range deadzone arc (e.g., 100 ft. min for catapults)
@@ -212,6 +247,13 @@ export default class extends Controller {
                     stroke="#dc2626"
                     stroke-width="1" />
             `
+            if (showLabels) {
+                const perpRad = startRad - Math.PI / 2
+                const lx = mx1 + 4 * Math.cos(perpRad)
+                const ly = my1 + 4 * Math.sin(perpRad)
+                const anchor = Math.cos(perpRad) < -0.2 ? "end" : (Math.cos(perpRad) > 0.2 ? "start" : "middle")
+                svg += renderLabel(lx, ly, `${minFt}' min`, "#dc2626", anchor)
+            }
         }
 
         return svg
@@ -455,7 +497,12 @@ export default class extends Controller {
     }
 
     previewWeaponArc(event) {
-        this.previewArc = event.detail || null // e.g., { vehicleId, facing, rangeFt, arcDegrees: 30 }
+        const detail = event?.detail
+        this.previewArc = (detail && detail.facing) ? detail : null
+        if (this.previewArc && this.showAllArcs) {
+            this.toggleAllArcs()
+            return
+        }
         this.renderMap()
     }
 
@@ -582,7 +629,8 @@ export default class extends Controller {
                     this.previewArc.facing,
                     bounds,
                     cell,
-                    this.previewArc.arcDegrees || 30
+                    this.previewArc.arcDegrees || 30,
+                    true
                 )
             }
         }
