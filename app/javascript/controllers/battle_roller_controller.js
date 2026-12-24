@@ -7,11 +7,34 @@ export default class extends Controller {
     "rangeBadge", "round", "arcPreviewToggle"
   ]
 
-
   static values = { vessels: Object }
 
   connect() {
+    this.loadPositionsFromStorage()
     this.refreshSections()
+    this.refreshRange()
+  }
+
+  disconnect() {
+    window.dispatchEvent(new CustomEvent("weapon:preview-arc", { detail: null }))
+  }
+
+  loadPositionsFromStorage() {
+    if (this.mapPositions && Object.keys(this.mapPositions).length > 0) return
+
+    const ids = Object.keys(this.vesselsValue || {}).map(Number).sort((a, b) => a - b).join("-")
+    if (!ids) return
+
+    try {
+      const raw = sessionStorage.getItem(`heroes2:battle_map:v2:${ids}`)
+      const parsed = raw ? JSON.parse(raw) : {}
+      if (parsed.positions) {
+        this.mapPositions = parsed.positions
+        this.squareFeet = this.squareFeet || 5
+      }
+    } catch {
+      // Ignore storage access errors
+    }
   }
 
   toggleArcPreview() {
@@ -49,7 +72,7 @@ export default class extends Controller {
   updatePositions(event) {
     this.mapPositions = event.detail?.positions || {}
     this.mapArcs = event.detail?.arcs || {}
-    this.squareFeet = event.detail?.squareFeet || 50
+    this.squareFeet = event.detail?.squareFeet || 5
     this.refreshRange()
     this.syncArcPreview()
   }
@@ -64,11 +87,10 @@ export default class extends Controller {
     }
     this.refreshRange()
   }
-
   refreshRange() {
     if (!this.hasAttackerWeaponTarget || !this.hasDefenderTarget) return
 
-    // Keep map cone synced if user switches attacker weapon while checkbox is checked
+    this.loadPositionsFromStorage()
     this.syncArcPreview()
 
     const selectedOpt = this.attackerWeaponTarget.selectedOptions[0]
@@ -85,12 +107,11 @@ export default class extends Controller {
     }
 
     const squares = Math.max(Math.abs(posA.x - posB.x), Math.abs(posA.y - posB.y))
-    const distFt = squares * (this.squareFeet || 50)
+    const distFt = squares * (this.squareFeet || 5)
     if (this.hasDistanceTarget) this.distanceTarget.value = String(distFt)
 
     const facing = (selectedOpt?.dataset.facing || "swivel").toLowerCase()
-    const validFacings = this.mapArcs?.[attackerId]?.[defenderId]?.validFacings
-    const inArc = facing === "swivel" || !validFacings || validFacings.includes(facing)
+    const inArc = this.checkFacingInArc(posA, posB, attackerId, defenderId, facing, 30)
 
     const rawRange = selectedOpt?.dataset.range || ""
     const incMatch = rawRange.match(/(\d+)\s*ft/i)
@@ -128,6 +149,29 @@ export default class extends Controller {
       this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel}${weatherNote})`
     }
   }
+
+  checkFacingInArc(posA, posB, attackerId, defenderId, facing, arcDegrees = 30) {
+    if (facing === "swivel") return true
+
+    const validFacings = this.mapArcs?.[attackerId]?.[defenderId]?.validFacings
+    if (validFacings) return validFacings.includes(facing)
+
+    const centers = { bow: 0, starboard: 90, stern: 180, port: 270 }
+    const center = centers[facing]
+    if (center === undefined) return false
+
+    const dx = posB.x - posA.x
+    const dy = -(posB.y - posA.y)
+    if (dx === 0 && dy === 0) return true
+
+    const worldBearing = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360
+    const relBearing = (worldBearing - (posA.heading || 0) + 360) % 360
+
+    let diff = Math.abs(relBearing - center) % 360
+    if (diff > 180) diff = 360 - diff
+    return diff <= arcDegrees / 2
+  }
+
   resetRound() {
     if (!this.hasRoundTarget) return
 
@@ -150,6 +194,7 @@ export default class extends Controller {
     const previous = this.sectionTarget.value
 
     this.refreshTargetWeapons(defenderId, zone)
+    this.refreshRange()
 
     this.sectionTarget.innerHTML = ""
 
@@ -182,7 +227,6 @@ export default class extends Controller {
     if (Number(previous) < total) {
       this.sectionTarget.value = previous
     }
-    this.refreshRange()
   }
 
   refreshTargetWeapons(defenderId, zone) {
