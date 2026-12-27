@@ -209,14 +209,17 @@ class VehiclesController < ApplicationController
     defender = Vehicle.includes(:character, :vehicle_weapons, :npcs).find(params[:defender_id])
     weapon = attacker.vehicle_weapons.find(pair_weapon_id)
 
-    target_zone = params[:target_zone].to_s.downcase.presence_in(%w[overall hull rigging weapon]) ||     section_idx = [ params[:section_index].to_i, 0 ].max
+    target_zone = params[:target_zone].to_s.downcase.presence_in(%w[overall hull rigging weapon]) || "overall"
     hull_count = [ defender.hull_sections.to_i, 1 ].max
     section_idx =
       if target_zone == "overall"
         hull_hps = Array(defender.hull_sections_current_hp).map(&:to_i)
         hull_hps = Array.new(hull_count, defender.hull_section_hp.to_i) if hull_hps.empty?
         intact_indices = hull_hps.each_index.select { |i| hull_hps[i] > 0 }
-        (intact_indices.presence || (0...hull_count).to_a).sample
+        pool = intact_indices.presence || (0...hull_count).to_a
+
+        side_pool = filter_hull_indices_by_facing(pool, hull_count, params[:defender_facing])
+        (side_pool.presence || pool).sample
       else
         [ params[:section_index].to_i, 0 ].max
       end
@@ -538,5 +541,24 @@ class VehiclesController < ApplicationController
 
     vehicle.update_column(:hull_sections_current_hp, sections)
     splash_events
+  end
+
+  def filter_hull_indices_by_facing(indices, hull_count, facing)
+    case facing.to_s.downcase
+    when "port"
+      indices.select { |i| !(hull_count.odd? && i == hull_count - 1) && i.even? }
+    when "starboard"
+      indices.select { |i| !(hull_count.odd? && i == hull_count - 1) && i.odd? }
+    when "bow"
+      # Forward-most row (indices 0 and 1, or 0 on a 1-section hull)
+      bow_indices = hull_count == 1 ? [ 0 ] : [ 0, 1 ]
+      indices & bow_indices
+    when "stern"
+      # Aft-most section (odd Stern/Center piece, or the final Port/Starboard row)
+      stern_indices = hull_count.odd? ? [ hull_count - 1 ] : [ hull_count - 2, hull_count - 1 ]
+      indices & stern_indices
+    else
+      indices
+    end
   end
 end

@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = [
     "defender", "zone", "section", "targetWeapon",
-    "attackerWeapon", "distance", "weatherPenalty",
+    "attackerWeapon", "distance", "defenderFacing", "weatherPenalty",
     "rangeBadge", "round", "arcPreviewToggle"
   ]
 
@@ -17,6 +17,23 @@ export default class extends Controller {
 
   disconnect() {
     window.dispatchEvent(new CustomEvent("weapon:preview-arc", { detail: null }))
+  }
+
+  // Determines which side of the defender (port, starboard, bow, stern) faces the attacker
+  computeDefenderExposedSide(posA, posB) {
+    if (!posA || !posB) return ""
+
+    const dx = posA.x - posB.x
+    const dy = -(posA.y - posB.y)
+    if (dx === 0 && dy === 0) return ""
+
+    const worldBearing = ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360
+    const relBearing = (worldBearing - (posB.heading || 0) + 360) % 360
+
+    if (relBearing >= 315 || relBearing < 45) return "bow"
+    if (relBearing >= 45 && relBearing < 135) return "starboard"
+    if (relBearing >= 135 && relBearing < 225) return "stern"
+    return "port"
   }
 
   loadPositionsFromStorage() {
@@ -109,7 +126,21 @@ export default class extends Controller {
     const squares = Math.max(Math.abs(posA.x - posB.x), Math.abs(posA.y - posB.y))
     const distFt = squares * (this.squareFeet || 5)
     if (this.hasDistanceTarget) this.distanceTarget.value = String(distFt)
+    if (this.hasDefenderFacingTarget) {
+      this.defenderFacingTarget.value = this.computeDefenderExposedSide(posA, posB)
+    }
 
+    const exposedSide = this.computeDefenderExposedSide(posA, posB)
+    if (this.hasDistanceTarget) this.distanceTarget.value = String(distFt)
+    if (this.hasDefenderFacingTarget) {
+      this.defenderFacingTarget.value = exposedSide
+    }
+
+    const sideLabel = exposedSide
+      ? ` · Target: ${exposedSide.charAt(0).toUpperCase() + exposedSide.slice(1)} Side`
+      : ""
+
+    
     const facing = (selectedOpt?.dataset.facing || "swivel").toLowerCase()
     const inArc = this.checkFacingInArc(posA, posB, attackerId, defenderId, facing, 30)
 
@@ -125,12 +156,12 @@ export default class extends Controller {
 
     if (!inArc) {
       const facingLabel = facing.charAt(0).toUpperCase() + facing.slice(1)
-      this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF ${facingLabel.toUpperCase()} ARC (30°)`
+      this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF ${facingLabel.toUpperCase()} ARC (30°)${sideLabel}`
       return
     }
 
     if (incFt <= 0) {
-      this.rangeBadgeTarget.textContent = `Distance: ${distFt} ft.`
+      this.rangeBadgeTarget.textContent = `Distance: ${distFt} ft.${sideLabel}`
       return
     }
 
@@ -141,12 +172,12 @@ export default class extends Controller {
     const weatherNote = weatherPen !== 0 ? ` · ${weatherPen} ${this.weatherLabel || "weather"}` : ""
 
     if (minFt > 0 && distFt < minFt) {
-      this.rangeBadgeTarget.textContent = `${distFt} ft. · UNDER MIN RANGE (${minFt} ft.)`
+      this.rangeBadgeTarget.textContent = `${distFt} ft. · UNDER MIN RANGE (${minFt} ft.)${sideLabel}`
     } else if (increments > maxIncrements) {
-      this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF MAX RANGE (${incFt * maxIncrements} ft.)`
+      this.rangeBadgeTarget.textContent = `${distFt} ft. · OUT OF MAX RANGE (${incFt * maxIncrements} ft.)${sideLabel}`
     } else {
       const penLabel = rangePenalty === 0 ? "No range penalty" : `${rangePenalty} range penalty`
-      this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel}${weatherNote})`
+      this.rangeBadgeTarget.textContent = `${distFt} ft. (Inc ${increments}/${maxIncrements} · ${penLabel}${weatherNote})${sideLabel}`
     }
   }
 

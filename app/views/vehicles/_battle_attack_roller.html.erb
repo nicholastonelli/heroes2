@@ -53,6 +53,7 @@
                   class: "grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end" do %>
       <%= hidden_field_tag :distance_ft, "", data: { battle_roller_target: "distance" } %>
       <%= hidden_field_tag :weather_penalty, 0, data: { battle_roller_target: "weatherPenalty" } %>
+      <%= hidden_field_tag :defender_facing, "", data: { battle_roller_target: "defenderFacing" } %>
       <div>
         <%= label_tag :round, "Round #", class: "block font-medium text-gray-700" %>
         <%= number_field_tag :round,
