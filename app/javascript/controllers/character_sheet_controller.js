@@ -3,6 +3,43 @@ import { Controller } from "@hotwired/stimulus"
 
 const STACKABLE_TYPES = ["dodge", "circumstance", "racial", "untyped"]
 
+const DAMAGE_TYPE_CLASSES = {
+    // Physical
+    slashing: "text-slate-200",
+    piercing: "text-zinc-200",
+    bludgeoning: "text-stone-300",
+
+    // Energy
+    fire: "text-red-400",
+    cold: "text-cyan-300",
+    frost: "text-cyan-300",
+    electricity: "text-yellow-300",
+    shock: "text-yellow-300",
+    acid: "text-lime-400",
+    sonic: "text-violet-300",
+
+    // Force & Negative / Positive Energy
+    force: "text-indigo-300",
+    negative: "text-purple-400",
+    positive: "text-amber-200",
+
+    // Alignment & Magic
+    holy: "text-yellow-200",
+    good: "text-yellow-200",
+    unholy: "text-rose-400",
+    evil: "text-rose-400",
+    axiomatic: "text-sky-300",
+    lawful: "text-sky-300",
+    anarchic: "text-orange-400",
+    chaotic: "text-orange-400",
+
+    // Precision & Untyped
+    sneak: "text-emerald-300",
+    precision: "text-emerald-300",
+    nonlethal: "text-pink-300",
+    untyped: "text-amber-300"
+}
+
 export default class extends Controller {
     static values = {
         data: Object,
@@ -81,30 +118,162 @@ export default class extends Controller {
 
         const btn = event.currentTarget
         const detail = btn.dataset.detail
+        const damageFormula = btn.dataset.damage || ""
         const isSameActive = btn.dataset.active === "true"
 
-        this.fullHitTargets.forEach((container) => {
-            container.querySelectorAll("button[data-detail]").forEach((b) => {
-                b.dataset.active = "false"
-                b.classList.remove("bg-amber-200", "font-bold")
-            })
+        // Clear active state on all strike buttons across Main, Side, Hidden, Long, and Full Attack
+        this.element.querySelectorAll("button[data-action*='character-sheet#showStrikeDetail']").forEach((b) => {
+            b.dataset.active = "false"
+            b.classList.remove("bg-amber-200", "font-bold")
         })
 
-        if (isSameActive) {
-            this.strikeDetailTargets.forEach((t) => {
-                t.textContent = ""
-                t.classList.add("hidden")
-            })
-        } else {
-            btn.dataset.active = "true"
-            btn.classList.add("bg-amber-200", "font-bold")
-            this.strikeDetailTargets.forEach((t) => {
-                t.textContent = detail
-                t.classList.remove("hidden")
-            })
+        // Hide all strikeDetail badges across all rows first
+        this.strikeDetailTargets.forEach((t) => {
+            t.innerHTML = ""
+            t.classList.add("hidden")
+        })
+
+        if (isSameActive) return
+
+        btn.dataset.active = "true"
+        btn.classList.add("bg-amber-200", "font-bold")
+
+        const escapedDetail = detail.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        const escapedFormula = damageFormula.replace(/&/g, "&amp;").replace(/"/g, "&quot;")
+
+        const d20ButtonHtml = `
+            <span>${escapedDetail}</span>
+            <button type="button"
+                    data-damage="${escapedFormula}"
+                    data-action="click->character-sheet#rollStrikeDamage"
+                    title="Roll damage (${escapedFormula})"
+                    aria-label="Roll damage"
+                    class="ml-1.5 inline-flex items-center justify-center rounded bg-amber-200/80 hover:bg-amber-300 active:scale-95 text-amber-950 p-0.5 transition cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+                    <polygon points="12 6.5 17.5 15.5 6.5 15.5 12 6.5" />
+                    <line x1="12" y1="2" x2="12" y2="6.5" />
+                    <line x1="21" y1="7" x2="17.5" y2="15.5" />
+                    <line x1="3" y1="7" x2="6.5" y2="15.5" />
+                    <line x1="12" y1="22" x2="17.5" y2="15.5" />
+                    <line x1="12" y1="22" x2="6.5" y2="15.5" />
+                </svg>
+            </button>
+            <span data-roll-output class="hidden ml-1.5 rounded bg-gray-900 px-1.5 py-0.5 text-[11px] font-bold text-amber-300"></span>
+        `
+
+        // Render inside the strikeDetail target belonging to the clicked row's <td>
+        const rowBadge = btn.closest("td")?.querySelector("[data-character-sheet-target='strikeDetail']")
+        if (rowBadge) {
+            rowBadge.innerHTML = d20ButtonHtml
+            rowBadge.classList.remove("hidden")
         }
     }
 
+    rollStrikeDamage(event) {
+        event.stopPropagation()
+        const btn = event.currentTarget
+        const formula = btn.dataset.damage || ""
+        const { total, segments } = this.evaluateDamageFormula(formula)
+
+        const outputEl = btn.closest("[data-character-sheet-target='strikeDetail']")?.querySelector("[data-roll-output]")
+        if (!outputEl) return
+
+        const escapeHtml = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+        if (segments.length > 0) {
+            const coloredSegmentsHtml = segments
+                .map((seg) => `<span class="${seg.colorClass}">${escapeHtml(seg.text)}</span>`)
+                .join('<span class="text-gray-400">, </span>')
+
+            outputEl.innerHTML = `🎲 ${total} dmg <span class="text-gray-400">(</span>${coloredSegmentsHtml}<span class="text-gray-400">)</span>`
+        } else {
+            outputEl.textContent = `🎲 ${total} dmg`
+        }
+
+        outputEl.classList.remove("hidden")
+    }
+
+    evaluateDamageFormula(formula) {
+        // Matches:
+        // 1. Dice + optional damage type word (e.g. "1d8 slashing", "+1d6 fire", "-1d4")
+        // 2. Standalone flat modifier + optional damage type word (e.g. "+9", "-2", "+5 fire")
+        const tokenRegex = /([+-]?\s*\d+d\d+)(?:\s+([a-zA-Z]+))?|([+-]\s*\d+)(?!\s*d)(?:\s+([a-zA-Z]+))?/gi
+
+        const typeOrder = []
+        const byType = {}
+        let primaryType = null
+
+        const ensureBucket = (rawType) => {
+            const key = (rawType || primaryType || "untyped").toLowerCase()
+            if (!byType[key]) {
+                byType[key] = { total: 0, parts: [], hasDice: false }
+                typeOrder.push(key)
+            }
+            return byType[key]
+        }
+
+        let match
+        while ((match = tokenRegex.exec(formula)) !== null) {
+            if (match[1]) {
+                const cleaned = match[1].replace(/\s+/g, "")
+                const sign = cleaned.startsWith("-") ? -1 : 1
+                const [countStr, sidesStr] = cleaned.replace(/^[+-]/, "").split(/d/i)
+                const count = Number(countStr) || 1
+                const sides = Number(sidesStr) || 1
+                const explicitType = match[2]?.toLowerCase() || null
+
+                if (!primaryType && explicitType) {
+                    primaryType = explicitType
+                }
+
+                const bucket = ensureBucket(explicitType)
+                bucket.hasDice = true
+
+                const rolls = []
+                for (let i = 0; i < count; i++) {
+                    rolls.push(Math.floor(Math.random() * sides) + 1)
+                }
+                const subtotal = rolls.reduce((a, b) => a + b, 0) * sign
+                bucket.total += subtotal
+
+                const rollDetail = rolls.length > 1 ? `${rolls.join("+")}` : `${rolls[0]}`
+                bucket.parts.push(sign < 0 ? `-${rollDetail}` : rollDetail)
+            } else if (match[3]) {
+                const mod = Number(match[3].replace(/\s+/g, "")) || 0
+                if (mod === 0) continue
+
+                const explicitType = match[4]?.toLowerCase() || null
+                const bucket = ensureBucket(explicitType)
+                bucket.total += mod
+                bucket.parts.push(mod > 0 ? `+${mod}` : `${mod}`)
+            }
+        }
+
+        // Enforce D&D 3.5 minimum 1 damage rule on the primary weapon damage bucket
+        if (typeOrder.length > 0) {
+            const firstBucket = byType[typeOrder[0]]
+            if (firstBucket.hasDice && firstBucket.total < 1) {
+                firstBucket.total = 1
+            }
+        }
+
+        const total = typeOrder.reduce((sum, type) => sum + byType[type].total, 0)
+
+        const segments = typeOrder.map((type) => {
+            const bucket = byType[type]
+            const label = type === "untyped" ? "" : ` ${type}`
+            const partsStr = bucket.parts.join(" ")
+            return {
+                type,
+                text: `${bucket.total}${label} [${partsStr}]`,
+                colorClass: DAMAGE_TYPE_CLASSES[type] || "text-amber-300"
+            }
+        })
+
+        return { total, segments }
+    }
+    
     connect() {
         if (this.hasNameTarget) {
             this.nameTarget.textContent = this.dataValue.name
@@ -580,9 +749,69 @@ export default class extends Controller {
         const fmtMod = (n) => (n >= 0 ? `+${n}` : `${n}`)
         const escapeAttr = (str) => String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 
+        const renderStrikeBtn = ({ label, tooltip, damage }) => {
+            const escapedTooltip = escapeAttr(tooltip)
+            const escapedDamage = escapeAttr(damage)
+            return `<button type="button" title="${escapedTooltip}" data-detail="${escapedTooltip}" data-damage="${escapedDamage}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors text-left">${label}</button>`
+        }
+
         const mainName = primaryWeapon?.name || "Unarmed Strike"
         const mainDmgTotal = mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg
         const mainDmgStr = `${mainDie} ${fmtMod(mainDmgTotal)}${formatExtra(primaryWeapon)}`
+        const mainAtkTotal = mainAbil + this.bab + mainEnh + globalAtkBonus - meleeAtkPenalty
+
+        this.mainHitTargets.forEach((t) => {
+            t.innerHTML = renderStrikeBtn({
+                label: `${fmtMod(mainAtkTotal)} melee (${mainDie} + ${mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg}${formatExtra(primaryWeapon)})`,
+                tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`,
+                damage: mainDmgStr
+            })
+        })
+
+        const sideName = sideWeapon?.name || "Side Weapon"
+        const sideDmgTotal = this.strMod + sideEnh + globalDmgBonus + sidePowerDmg
+        const sideDmgStr = sideDie ? `${sideDie} ${fmtMod(sideDmgTotal)}${formatExtra(sideWeapon)}` : ""
+        const sideAtkTotal = sideAbil + this.bab + sideEnh + globalAtkBonus - meleeAtkPenalty
+
+        this.sideHitTargets.forEach((t) => {
+            t.innerHTML = sideDie
+                ? renderStrikeBtn({
+                    label: `${fmtMod(sideAtkTotal)} melee (${sideDie} + ${sideDmgTotal}${formatExtra(sideWeapon)})`,
+                    tooltip: `Side Weapon (${sideName}): ${sideDmgStr}`,
+                    damage: sideDmgStr
+                })
+                : ""
+        })
+
+        const hideName = hideWeapon?.name || "Hidden Weapon"
+        const hideDmgTotal = this.strMod + hideEnh + globalDmgBonus + hidePowerDmg
+        const hideDmgStr = hideDie ? `${hideDie} ${fmtMod(hideDmgTotal)}${formatExtra(hideWeapon)}` : ""
+        const hideAtkTotal = hideAbil + this.bab + hideEnh + globalAtkBonus - meleeAtkPenalty
+
+        this.hideHitTargets.forEach((t) => {
+            t.innerHTML = hideDie
+                ? renderStrikeBtn({
+                    label: `${fmtMod(hideAtkTotal)} melee (${hideDie} + ${hideDmgTotal}${formatExtra(hideWeapon)})`,
+                    tooltip: `Hidden Weapon (${hideName}): ${hideDmgStr}`,
+                    damage: hideDmgStr
+                })
+                : ""
+        })
+
+        const longName = longWeapon?.name || "Long Weapon"
+        const longDmgTotal = longEnh + globalDmgBonus
+        const longDmgStr = longDie ? `${longDie} ${fmtMod(longDmgTotal)}${formatExtra(longWeapon)}` : ""
+        const longAtkTotal = longAbil + this.bab + longEnh + globalAtkBonus - rangedAtkPenalty
+
+        this.longHitTargets.forEach((t) => {
+            t.innerHTML = longDie
+                ? renderStrikeBtn({
+                    label: `${fmtMod(longAtkTotal)} ranged (${longDie} + ${longDmgTotal}${formatExtra(longWeapon)})`,
+                    tooltip: `Long Weapon (${longName}): ${longDmgStr}`,
+                    damage: longDmgStr
+                })
+                : ""
+        })
 
         const offName = offhandWeapon?.name || "Offhand Weapon"
         const offDie = offhandWeapon?.weaponStats?.damageDie || "1d4 bludgeoning"
@@ -600,6 +829,7 @@ export default class extends Controller {
             strikes.push({
                 bonus: mainBon - (i * 5),
                 separator: i === 0 ? "" : " / ",
+                damage: mainDmgStr,
                 tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`
             })
         }
@@ -608,12 +838,14 @@ export default class extends Controller {
             strikes.push({
                 bonus: sideBon,
                 separator: " / ",
+                damage: offDmgStr,
                 tooltip: `Offhand (${offName}): ${offDmgStr}`
             })
             if (this.feats.twff && this.feats.itwff) {
                 strikes.push({
                     bonus: sideBon - 5,
                     separator: " / ",
+                    damage: offDmgStr,
                     tooltip: `Offhand Iterative (${offName}): ${offDmgStr}`
                 })
             }
@@ -625,14 +857,16 @@ export default class extends Controller {
             strikes.push({
                 bonus: snapBon,
                 separator: " / ",
+                damage: snapDmgStr,
                 tooltip: `Snap Kick (Unarmed Strike): ${snapDmgStr}`
             })
         }
 
         const fullHitHtml = strikes
             .map((s) => {
-                const escaped = escapeAttr(s.tooltip)
-                return `${s.separator}<button type="button" title="${escaped}" data-detail="${escaped}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors">${fmtMod(s.bonus)}</button>`
+                const escapedTooltip = escapeAttr(s.tooltip)
+                const escapedDamage = escapeAttr(s.damage)
+                return `${s.separator}<button type="button" title="${escapedTooltip}" data-detail="${escapedTooltip}" data-damage="${escapedDamage}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors">${fmtMod(s.bonus)}</button>`
             })
             .join("")
 
@@ -640,7 +874,7 @@ export default class extends Controller {
 
         if (this.hasStrikeDetailTarget) {
             this.strikeDetailTargets.forEach((t) => {
-                t.textContent = ""
+                t.innerHTML = ""
                 t.classList.add("hidden")
             })
         }
