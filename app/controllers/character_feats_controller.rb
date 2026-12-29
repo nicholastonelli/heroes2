@@ -41,23 +41,7 @@ class CharacterFeatsController < ApplicationController
     @character.feats.reload
     @character.character_feats.reload
 
-    learned_feats_data = @character.character_feats.includes(:feat).map do |cf|
-      {
-        name: cf.feat.name,
-        key: cf.feat.key,
-        notes: cf.notes,
-        modifiers: Array(cf.feat.modifiers)
-      }
-    end
-
     [
-      turbo_stream.action(
-        :set_attribute,
-        "character_sheet_root",
-        "",
-        attribute: "data-character-sheet-feats-value",
-        value: learned_feats_data.to_json
-      ),
       turbo_stream.update(
         "character_feats_header_summary",
         "Character Feats (#{@character.character_feats.size})"

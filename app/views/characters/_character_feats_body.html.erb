@@ -10,7 +10,15 @@
   excluded_feat_ids = character.feats.where.not(name: repeatable_names).pluck(:id)
   available_feats   = Feat.where.not(id: excluded_feat_ids).order(:category, :name)
 %>
-
+<%
+  learned_feats_payload = character.character_feats.includes(:feat).map do |cf|
+    { name: cf.feat.name, key: cf.feat.key, notes: cf.notes, modifiers: Array(cf.feat.modifiers) }
+  end
+%>
+<span id="character_feats_payload"
+      data-character-sheet-target="featsPayload"
+      data-feats="<%= learned_feats_payload.to_json %>"
+      class="hidden"></span>
 <div class="flex flex-wrap items-center justify-between gap-2">
   <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">
     Learned Feats &amp; Specializations
