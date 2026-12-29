@@ -16,7 +16,7 @@
       <tr>
         <th class="py-1.5 pr-4 font-semibold text-gray-700">Hit Dice:</th>
         <td class="py-1.5 text-gray-900">
-          <%= character.level %>d6 + <%= ((character.constitution.to_i - 10) / 2) * character.level.to_i %> (<%= character.health %>)
+          <%= character.level %>d6 + <%= ((character.constitution.to_i - 10) / 2) * character.level.to_i %> (<span data-character-sheet-target="hp"><%= character.health %></span>)
         </td>
       </tr>
       <tr>

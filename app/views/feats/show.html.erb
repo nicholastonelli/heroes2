@@ -1,15 +1,127 @@
-<% content_for :title, "Showing feat" %>
+<%# app/views/feats/show.html.erb %>
+<% content_for :title, @feat.name %>
 
-<div class="md:w-2/3 w-full">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <%# Flash Notice / Alert %>
   <% if notice.present? %>
-    <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
+    <div id="notice" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-800">
+      <%= notice %>
+    </div>
   <% end %>
 
-  <h1 class="font-bold text-4xl">Showing feat</h1>
+  <%# Top Navigation & DM Actions Bar %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= link_to "← Back to Feat Catalog",
+                feats_path,
+                class: "inline-flex items-center rounded-md bg-gray-100 border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200 transition-colors" %>
 
-  <%= render @feat %>
+    <% if Current.user&.dm? %>
+      <div class="inline-flex items-center gap-2">
+        <%= link_to "Edit Feat",
+                    edit_feat_path(@feat),
+                    class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 transition-colors" %>
+        <%= button_to "Delete Feat",
+                      @feat,
+                      method: :delete,
+                      data: { turbo_confirm: "Delete '#{@feat.name}' from the Feat Catalog?" },
+                      class: "rounded-md bg-red-600 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-500 cursor-pointer transition-colors" %>
+      </div>
+    <% end %>
+  </div>
 
-  <%= link_to "Edit this feat", edit_feat_path(@feat), class: "w-full sm:w-auto text-center rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= link_to "Back to feats", feats_path, class: "w-full sm:w-auto text-center mt-2 sm:mt-0 sm:ml-2 rounded-md px-3.5 py-2.5 bg-gray-100 hover:bg-gray-50 inline-block font-medium" %>
-  <%= button_to "Destroy this feat", @feat, method: :delete, form_class: "sm:inline-block mt-2 sm:mt-0 sm:ml-2", class: "w-full rounded-md px-3.5 py-2.5 text-white bg-red-600 hover:bg-red-500 font-medium cursor-pointer", data: { turbo_confirm: "Are you sure?" } %>
+  <%# Main Feat Record Card %>
+  <div id="<%= dom_id @feat %>" class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm">
+    <%# Card Header %>
+    <div class="bg-gray-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="block text-[10px] font-bold uppercase tracking-widest text-amber-300">
+          D&amp;D 3.5e Feat Reference
+        </span>
+        <h1 class="text-2xl font-bold tracking-tight text-white mt-0.5">
+          <%= @feat.name %>
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded bg-indigo-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
+          <%= @feat.category %>
+        </span>
+        <% if @feat.key.present? %>
+          <span class="rounded bg-gray-800 border border-gray-700 px-2.5 py-1 font-mono text-xs text-amber-300" title="Internal Combat Engine Key">
+            key: <%= @feat.key %>
+          </span>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Card Body %>
+    <div class="divide-y divide-gray-200">
+      <%# Prerequisites %>
+      <div class="px-5 py-3.5 bg-gray-50 flex flex-wrap items-baseline gap-2 text-sm">
+        <span class="text-xs font-bold uppercase tracking-wider text-gray-600">Prerequisites:</span>
+        <% if @feat.prerequisites.present? %>
+          <span class="font-medium text-gray-900"><%= @feat.prerequisites %></span>
+        <% else %>
+          <span class="italic text-gray-400">None</span>
+        <% end %>
+      </div>
+
+      <%# Description / Benefit %>
+      <div class="px-5 py-4 space-y-1.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-600">
+          Benefit &amp; Description
+        </h2>
+        <% if @feat.description.present? %>
+          <div class="text-sm leading-relaxed text-gray-800 whitespace-pre-line"><%= @feat.description %></div>
+        <% else %>
+          <p class="text-sm italic text-gray-400">No description recorded.</p>
+        <% end %>
+      </div>
+
+      <%# Automated Sheet Modifiers %>
+      <div class="px-5 py-4 space-y-2 bg-gray-50/60">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-600">
+          Automated Sheet Modifiers
+        </h2>
+        <% mods = Array(@feat.modifiers) %>
+        <% if mods.any? %>
+          <div class="flex flex-wrap gap-2">
+            <% mods.each do |mod| %>
+              <% stat = mod["stat"] || mod[:stat] %>
+              <% val  = mod["value"] || mod[:value] %>
+              <% type = mod["type"] || mod[:type] %>
+              <% formatted_val = val.is_a?(Numeric) && val >= 0 ? "+#{val}" : val %>
+              <span class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-2.5 py-1 font-mono text-xs text-gray-900">
+                <span class="font-bold text-indigo-700"><%= stat %></span>
+                <span class="font-semibold text-gray-900"><%= formatted_val %></span>
+                <% if type.present? %>
+                  <span class="text-gray-500">(<%= type %>)</span>
+                <% end %>
+              </span>
+            <% end %>
+          </div>
+        <% elsif @feat.key.present? %>
+          <p class="text-xs text-gray-600">
+            Handled dynamically via combat engine key <code class="rounded bg-gray-200 px-1.5 py-0.5 font-mono text-gray-900"><%= @feat.key %></code>.
+          </p>
+        <% else %>
+          <p class="text-xs italic text-gray-400">
+            No passive numeric modifiers attached (situational or manual rulebook effect).
+          </p>
+        <% end %>
+      </div>
+
+      <%# Characters With This Feat %>
+      <% if @feat.characters.any? %>
+        <div class="px-5 py-3.5 flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold uppercase tracking-wider text-gray-600">Learned By:</span>
+          <% @feat.characters.order(:name).each do |char| %>
+            <%= link_to char.name,
+                        character_path(char),
+                        class: "rounded bg-blue-50 border border-blue-200 px-2 py-0.5 font-semibold text-blue-700 hover:bg-blue-100 transition-colors" %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
 </div>

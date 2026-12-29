@@ -52,9 +52,10 @@ export default class extends Controller {
     static targets = [
         "slotSelect", "extraWeaponRow", "sneakRow", "specAbilRow",
         "recordSheetBody", "recordSheetChevron",
+        "featsBody", "featsChevron",
         "backpackBody", "backpackChevron", "featToggle", "combatToggle", "name", "results",
         "fullHit", "strikeDetail", "mainHit", "sideHit", "hideHit", "longHit",
-        "sneakDice", "sneakDie", "AC", "bab", "abil",
+        "sneakDice", "sneakDie", "hp", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
         "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
         "vehiclesChevron", "npcsBody", "npcsChevron"
@@ -71,6 +72,15 @@ export default class extends Controller {
         this.extraWeaponRowTargets.forEach((row) => {
             row.classList.toggle("hidden", !show)
         })
+    }
+
+    toggleFeats() {
+        if (!this.hasFeatsBodyTarget) return
+
+        const isNowHidden = this.featsBodyTarget.classList.toggle("hidden")
+        if (this.hasFeatsChevronTarget) {
+            this.featsChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
+        }
     }
 
     syncSlotSelectStyling(select) {
@@ -111,6 +121,66 @@ export default class extends Controller {
     toggleNpcs() {
         const isHidden = this.npcsBodyTarget.classList.toggle("hidden")
         this.npcsChevronTarget.textContent = isHidden ? "Show ▼" : "Hide ▲"
+    }
+
+    featsValueChanged() {
+        if (!this.feats) return
+
+        const ownedKeys = (this.featsValue || []).map((f) => f.key).filter(Boolean)
+        this.feats.twff = ownedKeys.includes("twff")
+        this.feats.itwff = ownedKeys.includes("itwff")
+        this.feats.gtwff = ownedKeys.includes("gtwff")
+        this.feats.twd = ownedKeys.includes("twd")
+        this.feats.finesse = ownedKeys.includes("finesse")
+
+        if (!ownedKeys.includes("powerAtk")) this.feats.powerAtk = 0
+        if (!ownedKeys.includes("combatExp")) this.feats.combatExp = 0
+        if (!ownedKeys.includes("snpk")) this.feats.snpk = false
+        if (!ownedKeys.includes("dance")) this.feats.dance = false
+
+        this.tabulate()
+        this.syncConditionalRows()
+    }
+
+    syncCombatControlsFromState() {
+        if (!this.feats) return
+
+        this.element.querySelectorAll('[data-action*="character-sheet#toggleFeat"]').forEach((el) => {
+            const key = el.dataset.feat || el.id
+            if (!key || !(key in this.feats)) return
+
+            if (el.type === "checkbox") {
+                el.checked = Boolean(this.feats[key])
+            } else if (el.tagName === "SELECT") {
+                el.value = String(this.feats[key] || 0)
+            }
+        })
+    }
+
+    weaponMasteryBonus(weaponItem) {
+        const weaponName = (weaponItem?.baseName || weaponItem?.name || "Unarmed Strike").toLowerCase()
+        let attackBonus = 0
+        let damageBonus = 0
+
+        const masteryKeys = ["wpnFocus", "gtWpnFocus", "wpnSpec", "gtWpnSpec"]
+        const matchingFeats = (this.featsValue || []).filter((f) => masteryKeys.includes(f.key))
+
+        matchingFeats.forEach((f) => {
+            // Strip optional labels like "Weapon Focus: Rapier" -> "rapier"
+            const rawNote = (f.notes || "").replace(/^[^:]+:\s*/, "").trim().toLowerCase()
+            if (!rawNote) return
+
+            const matchesWeapon = weaponName.includes(rawNote) || rawNote.includes(weaponName)
+            if (!matchesWeapon) return
+
+            if (f.key === "wpnFocus" || f.key === "gtWpnFocus") {
+                attackBonus += 1
+            } else if (f.key === "wpnSpec" || f.key === "gtWpnSpec") {
+                damageBonus += 2
+            }
+        })
+
+        return { attackBonus, damageBonus }
     }
 
     showStrikeDetail(event) {
@@ -273,7 +343,7 @@ export default class extends Controller {
 
         return { total, segments }
     }
-    
+
     connect() {
         if (this.hasNameTarget) {
             this.nameTarget.textContent = this.dataValue.name
@@ -291,8 +361,11 @@ export default class extends Controller {
             combatExp: 0,
             twff: ownedKeys.includes("twff"),
             itwff: ownedKeys.includes("itwff"),
+            gtwff: ownedKeys.includes("gtwff"),
+            twd: ownedKeys.includes("twd"),
             finesse: ownedKeys.includes("finesse")
         }
+
 
         this.setupRowVisibilityObserver()
         this.syncTwoHandedLock()
@@ -455,6 +528,7 @@ export default class extends Controller {
         const equippedItems = this.currentlyEquippedItems()
         const slotlessItems = Object.values(this.itemsCatalogValue).filter((item) => item.slotless)
         const passiveFeats = (this.featsValue || []).filter((f) => (f.modifiers || []).length > 0)
+
         const activeItems = [...equippedItems, ...slotlessItems, ...passiveFeats]
 
         this.strength = Number(this.dataValue.strength) + this.stackedBonus(activeItems, "strength")
@@ -477,11 +551,20 @@ export default class extends Controller {
         const sneakText = totalSneakDice > 0 ? `+${totalSneakDice}d6` : ""
         this.sneakDiceTargets.forEach((t) => (t.textContent = sneakText))
 
+        if (this.hasHpTarget) {
+            const baseConMod = Math.floor((Number(this.dataValue.constitution) - 10) / 2)
+            const conHpDiff = (this.conMod - baseConMod) * Number(this.dataValue.level || 0)
+            const bonusHp = this.stackedBonus(activeItems, "hp")
+            const totalHp = Number(this.dataValue.health || 0) + conHpDiff + bonusHp
+            this.hpTargets.forEach((t) => (t.textContent = totalHp))
+        }
+
         this.updateArmorClass(activeItems)
         this.updateSaves(activeItems)
         this.updateSkills(activeItems)
         this.updateWeaponsAndAttacks(activeItems)
         this.updateGearValue(equippedItems)
+
     }
 
 
@@ -506,17 +589,51 @@ export default class extends Controller {
         const ranksMap = this.dataValue.skill_ranks || {}
 
         const skillDefs = [
+            { key: "appraise", label: "Appraise", mod: this.intMod, acpFactor: 0 },
+            { key: "balance", label: "Balance", mod: this.dexMod, acpFactor: 1 },
+            { key: "bluff", label: "Bluff", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
             { key: "climb", label: "Climb", mod: this.strMod, acpFactor: 1 },
+            { key: "concentration", label: "Concentration", mod: this.conMod, acpFactor: 0 },
+            { key: "craft", label: "Craft", mod: this.intMod, acpFactor: 0 },
+            { key: "decipher_script", label: "Decipher Script", mod: this.intMod, acpFactor: 0 },
+            { key: "diplomacy", label: "Diplomacy", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
+            { key: "disable_device", label: "Disable Device", mod: this.intMod, acpFactor: 0 },
+            { key: "disguise", label: "Disguise", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
             { key: "escape_artist", label: "Escape Artist", mod: this.dexMod, acpFactor: 1 },
+            { key: "forgery", label: "Forgery", mod: this.intMod, acpFactor: 0 },
+            { key: "gather_information", label: "Gather Information", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
+            { key: "handle_animal", label: "Handle Animal", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
+            { key: "heal", label: "Heal", mod: this.wisMod, acpFactor: 0 },
             { key: "hide", label: "Hide", mod: this.dexMod, acpFactor: 1 },
+            { key: "intimidate", label: "Intimidate", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
             { key: "jump", label: "Jump", mod: this.strMod, acpFactor: 1 },
+            { key: "knowledge_arcana", label: "Knowledge (Arcana)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_architecture", label: "Knowledge (Architecture & Engineering)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_dungeoneering", label: "Knowledge (Dungeoneering)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_geography", label: "Knowledge (Geography)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_history", label: "Knowledge (History)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_local", label: "Knowledge (Local)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_nature", label: "Knowledge (Nature)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_nobility", label: "Knowledge (Nobility & Royalty)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_religion", label: "Knowledge (Religion)", mod: this.intMod, acpFactor: 0 },
+            { key: "knowledge_planes", label: "Knowledge (The Planes)", mod: this.intMod, acpFactor: 0 },
+            { key: "listen", label: "Listen", mod: this.wisMod, acpFactor: 0 },
             { key: "move_silently", label: "Move Silently", mod: this.dexMod, acpFactor: 1 },
             { key: "open_lock", label: "Open Lock", mod: this.dexMod, acpFactor: 0 },
+            { key: "perform", label: "Perform", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
+            { key: "profession", label: "Profession", mod: this.wisMod, acpFactor: 0 },
+            { key: "ride", label: "Ride", mod: this.dexMod, acpFactor: 0 },
             { key: "search", label: "Search", mod: this.intMod, acpFactor: 0 },
+            { key: "sense_motive", label: "Sense Motive", mod: this.wisMod, acpFactor: 0 },
+            { key: "sleight_of_hand", label: "Sleight of Hand", mod: this.dexMod, acpFactor: 1 },
+            { key: "speak_language", label: "Speak Language", mod: 0, acpFactor: 0 },
+            { key: "spellcraft", label: "Spellcraft", mod: this.intMod, acpFactor: 0 },
             { key: "spot", label: "Spot", mod: this.wisMod, acpFactor: 0 },
             { key: "survival", label: "Survival", mod: this.wisMod, acpFactor: 0 },
             { key: "swim", label: "Swim", mod: this.strMod, acpFactor: 2 },
-            { key: "diplomacy", label: "Diplomacy", mod: this.chaMod + chaCheckBonus, acpFactor: 0 }
+            { key: "tumble", label: "Tumble", mod: this.dexMod, acpFactor: 1 },
+            { key: "use_magic_device", label: "Use Magic Device", mod: this.chaMod + chaCheckBonus, acpFactor: 0 },
+            { key: "use_rope", label: "Use Rope", mod: this.dexMod, acpFactor: 0 }
         ]
 
         const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`)
@@ -532,6 +649,34 @@ export default class extends Controller {
         this.skillsTargets.forEach((t) => (t.textContent = skillsText))
     }
 
+    ACTargetConnected() {
+        if (!this.feats) return
+        this.tabulate()
+        this.syncConditionalRows()
+    }
+
+    slotSelectTargetConnected() {
+        if (!this.feats) return
+
+        clearTimeout(this._slotSwapTimer)
+        this._slotSwapTimer = setTimeout(() => {
+            const anyExtraChecked = Array.from(
+                this.element.querySelectorAll('input[data-action*="character-sheet#toggleExtraWeapons"]')
+            ).some((cb) => cb.checked)
+
+            if (anyExtraChecked) {
+                this.element
+                    .querySelectorAll('input[data-action*="character-sheet#toggleExtraWeapons"]')
+                    .forEach((cb) => (cb.checked = true))
+                this.extraWeaponRowTargets.forEach((row) => row.classList.remove("hidden"))
+            }
+
+            this.syncCombatControlsFromState()
+            this.syncTwoHandedLock()
+            this.tabulate()
+            this.syncConditionalRows()
+        }, 0)
+    }
     updateGearValue(equippedItems) {
         if (!this.hasEquippedValueTarget) return
 
@@ -543,6 +688,10 @@ export default class extends Controller {
         this.equippedValueTargets.forEach((t) => (t.textContent = formatted))
     }
 
+    equippedValueTargetConnected() {
+        if (!this.feats) return
+        this.updateGearValue(this.currentlyEquippedItems())
+    }
 
     calculateAbilityMods() {
         this.strMod = Math.floor((this.strength - 10) / 2)
@@ -571,57 +720,58 @@ export default class extends Controller {
 
 
     updateArmorClass(activeItems) {
-        const maxDexCaps = activeItems
-            .flatMap((item) => item.modifiers || [])
-            .filter((m) => m.stat === "maxDex")
-            .map((m) => Number(m.value))
+        const bodyItem = this.itemInSlot("Body")
+        const offhandItem = this.itemInSlot("Offhand")
+        const primaryItem = this.itemInSlot("Primary Hand")
 
-        const loadMaxDex = this.encumbranceValue?.max_dex
-        if (loadMaxDex !== null && loadMaxDex !== undefined) {
-            maxDexCaps.push(Number(loadMaxDex))
-        }
+        // Base armor bonus + enhancement bonus from Body slot
+        const bodyArmorBonus = bodyItem?.armorStats
+            ? Number(bodyItem.armorStats.acBonus || 0) + Number(bodyItem.armorStats.enhancement || 0)
+            : 0
+        const armorBonus = Math.max(bodyArmorBonus, this.stackedBonus(activeItems, "armor"))
 
-        this.maxDex = maxDexCaps.length > 0 ? Math.min(...maxDexCaps) : 100
+        // Physical shield bonus from Offhand (if it's a shield) vs Two-Weapon Defense shield bonus
+        const offhandShieldBonus = offhandItem?.armorStats
+            ? Number(offhandItem.armorStats.acBonus || 0) + Number(offhandItem.armorStats.enhancement || 0)
+            : 0
 
-        this.armorBonus =
-            this.stackedBonus(activeItems, "armor_class", "armor") +
-            this.stackedBonus(activeItems, "armor_class", "armor_enhancement")
+        const isDualWieldingWeapons = Boolean(primaryItem?.weaponStats && offhandItem?.weaponStats)
+        const twdShieldBonus = (this.feats.twd && isDualWieldingWeapons)
+            ? ((this.feats.fightDef || this.feats.totalDef) ? 2 : 1)
+            : 0
 
-        this.shieldBonus =
-            this.stackedBonus(activeItems, "armor_class", "shield") +
-            this.stackedBonus(activeItems, "armor_class", "shield_enhancement")
+        const shieldBonus = Math.max(offhandShieldBonus, this.stackedBonus(activeItems, "shield"), twdShieldBonus)
 
-        this.sizeBonus = this.stackedBonus(activeItems, "armor_class", "size")
-        this.naturalBonus = this.stackedBonus(activeItems, "armor_class", "natural_armor")
-        this.deflectBonus = this.stackedBonus(activeItems, "armor_class", "deflection")
+        // Max Dex cap from armor and encumbrance
+        const encMaxDex = this.encumbranceValue?.maxDex ?? Infinity
+        const armorMaxDex = bodyItem?.armorStats?.maxDex ?? Infinity
+        const effectiveMaxDex = Math.min(encMaxDex, armorMaxDex)
+        const effectiveDexMod = Math.min(this.dexMod, effectiveMaxDex)
 
-        const tumbleRanks = Number((this.dataValue.skill_ranks || {}).tumble || 0)
-        const hasTumbleSynergy = tumbleRanks >= 5
-        let stanceDodge = 0
-        if (this.feats.totalDef) {
-            stanceDodge = hasTumbleSynergy ? 6 : 4
-        } else if (this.feats.fightDef) {
-            stanceDodge = hasTumbleSynergy ? 3 : 2
-        }
+        // Other D&D 3.5 AC components
+        const naturalArmor = this.stackedBonus(activeItems, "natural_armor")
+        const deflection = this.stackedBonus(activeItems, "deflection")
+        const sizeMod = Number(this.dataValue.size_mod || 0)
 
-        const combatExpDodge = Number(this.feats.combatExp) || 0
-        this.miscBonus = this.stackedBonusExcludingTypes(
-            activeItems,
-            "armor_class",
-            ["armor", "armor_enhancement", "shield", "shield_enhancement", "size", "natural_armor", "deflection"]
-        ) + stanceDodge + combatExpDodge
+        // Dodge bonuses stack (feats, items, Combat Expertise, Fight Defensively / Total Defense)
+        const passiveDodge = this.stackedBonus(activeItems, "armor_class", "dodge")
+        const stanceDodge = (this.feats.totalDef ? 4 : this.feats.fightDef ? 2 : 0) + Number(this.feats.combatExp || 0)
+        const totalDodge = passiveDodge + stanceDodge
 
-        const armorAcp = this.stackedBonus(activeItems, "armorCheckPenalty")
-        const loadAcp = Number(this.encumbranceValue?.acp || 0)
-        this.armorCheckPenalty = Math.min(armorAcp, loadAcp)
+        const miscUntyped = this.stackedBonus(activeItems, "armor_class", "untyped")
 
-        const effectiveDex = this.dexMod < this.maxDex ? this.dexMod : this.maxDex
-        this.armorClass = 10 + effectiveDex + this.armorBonus + this.shieldBonus + this.sizeBonus + this.naturalBonus + this.miscBonus + this.deflectBonus
+        // D&D 3.5 AC formulas
+        const totalAC = 10 + armorBonus + shieldBonus + effectiveDexMod + sizeMod + naturalArmor + deflection + totalDodge + miscUntyped
+        const touchAC = 10 + effectiveDexMod + sizeMod + deflection + totalDodge + miscUntyped
+        const flatFootedDex = effectiveDexMod < 0 ? effectiveDexMod : 0
+        const flatFootedAC = 10 + armorBonus + shieldBonus + flatFootedDex + sizeMod + naturalArmor + deflection + miscUntyped
 
-        const acText = `${this.armorClass} ( ${this.sizeBonus === 0 ? "" : ` + ${this.sizeBonus} size`} ${this.armorBonus === 0 ? "" : ` + ${this.armorBonus} armor`} ${this.shieldBonus === 0 ? "" : ` + ${this.shieldBonus} shield`} +${effectiveDex} Dex ${this.naturalBonus === 0 ? "" : ` + ${this.naturalBonus} natural`} ${this.miscBonus === 0 ? "" : ` + ${this.miscBonus} misc`} ${this.deflectBonus === 0 ? "" : ` + ${this.deflectBonus} deflect`}) ${this.armorCheckPenalty === 0 ? "" : ` ${this.armorCheckPenalty} Armor Check Penalty`}`
-        this.ACTargets.forEach((t) => (t.textContent = acText))
+        this.ACTargets.forEach((t) => {
+            t.textContent = `${totalAC}, touch ${touchAC}, flat-footed ${flatFootedAC}`
+        })
     }
 
+    //
     updateWeaponsAndAttacks(activeItems) {
         let babText = `+ ${this.bab}`
         if (this.bab > 5 && this.bab <= 10) babText = `+${this.bab} / +${this.bab - 5}`
@@ -657,6 +807,13 @@ export default class extends Controller {
         const hideWeapon = this.itemInSlot("Hidden Weapon")
         const longWeapon = this.itemInSlot("Long Weapon")
 
+        const primaryMastery = this.weaponMasteryBonus(primaryWeapon)
+        const offhandMastery = this.weaponMasteryBonus(offhandWeapon)
+        const sideMastery = this.weaponMasteryBonus(sideWeapon)
+        const hideMastery = this.weaponMasteryBonus(hideWeapon)
+        const longMastery = this.weaponMasteryBonus(longWeapon)
+        const unarmedMastery = this.weaponMasteryBonus(null)
+
         const equippedWeapons = [primaryWeapon, offhandWeapon, sideWeapon, hideWeapon, longWeapon].filter(Boolean)
         const nonWeaponItems = activeItems.filter((item) => !equippedWeapons.includes(item))
         const globalAtkBonus = this.stackedBonus(nonWeaponItems, "attack_roll")
@@ -682,7 +839,7 @@ export default class extends Controller {
         const longFin = longWeapon ? Boolean(longWeapon.weaponStats?.finesse ?? true) : true
 
         const mainAbil = mainFin ? this.dexMod : this.strMod
-        const offAbil = offFin ? this.dexMod : this.strMod
+        const offAbil  = offFin ? this.dexMod : this.strMod
         const sideAbil = sideFin ? this.dexMod : this.strMod
         const hideAbil = hideFin ? this.dexMod : this.strMod
         const longAbil = longFin ? this.dexMod : this.strMod
@@ -708,25 +865,70 @@ export default class extends Controller {
         const hidePowerDmg = powerAtkDmgFor(hideWeapon, false)
         const offPowerDmg = powerAtkDmgFor(offhandWeapon, false)
 
+        const fmtMod = (n) => (n >= 0 ? `+${n}` : `${n}`)
+        const escapeAttr = (str) => String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
+
+        const renderStrikeBtn = ({ label, tooltip, damage }) => {
+            const escapedTooltip = escapeAttr(tooltip)
+            const escapedDamage = escapeAttr(damage)
+            return `<button type="button" title="${escapedTooltip}" data-detail="${escapedTooltip}" data-damage="${escapedDamage}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors text-left">${label}</button>`
+        }
+
+        const mainName = primaryWeapon?.name || "Unarmed Strike"
+        const mainDmgTotal = mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg + primaryMastery.damageBonus
+        const mainDmgStr = `${mainDie} ${fmtMod(mainDmgTotal)}${formatExtra(primaryWeapon)}`
+        const mainAtkTotal = mainAbil + this.bab + mainEnh + globalAtkBonus + primaryMastery.attackBonus - meleeAtkPenalty
+
         this.mainHitTargets.forEach((t) => {
-            t.textContent = `+${mainAbil + this.bab + mainEnh + globalAtkBonus - meleeAtkPenalty} melee (${mainDie} + ${mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg}${formatExtra(primaryWeapon)})`
+            t.innerHTML = renderStrikeBtn({
+                label: `${fmtMod(mainAtkTotal)} melee (${mainDie} + ${mainDmgTotal}${formatExtra(primaryWeapon)})`,
+                tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`,
+                damage: mainDmgStr
+            })
         })
+
+        const sideName = sideWeapon?.name || "Side Weapon"
+        const sideDmgTotal = this.strMod + sideEnh + globalDmgBonus + sidePowerDmg + sideMastery.damageBonus
+        const sideDmgStr = sideDie ? `${sideDie} ${fmtMod(sideDmgTotal)}${formatExtra(sideWeapon)}` : ""
+        const sideAtkTotal = sideAbil + this.bab + sideEnh + globalAtkBonus + sideMastery.attackBonus - meleeAtkPenalty
 
         this.sideHitTargets.forEach((t) => {
-            t.textContent = sideDie
-                ? `+${sideAbil + this.bab + sideEnh + globalAtkBonus - meleeAtkPenalty} melee (${sideDie} + ${this.strMod + sideEnh + globalDmgBonus + sidePowerDmg}${formatExtra(sideWeapon)})`
+            t.innerHTML = sideDie
+                ? renderStrikeBtn({
+                    label: `${fmtMod(sideAtkTotal)} melee (${sideDie} + ${sideDmgTotal}${formatExtra(sideWeapon)})`,
+                    tooltip: `Side Weapon (${sideName}): ${sideDmgStr}`,
+                    damage: sideDmgStr
+                })
                 : ""
         })
+
+        const hideName = hideWeapon?.name || "Hidden Weapon"
+        const hideDmgTotal = this.strMod + hideEnh + globalDmgBonus + hidePowerDmg + hideMastery.damageBonus
+        const hideDmgStr = hideDie ? `${hideDie} ${fmtMod(hideDmgTotal)}${formatExtra(hideWeapon)}` : ""
+        const hideAtkTotal = hideAbil + this.bab + hideEnh + globalAtkBonus + hideMastery.attackBonus - meleeAtkPenalty
 
         this.hideHitTargets.forEach((t) => {
-            t.textContent = hideDie
-                ? `+${hideAbil + this.bab + hideEnh + globalAtkBonus - meleeAtkPenalty} melee (${hideDie} + ${this.strMod + hideEnh + globalDmgBonus + hidePowerDmg}${formatExtra(hideWeapon)})`
+            t.innerHTML = hideDie
+                ? renderStrikeBtn({
+                    label: `${fmtMod(hideAtkTotal)} melee (${hideDie} + ${hideDmgTotal}${formatExtra(hideWeapon)})`,
+                    tooltip: `Hidden Weapon (${hideName}): ${hideDmgStr}`,
+                    damage: hideDmgStr
+                })
                 : ""
         })
 
+        const longName = longWeapon?.name || "Long Weapon"
+        const longDmgTotal = longEnh + globalDmgBonus + longMastery.damageBonus
+        const longDmgStr = longDie ? `${longDie} ${fmtMod(longDmgTotal)}${formatExtra(longWeapon)}` : ""
+        const longAtkTotal = longAbil + this.bab + longEnh + globalAtkBonus + longMastery.attackBonus - rangedAtkPenalty
+
         this.longHitTargets.forEach((t) => {
-            t.textContent = longDie
-                ? `+${longAbil + this.bab + longEnh + globalAtkBonus - rangedAtkPenalty} ranged (${longDie} + ${longEnh + globalDmgBonus}${formatExtra(longWeapon)})`
+            t.innerHTML = longDie
+                ? renderStrikeBtn({
+                    label: `${fmtMod(longAtkTotal)} ranged (${longDie} + ${longDmgTotal}${formatExtra(longWeapon)})`,
+                    tooltip: `Long Weapon (${longName}): ${longDmgStr}`,
+                    damage: longDmgStr
+                })
                 : ""
         })
         // Full Attack Routine with per-strike hover & tap tooltips
@@ -746,81 +948,14 @@ export default class extends Controller {
             MHPenalty = 2
         }
 
-        const fmtMod = (n) => (n >= 0 ? `+${n}` : `${n}`)
-        const escapeAttr = (str) => String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
-
-        const renderStrikeBtn = ({ label, tooltip, damage }) => {
-            const escapedTooltip = escapeAttr(tooltip)
-            const escapedDamage = escapeAttr(damage)
-            return `<button type="button" title="${escapedTooltip}" data-detail="${escapedTooltip}" data-damage="${escapedDamage}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors text-left">${label}</button>`
-        }
-
-        const mainName = primaryWeapon?.name || "Unarmed Strike"
-        const mainDmgTotal = mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg
-        const mainDmgStr = `${mainDie} ${fmtMod(mainDmgTotal)}${formatExtra(primaryWeapon)}`
-        const mainAtkTotal = mainAbil + this.bab + mainEnh + globalAtkBonus - meleeAtkPenalty
-
-        this.mainHitTargets.forEach((t) => {
-            t.innerHTML = renderStrikeBtn({
-                label: `${fmtMod(mainAtkTotal)} melee (${mainDie} + ${mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg}${formatExtra(primaryWeapon)})`,
-                tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`,
-                damage: mainDmgStr
-            })
-        })
-
-        const sideName = sideWeapon?.name || "Side Weapon"
-        const sideDmgTotal = this.strMod + sideEnh + globalDmgBonus + sidePowerDmg
-        const sideDmgStr = sideDie ? `${sideDie} ${fmtMod(sideDmgTotal)}${formatExtra(sideWeapon)}` : ""
-        const sideAtkTotal = sideAbil + this.bab + sideEnh + globalAtkBonus - meleeAtkPenalty
-
-        this.sideHitTargets.forEach((t) => {
-            t.innerHTML = sideDie
-                ? renderStrikeBtn({
-                    label: `${fmtMod(sideAtkTotal)} melee (${sideDie} + ${sideDmgTotal}${formatExtra(sideWeapon)})`,
-                    tooltip: `Side Weapon (${sideName}): ${sideDmgStr}`,
-                    damage: sideDmgStr
-                })
-                : ""
-        })
-
-        const hideName = hideWeapon?.name || "Hidden Weapon"
-        const hideDmgTotal = this.strMod + hideEnh + globalDmgBonus + hidePowerDmg
-        const hideDmgStr = hideDie ? `${hideDie} ${fmtMod(hideDmgTotal)}${formatExtra(hideWeapon)}` : ""
-        const hideAtkTotal = hideAbil + this.bab + hideEnh + globalAtkBonus - meleeAtkPenalty
-
-        this.hideHitTargets.forEach((t) => {
-            t.innerHTML = hideDie
-                ? renderStrikeBtn({
-                    label: `${fmtMod(hideAtkTotal)} melee (${hideDie} + ${hideDmgTotal}${formatExtra(hideWeapon)})`,
-                    tooltip: `Hidden Weapon (${hideName}): ${hideDmgStr}`,
-                    damage: hideDmgStr
-                })
-                : ""
-        })
-
-        const longName = longWeapon?.name || "Long Weapon"
-        const longDmgTotal = longEnh + globalDmgBonus
-        const longDmgStr = longDie ? `${longDie} ${fmtMod(longDmgTotal)}${formatExtra(longWeapon)}` : ""
-        const longAtkTotal = longAbil + this.bab + longEnh + globalAtkBonus - rangedAtkPenalty
-
-        this.longHitTargets.forEach((t) => {
-            t.innerHTML = longDie
-                ? renderStrikeBtn({
-                    label: `${fmtMod(longAtkTotal)} ranged (${longDie} + ${longDmgTotal}${formatExtra(longWeapon)})`,
-                    tooltip: `Long Weapon (${longName}): ${longDmgStr}`,
-                    damage: longDmgStr
-                })
-                : ""
-        })
-
         const offName = offhandWeapon?.name || "Offhand Weapon"
         const offDie = offhandWeapon?.weaponStats?.damageDie || "1d4 bludgeoning"
         const offStrDmg = this.strMod > 0 ? Math.floor(this.strMod * 0.5) : this.strMod
-        const offDmgTotal = offStrDmg + offEnh + globalDmgBonus + offPowerDmg
+        const offDmgTotal = offStrDmg + offEnh + globalDmgBonus + offPowerDmg + offhandMastery.damageBonus
         const offDmgStr = `${offDie} ${fmtMod(offDmgTotal)}${formatExtra(offhandWeapon)}`
 
-        const mainBon = this.bab + mainEnh + globalAtkBonus + mainAbil - MHPenalty - snapKickPenalty - meleeAtkPenalty + danceBonus
-        const sideBon = this.bab + offEnh + globalAtkBonus + offAbil - OHPenalty - snapKickPenalty - meleeAtkPenalty + danceBonus
+        const mainBon = this.bab + mainEnh + globalAtkBonus + mainAbil + primaryMastery.attackBonus - MHPenalty - snapKickPenalty - meleeAtkPenalty + danceBonus
+        const sideBon = this.bab + offEnh + globalAtkBonus + offAbil + offhandMastery.attackBonus - OHPenalty - snapKickPenalty - meleeAtkPenalty + danceBonus
 
         const strikes = []
 
@@ -848,12 +983,20 @@ export default class extends Controller {
                     damage: offDmgStr,
                     tooltip: `Offhand Iterative (${offName}): ${offDmgStr}`
                 })
+                if (this.feats.gtwff) {
+                    strikes.push({
+                        bonus: sideBon - 10,
+                        separator: " / ",
+                        damage: offDmgStr,
+                        tooltip: `Offhand Greater Iterative (${offName}): ${offDmgStr}`
+                    })
+                }
             }
         }
 
         if (this.feats.snpk) {
-            const snapBon = this.bab + this.strMod + globalAtkBonus - snapKickPenalty - meleeAtkPenalty
-            const snapDmgStr = `1d3 bludgeoning ${fmtMod(this.strMod + globalDmgBonus + powerAtkPts)}`
+            const snapBon = this.bab + this.strMod + globalAtkBonus + unarmedMastery.attackBonus - snapKickPenalty - meleeAtkPenalty
+            const snapDmgStr = `1d3 bludgeoning ${fmtMod(this.strMod + globalDmgBonus + powerAtkPts + unarmedMastery.damageBonus)}`
             strikes.push({
                 bonus: snapBon,
                 separator: " / ",
@@ -879,7 +1022,7 @@ export default class extends Controller {
             })
         }
     }
-
+    //
 
     currentlyEquippedItems() {
         const seenSlots = new Set()

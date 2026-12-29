@@ -69,12 +69,7 @@ class CharacterAssetsController < ApplicationController
     end
 
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.update("gold_purse_section", partial: "characters/gold", locals: { character: @character }),
-          *refresh_assets_streams
-        ]
-      end
+      format.turbo_stream { render turbo_stream: refresh_assets_streams }
       format.html { redirect_to @character, notice: "Deposited #{helpers.number_with_precision(amount, precision: 2, strip_insignificant_zeros: true)} gp into Treasury." }
     end
   end
@@ -106,12 +101,7 @@ class CharacterAssetsController < ApplicationController
     end
 
     respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: [
-          turbo_stream.update("gold_purse_section", partial: "characters/gold", locals: { character: @character }),
-          *refresh_assets_streams
-        ]
-      end
+      format.turbo_stream { render turbo_stream: refresh_assets_streams }
       format.html do
         formatted_gp = helpers.number_with_precision(amount_gp, precision: 2, strip_insignificant_zeros: true)
         redirect_to @character, notice: "Withdrew #{formatted_gp} gp to your purse."
@@ -176,6 +166,7 @@ class CharacterAssetsController < ApplicationController
       turbo_stream.action(
         :set_attribute,
         "character_sheet_root",
+        "",
         attribute: "data-character-sheet-encumbrance-value",
         value: @character.encumbrance_penalties.to_json
       ),
@@ -197,9 +188,10 @@ class CharacterAssetsController < ApplicationController
         locals: { character: @character }
       ),
       turbo_stream.update(
-        "wealth_breakdown_bar",
-        partial: "characters/wealth_breakdown",
+        "property_assets_body",
+        partial: "characters/property_assets",
         locals: {
+          character: @character,
           purse_gp: purse_gp,
           carried_coin_lbs: carried_coin_lbs,
           treasury_gp: treasury_gp,
@@ -207,11 +199,6 @@ class CharacterAssetsController < ApplicationController
           property_assets_gp: property_assets_gp,
           total_net_worth_gp: total_net_worth_gp
         }
-      ),
-      turbo_stream.update(
-        "property_assets_body",
-        partial: "characters/property_assets",
-        locals: { character: @character }
       )
     ]
   end

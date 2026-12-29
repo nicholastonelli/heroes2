@@ -73,6 +73,251 @@ core_feats = [
     prerequisites: "Int 13",
     description: "Subtract a number from all attack rolls (up to +5, not exceeding BAB) to add the same number as a dodge bonus to Armor Class.",
     modifiers: []
+  },
+  {
+    name: "Great Fortitude",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Fortitude saving throws.",
+    modifiers: [ { "stat" => "fortitude", "type" => "untyped", "value" => 2 } ]
+  },
+  {
+    name: "Iron Will",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Will saving throws.",
+    modifiers: [ { "stat" => "will", "type" => "untyped", "value" => 2 } ]
+  },
+  {
+    name: "Lightning Reflexes",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Reflex saving throws.",
+    modifiers: [ { "stat" => "reflex", "type" => "untyped", "value" => 2 } ]
+  },
+  {
+    name: "Toughness",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You gain +3 hit points. You may gain this feat multiple times; its effects stack.",
+    modifiers: [ { "stat" => "hp", "type" => "untyped", "value" => 3 } ]
+  },
+  {
+    name: "Acrobatic",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Jump checks and Tumble checks.",
+    modifiers: [
+      { "stat" => "jump", "type" => "untyped", "value" => 2 },
+      { "stat" => "tumble", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Agile",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Balance checks and Escape Artist checks.",
+    modifiers: [
+      { "stat" => "balance", "type" => "untyped", "value" => 2 },
+      { "stat" => "escape_artist", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Alertness",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Listen checks and Spot checks.",
+    modifiers: [
+      { "stat" => "listen", "type" => "untyped", "value" => 2 },
+      { "stat" => "spot", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Animal Affinity",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Handle Animal checks and Ride checks.",
+    modifiers: [
+      { "stat" => "handle_animal", "type" => "untyped", "value" => 2 },
+      { "stat" => "ride", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Athletic",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Climb checks and Swim checks.",
+    modifiers: [
+      { "stat" => "climb", "type" => "untyped", "value" => 2 },
+      { "stat" => "swim", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Deceitful",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Disguise checks and Forgery checks.",
+    modifiers: [
+      { "stat" => "disguise", "type" => "untyped", "value" => 2 },
+      { "stat" => "forgery", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Deft Hands",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Sleight of Hand checks and Use Rope checks.",
+    modifiers: [
+      { "stat" => "sleight_of_hand", "type" => "untyped", "value" => 2 },
+      { "stat" => "use_rope", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Diligent",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Appraise checks and Decipher Script checks.",
+    modifiers: [
+      { "stat" => "appraise", "type" => "untyped", "value" => 2 },
+      { "stat" => "decipher_script", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Investigator",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Gather Information checks and Search checks.",
+    modifiers: [
+      { "stat" => "gather_information", "type" => "untyped", "value" => 2 },
+      { "stat" => "search", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Magical Aptitude",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Spellcraft checks and Use Magic Device checks.",
+    modifiers: [
+      { "stat" => "spellcraft", "type" => "untyped", "value" => 2 },
+      { "stat" => "use_magic_device", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Negotiator",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Diplomacy checks and Sense Motive checks.",
+    modifiers: [
+      { "stat" => "diplomacy", "type" => "untyped", "value" => 2 },
+      { "stat" => "sense_motive", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Nimble Fingers",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Disable Device checks and Open Lock checks.",
+    modifiers: [
+      { "stat" => "disable_device", "type" => "untyped", "value" => 2 },
+      { "stat" => "open_lock", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Persuasive",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Bluff checks and Intimidate checks.",
+    modifiers: [
+      { "stat" => "bluff", "type" => "untyped", "value" => 2 },
+      { "stat" => "intimidate", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Self-Sufficient",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Heal checks and Survival checks.",
+    modifiers: [
+      { "stat" => "heal", "type" => "untyped", "value" => 2 },
+      { "stat" => "survival", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Stealthy",
+    key: nil,
+    category: "General",
+    prerequisites: nil,
+    description: "You get a +2 bonus on all Hide checks and Move Silently checks.",
+    modifiers: [
+      { "stat" => "hide", "type" => "untyped", "value" => 2 },
+      { "stat" => "move_silently", "type" => "untyped", "value" => 2 }
+    ]
+  },
+  {
+    name: "Greater Two-Weapon Fighting",
+    key: "gtwff",
+    category: "General",
+    prerequisites: "Dex 19, Improved Two-Weapon Fighting, Two-Weapon Fighting, BAB +11",
+    description: "You get a third attack with your off-hand weapon, albeit at a -10 penalty.",
+    modifiers: []
+  },
+  {
+    name: "Two-Weapon Defense",
+    key: "twd",
+    category: "General",
+    prerequisites: "Dex 15, Two-Weapon Fighting",
+    description: "When wielding a double weapon or two weapons (not including natural weapons or unarmed strikes), you gain a +1 shield bonus to your AC. When you are fighting defensively or using the total defense action, this shield bonus increases to +2.",
+    modifiers: []
+  },
+  {
+    name: "Weapon Focus",
+    key: "wpnFocus",
+    category: "General",
+    prerequisites: "Proficiency with selected weapon, BAB +1",
+    description: "You gain a +1 bonus on all attack rolls you make using the selected weapon. Enter the chosen weapon name in Notes.",
+    modifiers: []
+  },
+  {
+    name: "Weapon Specialization",
+    key: "wpnSpec",
+    category: "General",
+    prerequisites: "Proficiency with selected weapon, Weapon Focus with selected weapon, fighter level 4th",
+    description: "You gain a +2 bonus on all damage rolls you make using the selected weapon. Enter the chosen weapon name in Notes.",
+    modifiers: []
+  },
+  {
+    name: "Greater Weapon Focus",
+    key: "gtWpnFocus",
+    category: "General",
+    prerequisites: "Proficiency with selected weapon, Weapon Focus with selected weapon, fighter level 8th",
+    description: "You gain an additional +1 bonus on all attack rolls you make using the selected weapon (stacks with Weapon Focus). Enter the chosen weapon name in Notes.",
+    modifiers: []
+  },
+  {
+    name: "Greater Weapon Specialization",
+    key: "gtWpnSpec",
+    category: "General",
+    prerequisites: "Proficiency with selected weapon, Greater Weapon Focus with selected weapon, Weapon Focus with selected weapon, Weapon Specialization with selected weapon, fighter level 12th",
+    description: "You gain an additional +2 bonus on all damage rolls you make using the selected weapon (stacks with Weapon Specialization). Enter the chosen weapon name in Notes.",
+    modifiers: []
   }
 ]
 

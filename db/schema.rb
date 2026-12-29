@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_203734) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_210309) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -32,7 +32,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_203734) do
     t.integer "feat_id", null: false
     t.string "notes"
     t.datetime "updated_at", null: false
-    t.index ["character_id", "feat_id"], name: "index_character_feats_on_character_id_and_feat_id", unique: true
+    t.index ["character_id", "feat_id", "notes"], name: "index_character_feats_on_character_id_feat_id_and_notes", unique: true
     t.index ["character_id"], name: "index_character_feats_on_character_id"
     t.index ["feat_id"], name: "index_character_feats_on_feat_id"
   end
