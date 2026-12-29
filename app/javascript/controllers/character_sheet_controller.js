@@ -13,7 +13,8 @@ export default class extends Controller {
     }
 
     static targets = [
-        "slotSelect", "extraWeaponRow", "recordSheetBody", "recordSheetChevron",
+        "slotSelect", "extraWeaponRow", "sneakRow", "specAbilRow",
+        "recordSheetBody", "recordSheetChevron",
         "backpackBody", "backpackChevron", "featToggle", "combatToggle", "name", "results",
         "fullHit", "strikeDetail", "mainHit", "sideHit", "hideHit", "longHit",
         "sneakDice", "sneakDie", "AC", "bab", "abil",
@@ -22,12 +23,24 @@ export default class extends Controller {
         "vehiclesChevron", "npcsBody", "npcsChevron"
     ]
 
-
     toggleExtraWeapons(event) {
         const show = event.currentTarget.checked
+
+        // Sync any twin "Show Side / Hidden / Long Weapons" checkboxes on the page
+        this.element
+            .querySelectorAll('input[data-action*="character-sheet#toggleExtraWeapons"]')
+            .forEach((cb) => (cb.checked = show))
+
         this.extraWeaponRowTargets.forEach((row) => {
             row.classList.toggle("hidden", !show)
         })
+    }
+
+    syncSlotSelectStyling(select) {
+        const isEmpty = !select.value
+        select.classList.toggle("text-gray-400", isEmpty)
+        select.classList.toggle("text-gray-900", !isEmpty)
+        select.classList.toggle("font-semibold", !isEmpty)
     }
 
     toggleVehicles() {
@@ -96,8 +109,6 @@ export default class extends Controller {
         if (this.hasNameTarget) {
             this.nameTarget.textContent = this.dataValue.name
         }
-        this.sneakDice = 3
-        this.sneakDie = "d6"
 
         // Automatically activate permanent combat feats owned by this character
         const ownedKeys = (this.featsValue || []).map((f) => f.key).filter(Boolean)
@@ -114,8 +125,48 @@ export default class extends Controller {
             finesse: ownedKeys.includes("finesse")
         }
 
+        this.setupRowVisibilityObserver()
         this.syncTwoHandedLock()
         this.tabulate()
+        this.syncConditionalRows()
+    }
+
+    disconnect() {
+        if (this.rowObserver) {
+            this.rowObserver.disconnect()
+        }
+    }
+
+    setupRowVisibilityObserver() {
+        if (this.rowObserver) this.rowObserver.disconnect()
+
+        this.rowObserver = new MutationObserver(() => {
+            this.syncConditionalRows()
+        })
+
+        // Observe the characterCard (or root) so both text updates and Turbo partial replacements trigger a sync
+        const cardEl = this.element.querySelector("#characterCard") || this.element
+        this.rowObserver.observe(cardEl, {
+            childList: true,
+            subtree: true,
+            characterData: true
+        })
+    }
+
+    syncConditionalRows() {
+        const toggleRow = (cellTargets, rowTargets) => {
+            if (cellTargets.length === 0) return
+            const hasContent = cellTargets.some((cell) => cell.textContent.trim().length > 0)
+
+            if (rowTargets.length > 0) {
+                rowTargets.forEach((row) => row.classList.toggle("hidden", !hasContent))
+            } else {
+                cellTargets.forEach((cell) => cell.closest("tr")?.classList.toggle("hidden", !hasContent))
+            }
+        }
+
+        toggleRow(this.sneakDiceTargets, this.sneakRowTargets)
+        toggleRow(this.specAbilTargets, this.specAbilRowTargets)
     }
 
     async equipSlot(event) {
@@ -128,41 +179,55 @@ export default class extends Controller {
         // 1. Block equipping a two-handed weapon directly into Offhand
         if (slotName === "Offhand" && selectedItem?.weaponStats?.twoHanded) {
             alert(`${selectedItem.name} is a two-handed weapon and must be equipped in Primary Hand.`)
-            select.value = ""
+            this.slotSelectTargets
+                .filter((s) => s.dataset.slotName === "Offhand")
+                .forEach((s) => {
+                    s.value = ""
+                    this.syncSlotSelectStyling(s)
+                })
             return
         }
 
-        // 2. Clear any other slot holding the exact same physical item and track its ID
-        const clearedSlotIds = []
+        // 2. Sync all twin dropdowns representing this exact same slot
+        this.slotSelectTargets.forEach((otherSelect) => {
+            if (otherSelect.dataset.slotName === slotName) {
+                otherSelect.value = characterItemId || ""
+                this.syncSlotSelectStyling(otherSelect)
+            }
+        })
+
+        // 3. Clear any DIFFERENT slot holding the exact same physical item and track its ID
+        const clearedSlotIds = new Set()
         if (characterItemId) {
             this.slotSelectTargets.forEach((otherSelect) => {
-                if (otherSelect !== select && otherSelect.value === characterItemId) {
+                if (otherSelect.dataset.slotName !== slotName && otherSelect.value === characterItemId) {
                     otherSelect.value = ""
+                    this.syncSlotSelectStyling(otherSelect)
                     if (otherSelect.dataset.slotId) {
-                        clearedSlotIds.push(otherSelect.dataset.slotId)
+                        clearedSlotIds.add(otherSelect.dataset.slotId)
                     }
                 }
             })
         }
 
-        // 3. Lock/unlock Offhand if Primary Hand changed to/from a two-handed weapon
+        // 4. Lock/unlock Offhand if Primary Hand changed to/from a two-handed weapon
         const offhandCleared = this.syncTwoHandedLock()
         if (offhandCleared) {
             const offhandSelect = this.slotSelectTargets.find((s) => s.dataset.slotName === "Offhand")
             if (offhandSelect?.dataset.slotId) {
-                clearedSlotIds.push(offhandSelect.dataset.slotId)
+                clearedSlotIds.add(offhandSelect.dataset.slotId)
             }
         }
 
-        // 4. Recalculate all stats, AC, and attacks immediately
+        // 5. Recalculate all stats, AC, and attacks immediately
         this.tabulate()
 
-        // 5. Clear emptied slots in Rails FIRST so unique item constraints don't collide
+        // 6. Clear emptied slots in Rails FIRST so unique item constraints don't collide
         for (const clearedId of clearedSlotIds) {
             await this.persistSlotChange(clearedId, null)
         }
 
-        // 6. Save the newly equipped slot in Rails
+        // 7. Save the newly equipped slot in Rails
         if (slotId) {
             await this.persistSlotChange(slotId, characterItemId)
         }
@@ -170,25 +235,28 @@ export default class extends Controller {
 
     syncTwoHandedLock() {
         const primaryWeapon = this.itemInSlot("Primary Hand")
-        const offhandSelect = this.slotSelectTargets.find((s) => s.dataset.slotName === "Offhand")
-        if (!offhandSelect) return false
+        const offhandSelects = this.slotSelectTargets.filter((s) => s.dataset.slotName === "Offhand")
+        if (offhandSelects.length === 0) return false
 
         const isTwoHanded = Boolean(primaryWeapon?.weaponStats?.twoHanded)
         let offhandWasCleared = false
 
-        if (isTwoHanded) {
-            if (offhandSelect.value !== "") {
-                offhandSelect.value = ""
-                offhandWasCleared = true
+        offhandSelects.forEach((offhandSelect) => {
+            if (isTwoHanded) {
+                if (offhandSelect.value !== "") {
+                    offhandSelect.value = ""
+                    this.syncSlotSelectStyling(offhandSelect)
+                    offhandWasCleared = true
+                }
+                offhandSelect.disabled = true
+                offhandSelect.classList.add("opacity-50", "cursor-not-allowed", "bg-gray-100")
+                offhandSelect.title = "Locked while wielding a two-handed weapon"
+            } else {
+                offhandSelect.disabled = false
+                offhandSelect.classList.remove("opacity-50", "cursor-not-allowed", "bg-gray-100")
+                offhandSelect.title = ""
             }
-            offhandSelect.disabled = true
-            offhandSelect.classList.add("opacity-50", "cursor-not-allowed", "bg-gray-100")
-            offhandSelect.title = "Locked while wielding a two-handed weapon"
-        } else {
-            offhandSelect.disabled = false
-            offhandSelect.classList.remove("opacity-50", "cursor-not-allowed", "bg-gray-100")
-            offhandSelect.title = ""
-        }
+        })
 
         return offhandWasCleared
     }
@@ -233,6 +301,12 @@ export default class extends Controller {
 
         this.specAbil = this.collectSpecialAbilities(activeItems)
         this.specAbilTargets.forEach((t) => (t.textContent = this.specAbil.join(", ")))
+
+        const baseSneakDice = Number(this.dataValue.sneak_attack_dice || 0)
+        const bonusSneakDice = this.stackedBonus(activeItems, "sneak_attack")
+        const totalSneakDice = baseSneakDice + bonusSneakDice
+        const sneakText = totalSneakDice > 0 ? `+${totalSneakDice}d6` : ""
+        this.sneakDiceTargets.forEach((t) => (t.textContent = sneakText))
 
         this.updateArmorClass(activeItems)
         this.updateSaves(activeItems)
@@ -533,13 +607,13 @@ export default class extends Controller {
         if (activeTwf) {
             strikes.push({
                 bonus: sideBon,
-                separator: " + ",
+                separator: " / ",
                 tooltip: `Offhand (${offName}): ${offDmgStr}`
             })
             if (this.feats.twff && this.feats.itwff) {
                 strikes.push({
                     bonus: sideBon - 5,
-                    separator: " + ",
+                    separator: " / ",
                     tooltip: `Offhand Iterative (${offName}): ${offDmgStr}`
                 })
             }
@@ -550,7 +624,7 @@ export default class extends Controller {
             const snapDmgStr = `1d3 bludgeoning ${fmtMod(this.strMod + globalDmgBonus + powerAtkPts)}`
             strikes.push({
                 bonus: snapBon,
-                separator: " + ",
+                separator: " / ",
                 tooltip: `Snap Kick (Unarmed Strike): ${snapDmgStr}`
             })
         }
@@ -574,7 +648,20 @@ export default class extends Controller {
 
 
     currentlyEquippedItems() {
-        return this.slotSelectTargets.map((s) => s.value).filter(Boolean).map((id) => this.itemsCatalogValue[id]).filter(Boolean)
+        const seenSlots = new Set()
+        const items = []
+
+        this.slotSelectTargets.forEach((s) => {
+            const key = s.dataset.slotId || s.dataset.slotName
+            if (seenSlots.has(key)) return
+            seenSlots.add(key)
+
+            if (s.value && this.itemsCatalogValue[s.value]) {
+                items.push(this.itemsCatalogValue[s.value])
+            }
+        })
+
+        return items
     }
 
     itemInSlot(slotName) {
