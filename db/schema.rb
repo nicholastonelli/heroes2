@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_210309) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -24,6 +24,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210309) do
     t.integer "vehicle_id"
     t.index ["character_id"], name: "index_character_assets_on_character_id"
     t.index ["vehicle_id"], name: "index_character_assets_on_vehicle_id"
+  end
+
+  create_table "character_class_levels", force: :cascade do |t|
+    t.integer "character_class_id", null: false
+    t.integer "character_id", null: false
+    t.json "choices", default: [], null: false
+    t.datetime "created_at", null: false
+    t.integer "level", default: 1, null: false
+    t.string "notes"
+    t.datetime "updated_at", null: false
+    t.index ["character_class_id"], name: "index_character_class_levels_on_character_class_id"
+    t.index ["character_id", "character_class_id"], name: "index_char_class_levels_on_char_and_class", unique: true
+    t.index ["character_id"], name: "index_character_class_levels_on_character_id"
+  end
+
+  create_table "character_classes", force: :cascade do |t|
+    t.string "bab_progression", default: "three_quarters", null: false
+    t.string "category", default: "Base", null: false
+    t.json "class_skills", default: [], null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.json "features", default: [], null: false
+    t.string "fort_progression", default: "poor", null: false
+    t.integer "hit_die", default: 8, null: false
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "prerequisites"
+    t.string "ref_progression", default: "poor", null: false
+    t.integer "skill_points_per_level", default: 2, null: false
+    t.datetime "updated_at", null: false
+    t.string "will_progression", default: "poor", null: false
+    t.index ["key"], name: "index_character_classes_on_key", unique: true
+    t.index ["name"], name: "index_character_classes_on_name", unique: true
   end
 
   create_table "character_feats", force: :cascade do |t|
@@ -273,6 +306,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210309) do
 
   add_foreign_key "character_assets", "characters"
   add_foreign_key "character_assets", "vehicles"
+  add_foreign_key "character_class_levels", "character_classes"
+  add_foreign_key "character_class_levels", "characters"
   add_foreign_key "character_feats", "characters"
   add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"

@@ -1,0 +1,136 @@
+<%# app/views/characters/_character_classes_body.html.erb %>
+<%
+  can_manage        = can_manage_character?(character)
+  class_levels      = character.character_class_levels.includes(:character_class).order(:id)
+  available_classes = CharacterClass.where.not(id: character.character_class_ids).order(:category, :name)
+
+  classes_payload = {
+    level: character.total_level,
+    bab: character.total_bab,
+    fortitude: character.base_fortitude,
+    reflex: character.base_reflex,
+    will: character.base_will,
+    features: character.active_class_features
+  }
+
+  favored_enemy_types = %w[
+    aberration animal construct dragon elemental fey giant humanoid
+    magical_beast monstrous_humanoid ooze outsider plant undead vermin
+  ]
+%>
+
+<span id="character_classes_payload"
+      data-character-sheet-target="classesPayload"
+      data-classes="<%= classes_payload.to_json %>"
+      class="hidden"></span>
+
+<% if class_levels.any? %>
+  <div class="space-y-3">
+    <% class_levels.each do |ccl| %>
+      <div class="rounded-lg border border-gray-300 bg-gray-50 p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-sm text-gray-900"><%= ccl.name %></span>
+            <span class="rounded bg-indigo-100 text-indigo-800 px-2 py-0.5 text-[11px] font-bold uppercase">
+              <%= ccl.category %>
+            </span>
+            <span class="text-xs text-gray-500">
+              HD d<%= ccl.hit_die %> &bull; BAB +<%= ccl.bab_contribution %> &bull;
+              Fort +<%= ccl.fort_contribution %>, Ref +<%= ccl.ref_contribution %>, Will +<%= ccl.will_contribution %>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <% if can_manage %>
+              <%= form_with model: [character, ccl], method: :patch, class: "inline-flex items-center gap-1.5" do |f| %>
+                <label class="text-xs font-medium text-gray-600">Level:</label>
+                <%= f.select :level,
+                             (1..20).to_a,
+                             {},
+                             onchange: "this.form.requestSubmit()",
+                             class: "rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900 font-semibold" %>
+              <% end %>
+
+              <%= button_to "×",
+                            character_character_class_level_path(character, ccl),
+                            method: :delete,
+                            data: { turbo_confirm: "Remove all levels of #{ccl.name}?" },
+                            title: "Remove class",
+                            class: "text-red-600 hover:text-red-800 font-bold px-1.5 cursor-pointer" %>
+            <% else %>
+              <span class="text-xs font-bold text-gray-800">Level <%= ccl.level %></span>
+            <% end %>
+          </div>
+        </div>
+
+        <%# Unlocked Features Badges %>
+        <% unlocked = ccl.unlocked_features %>
+        <% if unlocked.any? %>
+          <div class="flex flex-wrap gap-1.5">
+            <% unlocked.each do |feat| %>
+              <span class="rounded bg-white border border-gray-200 px-2 py-0.5 text-[11px] font-medium text-gray-700">
+                Lv <%= feat["level"] %>: <%= feat["name"] %>
+              </span>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%# Ranger Favored Enemy Picker %>
+        <% if ccl.key == "ranger" %>
+          <div class="border-t border-gray-200 pt-2 space-y-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-gray-600">Favored Enemies:</span>
+              <% Array(ccl.choices).each do |choice| %>
+                <span class="inline-flex items-center gap-1 rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-semibold text-emerald-900">
+                  <%= choice["creature_type"].to_s.titleize %> (+<%= choice["value"] %>)
+                  <% if can_manage %>
+                    <%= button_to "×",
+                                  character_character_class_level_path(character, ccl),
+                                  method: :patch,
+                                  params: { remove_favored_enemy: choice["creature_type"] },
+                                  class: "text-red-600 hover:text-red-800 font-bold ml-1 cursor-pointer" %>
+                  <% end %>
+                </span>
+              <% end %>
+            </div>
+
+            <% if can_manage %>
+              <%= form_with url: character_character_class_level_path(character, ccl), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+                <%= hidden_field_tag :add_favored_enemy, "1" %>
+                <%= select_tag :favored_enemy_type,
+                               options_for_select(favored_enemy_types.map { |t| [t.titleize, t] }),
+                               class: "rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900" %>
+                <%= select_tag :favored_enemy_bonus,
+                               options_for_select([2, 4, 6, 8, 10].map { |b| ["+#{b} Bonus", b] }),
+                               class: "rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900" %>
+                <%= submit_tag "+ Set Favored Enemy",
+                               class: "rounded bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-600 cursor-pointer" %>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+<% else %>
+  <p class="text-xs italic text-gray-400">No classes assigned yet. Add a base class below.</p>
+<% end %>
+
+<% if can_manage && available_classes.any? %>
+  <%= form_with model: [character, CharacterClassLevel.new], class: "flex flex-wrap items-center gap-2 pt-1" do |f| %>
+    <%= f.select :character_class_id,
+                 grouped_options_for_select(
+                   available_classes.group_by(&:category).transform_values { |list| list.map { |cc| [cc.name, cc.id] } }
+                 ),
+                 { prompt: "Add a class or prestige class..." },
+                 required: true,
+                 class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
+    <%= f.number_field :level,
+                       value: 1,
+                       min: 1,
+                       max: 20,
+                       class: "w-16 rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
+    <%= f.submit "+ Add Class",
+                 class: "rounded bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 cursor-pointer" %>
+  <% end %>
+<% end %>

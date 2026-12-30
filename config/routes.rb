@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   resource :profile, only: [ :edit, :update ]
   resources :user_messages, only: [ :new, :create ]
 
+
   get "ogl", to: "pages#ogl", as: :ogl
 
   concern :vehicle_subresources do
@@ -71,7 +72,7 @@ Rails.application.routes.draw do
       end
       resources :loadout_slots, only: [ :update ]
     end
-
+    resources :character_class_levels, only: %i[ create update destroy ]
     resources :character_feats, only: [ :create, :destroy ]
     resources :vehicles
     resources :character_assets, only: [ :create, :update, :destroy ] do

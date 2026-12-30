@@ -1,0 +1,17 @@
+<%# app/views/characters/_character_classes.html.erb %>
+<div class="px-5 py-5 space-y-4 bg-white">
+  <button type="button"
+          data-action="click->character-sheet#toggleClasses"
+          class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+    <span id="character_classes_header_summary">
+      Character Classes (<%= character.class_summary %>)
+    </span>
+    <span data-character-sheet-target="classesChevron" class="text-xs font-normal tracking-normal text-gray-300">
+      Show ▼
+    </span>
+  </button>
+
+  <div id="character_classes_body" data-character-sheet-target="classesBody" class="hidden space-y-4">
+    <%= render "characters/character_classes_body", character: character %>
+  </div>
+</div>

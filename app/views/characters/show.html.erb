@@ -36,6 +36,14 @@
       modifiers: mods,
       weaponStats: weapon_stats
     }
+
+    character_sheet_data = @character.as_json.merge(
+    "level"     => @character.total_level,
+    "bab"       => @character.total_bab,
+    "fortitude" => @character.base_fortitude,
+    "reflex"    => @character.base_reflex,
+    "will"      => @character.base_will
+  )
   end
 
   assets               = @character.character_assets
@@ -63,6 +71,7 @@
        data-character-sheet-data-value="<%= @character.to_json %>"
        data-character-sheet-items-catalog-value="<%= items_catalog.to_json %>"
        data-character-sheet-feats-value="<%= @character.character_feats.includes(:feat).map { |cf| { name: cf.feat.name, key: cf.feat.key, notes: cf.notes, modifiers: Array(cf.feat.modifiers) } }.to_json %>"
+       data-character-sheet-class-features-value="<%= @character.active_class_features.to_json %>"
        data-character-sheet-coin-weight-value="<%= @character.carried_coin_weight_lbs %>"
        data-character-sheet-encumbrance-value="<%= @character.encumbrance_penalties.to_json %>"
        class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
@@ -108,14 +117,21 @@
     <div id="combat_options_section">
       <%= render partial: "combat_options", locals: { character: @character } %>
     </div>
+
     <%# Target & Enemy Conditions %>
     <div id="enemy_conditions_section">
       <%= render partial: "enemy_conditions", locals: { character: @character } %>
     </div>
+    
+    <%# Collapsible Character Classes %>
+    <%= render partial: "character_classes", locals: { character: @character } %>
+
     <%# Collapsible Character Feats %>
     <%= render partial: "character_feats", locals: { character: @character } %>
+
     <%# Collapsible Magic Item Record Sheet %>
     <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
+
     <%# Collapsible Backpack / Unequipped Inventory & Add Item Form %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"

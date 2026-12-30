@@ -45,6 +45,7 @@ export default class extends Controller {
         data: Object,
         itemsCatalog: Object,
         feats: Array,
+        classFeatures: Array,
         coinWeight: { type: Number, default: 0 },
         encumbrance: { type: Object, default: { tier: "light", max_dex: null, acp: 0 } }
     }
@@ -58,7 +59,8 @@ export default class extends Controller {
         "sneakDice", "sneakDie", "hp", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
         "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
-        "vehiclesChevron", "npcsBody", "npcsChevron", "featsPayload", "skillsToggle", "enemyControl"
+        "vehiclesChevron", "npcsBody", "npcsChevron", "featsPayload", "skillsToggle", "enemyControl",
+        "classesBody", "classesChevron", "classesPayload"
     ]
 
     connect() {
@@ -107,6 +109,35 @@ export default class extends Controller {
     toggleAllSkills() {
         this.showAllSkills = !this.showAllSkills
         this.tabulate()
+    }
+
+    toggleClasses() {
+        if (!this.hasClassesBodyTarget) return
+
+        const isNowHidden = this.classesBodyTarget.classList.toggle("hidden")
+        if (this.hasClassesChevronTarget) {
+            this.classesChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
+        }
+    }
+
+    classesPayloadTargetConnected(el) {
+        if (!this.feats) return
+        try {
+            const payload = JSON.parse(el.dataset.classes || "{}")
+            this.dataValue = {
+                ...this.dataValue,
+                level: payload.level ?? this.dataValue.level,
+                bab: payload.bab ?? this.dataValue.bab,
+                fortitude: payload.fortitude ?? this.dataValue.fortitude,
+                reflex: payload.reflex ?? this.dataValue.reflex,
+                will: payload.will ?? this.dataValue.will
+            }
+            this.classFeaturesValue = payload.features || []
+            this.tabulate()
+            this.syncConditionalRows()
+        } catch (e) {
+            console.error("Failed to parse classes payload:", e)
+        }
     }
 
     toggleExtraWeapons(event) {
@@ -592,12 +623,17 @@ export default class extends Controller {
         this.tabulate()
     }
 
-    tabulate() {
+        tabulate() {
         const equippedItems = this.currentlyEquippedItems()
         const slotlessItems = Object.values(this.itemsCatalogValue).filter((item) => item.slotless)
         const passiveFeats = (this.featsValue || []).filter((f) => (f.modifiers || []).length > 0)
+        const classFeatureSource = {
+            name: "Class Features",
+            modifiers: (this.classFeaturesValue || []).filter((f) => f.stat && f.stat !== "favored_enemy")
+        }
 
-        const activeItems = [...equippedItems, ...slotlessItems, ...passiveFeats]
+        const activeItems = [...equippedItems, ...slotlessItems, ...passiveFeats, classFeatureSource]
+
 
         this.strength = Number(this.dataValue.strength) + this.stackedBonus(activeItems, "strength")
         this.dexterity = Number(this.dataValue.dexterity) + this.stackedBonus(activeItems, "dexterity")
@@ -954,6 +990,11 @@ export default class extends Controller {
                 const typeSources = weapon ? [weapon, ...nonWeaponItems] : nonWeaponItems
                 typeAtkBonus = this.stackedBonus(typeSources, `attack_vs_${targetType}`)
                 typeDmgBonus = this.stackedBonus(typeSources, `damage_vs_${targetType}`)
+
+                const favoredBonus = (this.classFeaturesValue || [])
+                    .filter((f) => f.stat === "favored_enemy" && String(f.creature_type || "").toLowerCase() === targetType)
+                    .reduce((sum, f) => sum + (Number(f.value) || 0), 0)
+                typeDmgBonus += favoredBonus
 
                 const baneMods = (weapon?.modifiers || []).filter(
                     (m) => m.stat === "bane" && String(m.value || "").toLowerCase() === targetType

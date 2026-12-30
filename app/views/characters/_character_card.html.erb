@@ -14,9 +14,13 @@
         <td class="py-1.5 text-gray-900">Medium Human</td>
       </tr>
       <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 w-44">Class / Level:</th>
+        <td class="py-1.5 font-semibold text-gray-900"><%= character.class_summary %></td>
+      </tr>
+      <tr>
         <th class="py-1.5 pr-4 font-semibold text-gray-700">Hit Dice:</th>
         <td class="py-1.5 text-gray-900">
-          <%= character.level %>d6 + <%= ((character.constitution.to_i - 10) / 2) * character.level.to_i %> (<span data-character-sheet-target="hp"><%= character.health %></span>)
+          <%= character.hit_dice_summary %> + <%= ((character.constitution.to_i - 10) / 2) * character.total_level %> (<span data-character-sheet-target="hp"><%= character.health %></span>)
         </td>
       </tr>
       <tr>
@@ -124,7 +128,7 @@
           <button type="button"
                   data-character-sheet-target="skillsToggle"
                   data-action="click->character-sheet#toggleAllSkills"
-                  class="ml-2 inline-flex items-center rounded bg-gray-100 hover:bg-gray-200 border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 cursor-pointer transition-colors">
+            class="ml-2 inline-flex items-center rounded bg-gray-100 hover:bg-gray-200 border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 cursor-pointer transition-colors">
             Show all
           </button>
         </td>
