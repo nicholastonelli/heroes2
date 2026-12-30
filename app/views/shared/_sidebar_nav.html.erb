@@ -3,9 +3,9 @@
     <span class="text-lg font-bold tracking-wide text-white">Heroes App</span>
     <button type="button"
             data-action="click->sidebar#toggleDesktop"
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-            class="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white cursor-pointer">
+      title="Collapse sidebar"
+      aria-label="Collapse sidebar"
+      class="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white cursor-pointer">
       <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
       </svg>
@@ -32,7 +32,6 @@
               All Characters
             <% end %>
           </li>
-
           <li>
             <%= link_to npcs_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'npcs' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -46,7 +45,6 @@
               <% end %>
             <% end %>
           </li>
-
           <li>
             <%= link_to character_items_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'character_items' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -117,7 +115,6 @@
           </ul>
         </details>
       </li>
-
       <%# Rulebook & Gear %>
       <% rulebook_open = %w[items special_abilities feats slot_types].include?(controller_name) || current_page?(new_character_path) %>
       <li>
@@ -133,6 +130,12 @@
               <%= link_to items_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'items' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
                 <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">I</span>
                 <span class="truncate">Rulebook Items</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to character_classes_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'character_classes' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">C</span>
+                <span class="truncate">Character Classes</span>
               <% end %>
             </li>
             <li>
