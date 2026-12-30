@@ -1,11 +1,12 @@
 <%
   owned_items = @character.character_items.includes(:item, :special_abilities)
 
-  learned_feats_data = @character.feats.map do |feat|
+  learned_feats_data = @character.character_feats.includes(:feat).map do |cf|
     {
-      name: feat.name,
-      key: feat.key,
-      modifiers: Array(feat.modifiers)
+      name: cf.feat.name,
+      key: cf.feat.key,
+      notes: cf.notes,
+      modifiers: Array(cf.feat.modifiers)
     }
   end
 
@@ -14,18 +15,26 @@
     damage_mod  = mods.find { |m| m["stat"] == "weaponDamageDie" }
     finesse_mod = mods.find { |m| m["stat"] == "weaponFinesse" }
     extra_dmg   = mods.select { |m| m["stat"] == "extraDamage" }.map { |m| m["value"] }
+    ranged_mod  = mods.find { |m| m["stat"] == "weaponRanged" }
+    is_ranged   = ranged_mod ? ActiveModel::Type::Boolean.new.cast(ranged_mod["value"]) : false
 
-    hash[ci.id] = {
-      name: ci.display_name,
-      slotless: ci.slot_category.nil?,
-      totalCost: ci.total_cost.to_f,
-      modifiers: mods,
-      weaponStats: {
+    weapon_stats = if damage_mod.present? || is_ranged
+      {
         damageDie: damage_mod&.dig("value"),
         finesse: finesse_mod ? finesse_mod["value"] : false,
         twoHanded: ci.two_handed?,
+        ranged: is_ranged,
         extraDamage: extra_dmg
       }
+    end
+
+    hash[ci.id] = {
+      name: ci.display_name,
+      baseName: ci.item.name,
+      slotless: ci.slot_category.nil?,
+      totalCost: ci.total_cost.to_f,
+      modifiers: mods,
+      weaponStats: weapon_stats
     }
   end
 
@@ -95,17 +104,18 @@
     <div id="character_card_section">
       <%= render partial: "character_card", locals: { character: @character } %>
     </div>
-
     <%# Combat Feats & Toggles %>
     <div id="combat_options_section">
       <%= render partial: "combat_options", locals: { character: @character } %>
     </div>
-     <%# Collapsible Character Feats %>
+    <%# Target & Enemy Conditions %>
+    <div id="enemy_conditions_section">
+      <%= render partial: "enemy_conditions", locals: { character: @character } %>
+    </div>
+    <%# Collapsible Character Feats %>
     <%= render partial: "character_feats", locals: { character: @character } %>
-  
     <%# Collapsible Magic Item Record Sheet %>
     <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
-
     <%# Collapsible Backpack / Unequipped Inventory & Add Item Form %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"

@@ -58,8 +58,56 @@ export default class extends Controller {
         "sneakDice", "sneakDie", "hp", "AC", "bab", "abil",
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
         "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
-        "vehiclesChevron", "npcsBody", "npcsChevron", "featsPayload"
+        "vehiclesChevron", "npcsBody", "npcsChevron", "featsPayload", "skillsToggle", "enemyControl"
     ]
+
+    connect() {
+        if (this.hasNameTarget) {
+            this.nameTarget.textContent = this.dataValue.name
+        }
+
+        this.showAllSkills = false
+        this.enemy = {
+            range: "melee",
+            creatureType: "any",
+            flatFooted: false,
+            flanked: false,
+            prone: false,
+            inMelee: false
+        }
+        // Automatically activate permanent combat feats owned by this character
+        const ownedKeys = (this.featsValue || []).map((f) => f.key).filter(Boolean)
+        this.feats = {
+            twf: false,
+            fightDef: false,
+            totalDef: false,
+            dance: false,
+            snpk: false,
+            pbs: false,
+            preciseShot: false,
+            impPreciseShot: false,
+            rapidShot: false,
+            mobility: false,
+            powerAtk: 0,
+            combatExp: 0,
+            twff: ownedKeys.includes("twff"),
+            itwff: ownedKeys.includes("itwff"),
+            gtwff: ownedKeys.includes("gtwff"),
+            twd: ownedKeys.includes("twd"),
+            finesse: ownedKeys.includes("finesse")
+        }
+
+
+        this.setupRowVisibilityObserver()
+        this.syncTwoHandedLock()
+        this.tabulate()
+        this.syncConditionalRows()
+    }
+
+    toggleAllSkills() {
+        this.showAllSkills = !this.showAllSkills
+        this.tabulate()
+    }
 
     toggleExtraWeapons(event) {
         const show = event.currentTarget.checked
@@ -81,6 +129,34 @@ export default class extends Controller {
         if (this.hasFeatsChevronTarget) {
             this.featsChevronTarget.textContent = isNowHidden ? "Show ▼" : "Hide ▲"
         }
+    }
+
+    toggleEnemyCondition(event) {
+        const input = event.currentTarget
+        const key = input.dataset.enemy
+        if (!key) return
+
+        this.enemy[key] = input.type === "checkbox" ? input.checked : input.value
+        this.tabulate()
+    }
+
+    resetEnemyConditions() {
+        this.enemy = {
+            range: "melee",
+            creatureType: "any",
+            flatFooted: false,
+            flanked: false,
+            prone: false,
+            inMelee: false
+        }
+
+        this.enemyControlTargets.forEach((el) => {
+            if (el.type === "checkbox") el.checked = false
+            else if (el.dataset.enemy === "range") el.value = "melee"
+            else if (el.dataset.enemy === "creatureType") el.value = "any"
+        })
+
+        this.tabulate()
     }
 
     syncSlotSelectStyling(select) {
@@ -132,11 +208,17 @@ export default class extends Controller {
         this.feats.gtwff = ownedKeys.includes("gtwff")
         this.feats.twd = ownedKeys.includes("twd")
         this.feats.finesse = ownedKeys.includes("finesse")
+        this.feats.pbs = ownedKeys.includes("pbs")
+        this.feats.preciseShot = ownedKeys.includes("preciseShot")
+        this.feats.impPreciseShot = ownedKeys.includes("impPreciseShot")
 
         if (!ownedKeys.includes("powerAtk")) this.feats.powerAtk = 0
         if (!ownedKeys.includes("combatExp")) this.feats.combatExp = 0
         if (!ownedKeys.includes("snpk")) this.feats.snpk = false
         if (!ownedKeys.includes("dance")) this.feats.dance = false
+        if (!ownedKeys.includes("pbs")) this.feats.pbs = false
+        if (!ownedKeys.includes("rapidShot")) this.feats.rapidShot = false
+        if (!ownedKeys.includes("mobility")) this.feats.mobility = false
 
         this.tabulate()
         this.syncConditionalRows()
@@ -158,7 +240,14 @@ export default class extends Controller {
     }
 
     weaponMasteryBonus(weaponItem) {
-        const weaponName = (weaponItem?.baseName || weaponItem?.name || "Unarmed Strike").toLowerCase()
+        const candidates = [
+            weaponItem?.baseName,
+            weaponItem?.name,
+            !weaponItem ? "Unarmed Strike" : null
+        ]
+            .filter(Boolean)
+            .map((s) => s.toLowerCase())
+
         let attackBonus = 0
         let damageBonus = 0
 
@@ -166,11 +255,10 @@ export default class extends Controller {
         const matchingFeats = (this.featsValue || []).filter((f) => masteryKeys.includes(f.key))
 
         matchingFeats.forEach((f) => {
-            // Strip optional labels like "Weapon Focus: Rapier" -> "rapier"
             const rawNote = (f.notes || "").replace(/^[^:]+:\s*/, "").trim().toLowerCase()
             if (!rawNote) return
 
-            const matchesWeapon = weaponName.includes(rawNote) || rawNote.includes(weaponName)
+            const matchesWeapon = candidates.some((wName) => wName.includes(rawNote) || rawNote.includes(wName))
             if (!matchesWeapon) return
 
             if (f.key === "wpnFocus" || f.key === "gtWpnFocus") {
@@ -342,35 +430,6 @@ export default class extends Controller {
         })
 
         return { total, segments }
-    }
-
-    connect() {
-        if (this.hasNameTarget) {
-            this.nameTarget.textContent = this.dataValue.name
-        }
-
-        // Automatically activate permanent combat feats owned by this character
-        const ownedKeys = (this.featsValue || []).map((f) => f.key).filter(Boolean)
-        this.feats = {
-            twf: false,
-            fightDef: false,
-            totalDef: false,
-            dance: false,
-            snpk: false,
-            powerAtk: 0,
-            combatExp: 0,
-            twff: ownedKeys.includes("twff"),
-            itwff: ownedKeys.includes("itwff"),
-            gtwff: ownedKeys.includes("gtwff"),
-            twd: ownedKeys.includes("twd"),
-            finesse: ownedKeys.includes("finesse")
-        }
-
-
-        this.setupRowVisibilityObserver()
-        this.syncTwoHandedLock()
-        this.tabulate()
-        this.syncConditionalRows()
     }
 
     disconnect() {
@@ -592,6 +651,23 @@ export default class extends Controller {
         this.savesTargets.forEach((t) => (t.textContent = savesText))
     }
 
+    skillFocusBonus(skillDef) {
+        const normalize = (str) => String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+        const targetKey = normalize(skillDef.key)
+        const targetLabel = normalize(skillDef.label)
+
+        return (this.featsValue || [])
+            .filter((f) => f.key === "skillFocus")
+            .reduce((bonus, f) => {
+                const rawNote = (f.notes || "").replace(/^[^:]+:\s*/, "")
+                const noteNorm = normalize(rawNote)
+                if (!noteNorm) return bonus
+
+                const matches = noteNorm === targetKey || noteNorm === targetLabel || targetLabel.includes(noteNorm)
+                return matches ? bonus + 3 : bonus
+            }, 0)
+    }
+
     updateSkills(activeItems) {
         const acp = this.armorCheckPenalty || 0
         const chaCheckBonus = this.stackedBonus(activeItems, "charisma_checks")
@@ -645,17 +721,31 @@ export default class extends Controller {
             { key: "use_rope", label: "Use Rope", mod: this.dexMod, acpFactor: 0 }
         ]
 
+        const calculated = skillDefs.map((s) => {
+            const ranks = Number(ranksMap[s.key] || 0)
+            const gearBonus = this.stackedBonus(activeItems, s.key)
+            const focusBonus = this.skillFocusBonus(s)
+            const total = ranks + s.mod + gearBonus + focusBonus + (acp * s.acpFactor)
+            return { ...s, ranks, total }
+        })
+
+        const visibleSkills = this.showAllSkills
+            ? calculated
+            : [...calculated]
+                .sort((a, b) => (b.total - a.total) || (b.ranks - a.ranks) || a.label.localeCompare(b.label))
+                .slice(0, 3)
+
         const fmt = (n) => (n >= 0 ? `+${n}` : `${n}`)
-        const skillsText = skillDefs
-            .map((s) => {
-                const ranks = Number(ranksMap[s.key] || 0)
-                const gearBonus = this.stackedBonus(activeItems, s.key)
-                const total = ranks + s.mod + gearBonus + (acp * s.acpFactor)
-                return `${s.label} ${fmt(total)}`
-            })
+        const skillsText = visibleSkills
+            .map((s) => `${s.label} ${fmt(s.total)}`)
             .join(", ")
 
         this.skillsTargets.forEach((t) => (t.textContent = skillsText))
+
+        if (this.hasSkillsToggleTarget) {
+            const btnLabel = this.showAllSkills ? "Show top 3" : `Show all (${calculated.length})`
+            this.skillsToggleTargets.forEach((btn) => (btn.textContent = btnLabel))
+        }
     }
 
     ACTargetConnected() {
@@ -764,7 +854,10 @@ export default class extends Controller {
 
         // Dodge bonuses stack (feats, items, Combat Expertise, Fight Defensively / Total Defense)
         const passiveDodge = this.stackedBonus(activeItems, "armor_class", "dodge")
-        const stanceDodge = (this.feats.totalDef ? 4 : this.feats.fightDef ? 2 : 0) + Number(this.feats.combatExp || 0)
+        const stanceDodge =
+            (this.feats.totalDef ? 4 : this.feats.fightDef ? 2 : 0) +
+            Number(this.feats.combatExp || 0) +
+            (this.feats.mobility ? 4 : 0)
         const totalDodge = passiveDodge + stanceDodge
 
         const miscUntyped = this.stackedBonus(activeItems, "armor_class", "untyped")
@@ -782,11 +875,15 @@ export default class extends Controller {
 
     //
     updateWeaponsAndAttacks(activeItems) {
-        let babText = `+ ${this.bab}`
-        if (this.bab > 5 && this.bab <= 10) babText = `+${this.bab} / +${this.bab - 5}`
-        else if (this.bab > 10 && this.bab < 15) babText = `+ ${this.bab} / +${this.bab - 5} / +${this.bab - 10}`
-        else if (this.bab > 14) babText = `+ ${this.bab} / +${this.bab - 5} / +${this.bab - 10} / +${this.bab - 15}`
-        this.babTargets.forEach((t) => (t.textContent = babText))
+        const fmtMod = (n) => (n >= 0 ? `+${n}` : `${n}`)
+        let babText = fmtMod(this.bab)
+        if (this.bab > 5 && this.bab <= 10) babText = `${fmtMod(this.bab)} / ${fmtMod(this.bab - 5)}`
+        else if (this.bab > 10 && this.bab < 15) babText = `${fmtMod(this.bab)} / ${fmtMod(this.bab - 5)} / ${fmtMod(this.bab - 10)}`
+        else if (this.bab > 14) babText = `${fmtMod(this.bab)} / ${fmtMod(this.bab - 5)} / ${fmtMod(this.bab - 10)} / ${fmtMod(this.bab - 15)}`
+
+        const sizeGrappleMod = Number(this.dataValue.grapple_size_mod || 0)
+        const grappleTotal = this.bab + this.strMod + sizeGrappleMod + this.stackedBonus(activeItems, "grapple")
+        this.babTargets.forEach((t) => (t.textContent = `${babText} ( Grapple ${fmtMod(grappleTotal)} )`))
 
         if (this.feats.totalDef) {
             const noAtkMsg = "Cannot attack (Total Defense)"
@@ -809,9 +906,7 @@ export default class extends Controller {
         const combatExpPts = Number(this.feats.combatExp) || 0
         const snapKickPenalty = this.feats.snpk ? 2 : 0
         const danceBonus = this.feats.dance ? 2 : 0
-
-        const meleeAtkPenalty = fightDefPenalty + powerAtkPts + combatExpPts + snapKickPenalty
-        const rangedAtkPenalty = fightDefPenalty + combatExpPts
+        const rapidShotPenalty = this.feats.rapidShot ? 2 : 0
 
         const primaryWeapon = this.itemInSlot("Primary Hand")
         const offhandWeapon = this.itemInSlot("Offhand")
@@ -819,70 +914,11 @@ export default class extends Controller {
         const hideWeapon = this.itemInSlot("Hidden Weapon")
         const longWeapon = this.itemInSlot("Long Weapon")
 
-        const primaryMastery = this.weaponMasteryBonus(primaryWeapon)
-        const offhandMastery = this.weaponMasteryBonus(offhandWeapon)
-        const sideMastery = this.weaponMasteryBonus(sideWeapon)
-        const hideMastery = this.weaponMasteryBonus(hideWeapon)
-        const longMastery = this.weaponMasteryBonus(longWeapon)
-        const unarmedMastery = this.weaponMasteryBonus(null)
-
-        const equippedWeapons = [primaryWeapon, offhandWeapon, sideWeapon, hideWeapon, longWeapon].filter(Boolean)
         const isWeaponItem = (item) => Boolean(item?.weaponStats || item?.slotCategory === "weapon")
         const nonWeaponItems = activeItems.filter((item) => !isWeaponItem(item))
         const globalAtkBonus = this.stackedBonus(nonWeaponItems, "attack_roll")
         const globalDmgBonus = this.stackedBonus(nonWeaponItems, "damage_roll")
 
-        const mainEnh = primaryWeapon ? this.stackedBonus([primaryWeapon], "attack_roll") : 0
-        const mainDie = primaryWeapon?.weaponStats?.damageDie || "1d4 bludgeoning"
-        const mainFin = Boolean(primaryWeapon?.weaponStats?.finesse)
-
-        const offEnh = offhandWeapon ? this.stackedBonus([offhandWeapon], "attack_roll") : 0
-        const offFin = Boolean(offhandWeapon?.weaponStats?.finesse)
-
-        const sideEnh = sideWeapon ? this.stackedBonus([sideWeapon], "attack_roll") : 0
-        const sideDie = sideWeapon?.weaponStats?.damageDie || ""
-        const sideFin = Boolean(sideWeapon?.weaponStats?.finesse)
-
-        const hideEnh = hideWeapon ? this.stackedBonus([hideWeapon], "attack_roll") : 0
-        const hideDie = hideWeapon?.weaponStats?.damageDie || ""
-        const hideFin = hideWeapon ? Boolean(hideWeapon.weaponStats?.finesse ?? true) : true
-
-        const longEnh = longWeapon ? this.stackedBonus([longWeapon], "attack_roll") : 0
-        const longDie = longWeapon?.weaponStats?.damageDie || ""
-
-        const meleeAbilFor = (isFinessable) => {
-            if (isFinessable && this.feats.finesse) return Math.max(this.strMod, this.dexMod)
-            return this.strMod
-        }
-
-        const mainAbil = meleeAbilFor(mainFin)
-        const offAbil = meleeAbilFor(offFin)
-        const sideAbil = meleeAbilFor(sideFin)
-        const hideAbil = meleeAbilFor(hideFin)
-        const longAbil = this.dexMod
-
-        const formatExtra = (weapon) => {
-            const extras = weapon?.weaponStats?.extraDamage || []
-            return extras.length > 0 ? ` ${extras.join(" ")}` : ""
-        }
-
-        const isTwoHandedMelee = Boolean(primaryWeapon?.weaponStats?.twoHanded)
-        const mainStrDmg = isTwoHandedMelee ? Math.floor(this.strMod * 1.5) : this.strMod
-
-        const powerAtkDmgFor = (weapon, isTwoHanded) => {
-            if (powerAtkPts <= 0) return 0
-            if (!weapon || weapon.name === "Unarmed Strike") return 0
-            if (isTwoHanded) return powerAtkPts * 2
-            if (weapon.weaponStats?.finesse) return 0
-            return powerAtkPts
-        }
-
-        const mainPowerDmg = powerAtkDmgFor(primaryWeapon, isTwoHandedMelee)
-        const sidePowerDmg = powerAtkDmgFor(sideWeapon, false)
-        const hidePowerDmg = powerAtkDmgFor(hideWeapon, false)
-        const offPowerDmg = powerAtkDmgFor(offhandWeapon, false)
-
-        const fmtMod = (n) => (n >= 0 ? `+${n}` : `${n}`)
         const escapeAttr = (str) => String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 
         const renderStrikeBtn = ({ label, tooltip, damage }) => {
@@ -891,71 +927,145 @@ export default class extends Controller {
             return `<button type="button" title="${escapedTooltip}" data-detail="${escapedTooltip}" data-damage="${escapedDamage}" data-action="click->character-sheet#showStrikeDetail" class="cursor-pointer underline decoration-dotted decoration-gray-400 hover:bg-amber-100 active:bg-amber-200 rounded px-1 py-0.5 transition-colors text-left">${label}</button>`
         }
 
-        const mainName = primaryWeapon?.name || "Unarmed Strike"
-        const mainDmgTotal = mainStrDmg + mainEnh + globalDmgBonus + mainPowerDmg + primaryMastery.damageBonus
-        const mainDmgStr = `${mainDie} ${fmtMod(mainDmgTotal)}${formatExtra(primaryWeapon)}`
-        const mainAtkTotal = mainAbil + this.bab + mainEnh + globalAtkBonus + primaryMastery.attackBonus + danceBonus - meleeAtkPenalty
-        console.log("mainAbil: ", mainAbil, " bab: ",this.bab, "mainEnh:",mainEnh, "globalAtkBonus: ", globalAtkBonus, "mastery:", primaryMastery.attackBonus, "Dance: ",danceBonus, "penalty:",meleeAtkPenalty);
-        
-        console.log(mainAtkTotal);
-        
+        const evaluateWeapon = (weapon, fallbackName, { allowUnarmed = false, isOffhand = false } = {}) => {
+            const die = weapon?.weaponStats?.damageDie || (allowUnarmed ? "1d4 bludgeoning" : "")
+            if (!die) return null
 
-        this.mainHitTargets.forEach((t) => {
-            t.innerHTML = renderStrikeBtn({
-                label: `${fmtMod(mainAtkTotal)} melee (${mainDmgStr})`,
-                tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`,
-                damage: mainDmgStr
+            const name = weapon?.name || fallbackName
+            const isRanged = Boolean(weapon?.weaponStats?.ranged)
+            const isTwoHanded = Boolean(weapon?.weaponStats?.twoHanded)
+            const isFinessable = Boolean(weapon?.weaponStats?.finesse)
+            const enh = weapon ? this.stackedBonus([weapon], "attack_roll") : 0
+            const mastery = this.weaponMasteryBonus(weapon)
+            const extras = [...(weapon?.weaponStats?.extraDamage || [])]
+
+            // Enemy & Target Condition Modifiers
+            const targetType = this.enemy?.creatureType || "any"
+            const pbsApplies = isRanged && this.feats.pbs && this.enemy?.range === "pbs"
+            const pbsBonus = pbsApplies ? 1 : 0
+            const firingIntoMeleePenalty = (isRanged && this.enemy?.inMelee && !this.feats.preciseShot) ? 4 : 0
+            const flankingBonus = (!isRanged && this.enemy?.flanked) ? 2 : 0
+            const proneMod = this.enemy?.prone ? (isRanged ? -4 : 4) : 0
+
+            // Creature-type specific bonuses (e.g., Bane weapons or Favored Enemy)
+            let typeAtkBonus = 0
+            let typeDmgBonus = 0
+            if (targetType !== "any") {
+                const typeSources = weapon ? [weapon, ...nonWeaponItems] : nonWeaponItems
+                typeAtkBonus = this.stackedBonus(typeSources, `attack_vs_${targetType}`)
+                typeDmgBonus = this.stackedBonus(typeSources, `damage_vs_${targetType}`)
+
+                const baneMods = (weapon?.modifiers || []).filter(
+                    (m) => m.stat === "bane" && String(m.value || "").toLowerCase() === targetType
+                )
+                if (baneMods.length > 0) {
+                    typeAtkBonus += 2
+                    extras.push("+2d6 bane")
+                }
+            }
+
+            const extraStr = extras.length > 0 ? ` ${extras.join(" ")}` : ""
+
+            let atkTotal
+            let dmgTotal
+
+            if (isRanged) {
+                atkTotal =
+                    this.dexMod +
+                    this.bab +
+                    enh +
+                    globalAtkBonus +
+                    mastery.attackBonus +
+                    pbsBonus +
+                    typeAtkBonus +
+                    proneMod -
+                    fightDefPenalty -
+                    combatExpPts -
+                    rapidShotPenalty -
+                    firingIntoMeleePenalty
+
+                dmgTotal = enh + globalDmgBonus + mastery.damageBonus + pbsBonus + typeDmgBonus
+            } else {
+                const abilMod = (isFinessable && this.feats.finesse) ? Math.max(this.strMod, this.dexMod) : this.strMod
+                const strDmg = isOffhand
+                    ? (this.strMod > 0 ? Math.floor(this.strMod * 0.5) : this.strMod)
+                    : (isTwoHanded ? Math.floor(this.strMod * 1.5) : this.strMod)
+
+                let powerDmg = 0
+                if (powerAtkPts > 0 && weapon && weapon.name !== "Unarmed Strike") {
+                    if (isTwoHanded && !isOffhand) powerDmg = powerAtkPts * 2
+                    else if (!isFinessable) powerDmg = powerAtkPts
+                }
+
+                atkTotal =
+                    abilMod +
+                    this.bab +
+                    enh +
+                    globalAtkBonus +
+                    mastery.attackBonus +
+                    danceBonus +
+                    flankingBonus +
+                    typeAtkBonus +
+                    proneMod -
+                    fightDefPenalty -
+                    powerAtkPts -
+                    combatExpPts -
+                    snapKickPenalty
+
+                dmgTotal = strDmg + enh + globalDmgBonus + powerDmg + mastery.damageBonus + typeDmgBonus
+            }
+
+            const dmgStr = `${die} ${fmtMod(dmgTotal)}${extraStr}`
+            return { name, isRanged, isTwoHanded, atkTotal, dmgStr }
+        }
+
+        const renderSlotRow = (targets, evalData, slotLabel) => {
+            targets.forEach((t) => {
+                if (!evalData) {
+                    t.innerHTML = ""
+                    return
+                }
+
+                const modeLabel = evalData.isRanged ? "ranged" : "melee"
+                const numAttacks = this.bab > 14 ? 4 : this.bab > 10 ? 3 : this.bab > 5 ? 2 : 1
+
+                if (evalData.isRanged && this.feats.rapidShot) {
+                    const strikes = [
+                        { bonus: evalData.atkTotal, separator: "", tooltip: `Rapid Shot (${evalData.name}): ${evalData.dmgStr}` }
+                    ]
+                    for (let i = 0; i < numAttacks; i++) {
+                        strikes.push({
+                            bonus: evalData.atkTotal - (i * 5),
+                            separator: " / ",
+                            tooltip: `${slotLabel} (${evalData.name}): ${evalData.dmgStr}`
+                        })
+                    }
+                    const btns = strikes
+                        .map((s) => `${s.separator}${renderStrikeBtn({ label: fmtMod(s.bonus), tooltip: s.tooltip, damage: evalData.dmgStr })}`)
+                        .join("")
+                    t.innerHTML = `${btns} <span class="text-xs text-gray-600">${modeLabel} (${evalData.dmgStr})</span>`
+                } else {
+                    t.innerHTML = renderStrikeBtn({
+                        label: `${fmtMod(evalData.atkTotal)} ${modeLabel} (${evalData.dmgStr})`,
+                        tooltip: `${slotLabel} (${evalData.name}): ${evalData.dmgStr}`,
+                        damage: evalData.dmgStr
+                    })
+                }
             })
-        })
+        }
+        const mainEval = evaluateWeapon(primaryWeapon, "Unarmed Strike", { allowUnarmed: true })
+        const offEval = evaluateWeapon(offhandWeapon, "Offhand Weapon", { isOffhand: true })
+        const sideEval = evaluateWeapon(sideWeapon, "Side Weapon")
+        const hideEval = evaluateWeapon(hideWeapon, "Hidden Weapon")
+        const longEval = evaluateWeapon(longWeapon, "Long Weapon")
 
-        const sideName = sideWeapon?.name || "Side Weapon"
-        const sideDmgTotal = this.strMod + sideEnh + globalDmgBonus + sidePowerDmg + sideMastery.damageBonus
-        const sideDmgStr = sideDie ? `${sideDie} ${fmtMod(sideDmgTotal)}${formatExtra(sideWeapon)}` : ""
-        const sideAtkTotal = sideAbil + this.bab + sideEnh + globalAtkBonus + sideMastery.attackBonus + danceBonus - meleeAtkPenalty
+        renderSlotRow(this.mainHitTargets, mainEval, "Primary Hand")
+        renderSlotRow(this.sideHitTargets, sideEval, "Side Weapon")
+        renderSlotRow(this.hideHitTargets, hideEval, "Hidden Weapon")
+        renderSlotRow(this.longHitTargets, longEval, "Long Weapon")
 
-        this.sideHitTargets.forEach((t) => {
-            t.innerHTML = sideDie
-                ? renderStrikeBtn({
-                    label: `${fmtMod(sideAtkTotal)} melee (${sideDmgStr})`,
-                    tooltip: `Side Weapon (${sideName}): ${sideDmgStr}`,
-                    damage: sideDmgStr
-                })
-                : ""
-        })
-
-        const hideName = hideWeapon?.name || "Hidden Weapon"
-        const hideDmgTotal = this.strMod + hideEnh + globalDmgBonus + hidePowerDmg + hideMastery.damageBonus
-        const hideDmgStr = hideDie ? `${hideDie} ${fmtMod(hideDmgTotal)}${formatExtra(hideWeapon)}` : ""
-        const hideAtkTotal = hideAbil + this.bab + hideEnh + globalAtkBonus + hideMastery.attackBonus + danceBonus - meleeAtkPenalty
-
-        this.hideHitTargets.forEach((t) => {
-            t.innerHTML = hideDie
-                ? renderStrikeBtn({
-                    label: `${fmtMod(hideAtkTotal)} melee (${hideDmgStr})`,
-                    tooltip: `Hidden Weapon (${hideName}): ${hideDmgStr}`,
-                    damage: hideDmgStr
-                })
-                : ""
-        })
-
-        const longName = longWeapon?.name || "Long Weapon"
-        const longDmgTotal = longEnh + globalDmgBonus + longMastery.damageBonus
-        const longDmgStr = longDie ? `${longDie} ${fmtMod(longDmgTotal)}${formatExtra(longWeapon)}` : ""
-        const longAtkTotal = longAbil + this.bab + longEnh + globalAtkBonus + longMastery.attackBonus - rangedAtkPenalty
-
-        this.longHitTargets.forEach((t) => {
-            t.innerHTML = longDie
-                ? renderStrikeBtn({
-                    label: `${fmtMod(longAtkTotal)} ranged (${longDmgStr})`,
-                    tooltip: `Long Weapon (${longName}): ${longDmgStr}`,
-                    damage: longDmgStr
-                })
-                : ""
-        })
-        // Full Attack Routine with per-strike hover & tap tooltips
-        const offhandIsWeapon = Boolean(offhandWeapon?.weaponStats?.damageDie)
-        const activeTwf = this.feats.twf && offhandIsWeapon
-
+        // Full Attack Routine (Primary Hand + optional Offhand TWF + optional Snap Kick)
+        const activeTwf = this.feats.twf && Boolean(offEval)
         let OHPenalty = 0
         let MHPenalty = 0
 
@@ -967,58 +1077,59 @@ export default class extends Controller {
             MHPenalty = 2
         }
 
-        const offName = offhandWeapon?.name || "Offhand Weapon"
-        const offDie = offhandWeapon?.weaponStats?.damageDie || "1d4 bludgeoning"
-        const offStrDmg = this.strMod > 0 ? Math.floor(this.strMod * 0.5) : this.strMod
-        const offDmgTotal = offStrDmg + offEnh + globalDmgBonus + offPowerDmg + offhandMastery.damageBonus
-        const offDmgStr = `${offDie} ${fmtMod(offDmgTotal)}${formatExtra(offhandWeapon)}`
-
-        const mainBon = mainAtkTotal - MHPenalty
-        const sideBon = this.bab + offEnh + globalAtkBonus + offAbil + offhandMastery.attackBonus + danceBonus - OHPenalty - meleeAtkPenalty
-
         const strikes = []
-
         const numMainAttacks = this.bab > 14 ? 4 : this.bab > 10 ? 3 : this.bab > 5 ? 2 : 1
-        for (let i = 0; i < numMainAttacks; i++) {
+
+        if (mainEval.isRanged && this.feats.rapidShot) {
             strikes.push({
-                bonus: mainBon - (i * 5),
-                separator: i === 0 ? "" : " / ",
-                damage: mainDmgStr,
-                tooltip: `Primary Hand (${mainName}): ${mainDmgStr}`
+                bonus: mainEval.atkTotal - MHPenalty,
+                separator: "",
+                damage: mainEval.dmgStr,
+                tooltip: `Rapid Shot (${mainEval.name}): ${mainEval.dmgStr}`
             })
         }
 
-        if (activeTwf) {
+        for (let i = 0; i < numMainAttacks; i++) {
+            strikes.push({
+                bonus: (mainEval.atkTotal - MHPenalty) - (i * 5),
+                separator: strikes.length === 0 ? "" : " / ",
+                damage: mainEval.dmgStr,
+                tooltip: `Primary Hand (${mainEval.name}): ${mainEval.dmgStr}`
+            })
+        }
+
+        if (activeTwf && offEval) {
+            const sideBon = offEval.atkTotal - OHPenalty
             strikes.push({
                 bonus: sideBon,
                 separator: " / ",
-                damage: offDmgStr,
-                tooltip: `Offhand (${offName}): ${offDmgStr}`
+                damage: offEval.dmgStr,
+                tooltip: `Offhand (${offEval.name}): ${offEval.dmgStr}`
             })
             if (this.feats.twff && this.feats.itwff) {
                 strikes.push({
                     bonus: sideBon - 5,
                     separator: " / ",
-                    damage: offDmgStr,
-                    tooltip: `Offhand Iterative (${offName}): ${offDmgStr}`
+                    damage: offEval.dmgStr,
+                    tooltip: `Offhand Iterative (${offEval.name}): ${offEval.dmgStr}`
                 })
                 if (this.feats.gtwff) {
                     strikes.push({
                         bonus: sideBon - 10,
                         separator: " / ",
-                        damage: offDmgStr,
-                        tooltip: `Offhand Greater Iterative (${offName}): ${offDmgStr}`
+                        damage: offEval.dmgStr,
+                        tooltip: `Offhand Greater Iterative (${offEval.name}): ${offEval.dmgStr}`
                     })
                 }
             }
         }
 
         if (this.feats.snpk) {
-            const snapAbil = meleeAbilFor(true)
-            const snapBon = this.bab + snapAbil + globalAtkBonus + unarmedMastery.attackBonus + danceBonus - meleeAtkPenalty
+            const unarmedMastery = this.weaponMasteryBonus(null)
+            const snapAbil = this.feats.finesse ? Math.max(this.strMod, this.dexMod) : this.strMod
+            const snapBon = this.bab + snapAbil + globalAtkBonus + unarmedMastery.attackBonus + danceBonus - fightDefPenalty - powerAtkPts - combatExpPts - snapKickPenalty
             const snapStrDmg = this.strMod > 0 ? Math.floor(this.strMod * 0.5) : this.strMod
-            const snapDmgTotal = snapStrDmg + globalDmgBonus + unarmedMastery.damageBonus
-            const snapDmgStr = `1d3 bludgeoning ${fmtMod(snapDmgTotal)}`
+            const snapDmgStr = `1d3 bludgeoning ${fmtMod(snapStrDmg + globalDmgBonus + unarmedMastery.damageBonus)}`
             strikes.push({
                 bonus: snapBon,
                 separator: " / ",
@@ -1044,6 +1155,7 @@ export default class extends Controller {
             })
         }
     }
+
 
     //
 

@@ -94,6 +94,24 @@
           <input type="checkbox" data-feat="totalDef" data-character-sheet-target="combatToggle" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
           Total Defense (+4 Dodge AC, No Attack)
         </label>
+        <% if owned_keys.include?("pbs") %>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" data-feat="pbs" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+            Point Blank Shot (&le;30 ft: +1 Ranged Atk/Dmg)
+          </label>
+        <% end %>
+        <% if owned_keys.include?("rapidShot") %>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" data-feat="rapidShot" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+            Rapid Shot (+1 Ranged Attack, -2 Ranged Attacks)
+          </label>
+        <% end %>
+        <% if owned_keys.include?("mobility") %>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" data-feat="mobility" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
+            Mobility (+4 Dodge AC vs. Movement AoO)
+          </label>
+        <% end %>
         <% if owned_keys.include?("snpk") %>
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input type="checkbox" data-feat="snpk" data-action="change->character-sheet#toggleFeat" class="rounded border-gray-300 text-blue-600">
