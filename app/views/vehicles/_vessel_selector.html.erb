@@ -1,0 +1,61 @@
+<%# locals: (all_vehicles:, selected_ids:) %>
+<% minimized = selected_ids.size >= 2 %>
+<details <%= "open" unless minimized %> class="group bg-gray-50 text-xs">
+  <summary class="flex flex-wrap items-center justify-between gap-2 px-4 <%= minimized ? 'py-2' : 'py-3' %> cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+    <span class="font-bold uppercase tracking-wider text-gray-700">
+      <% if minimized %>
+        <%= selected_ids.size %> <%= "Vessel".pluralize(selected_ids.size) %> Loaded
+      <% else %>
+        Select 2 or More Vessels to Engage
+      <% end %>
+    </span>
+
+    <div class="inline-flex items-center gap-2">
+      <% if minimized %>
+        <%= link_to "Clear",
+                    battle_vehicles_path,
+                    onclick: "event.stopPropagation()",
+                    class: "rounded bg-gray-200 px-2.5 py-1 font-semibold text-gray-700 hover:bg-gray-300" %>
+      <% end %>
+      <span class="rounded bg-gray-200 px-2.5 py-1 font-semibold text-gray-700 hover:bg-gray-300">
+        <span class="group-open:hidden">Show Selector</span>
+        <span class="hidden group-open:inline">Hide Selector</span>
+      </span>
+    </div>
+  </summary>
+
+  <div class="px-4 pb-4 pt-2 border-t border-gray-200">
+    <%= form_with url: battle_vehicles_path, method: :get, class: "space-y-3" do %>
+      <% if all_vehicles.any? %>
+        <div class="flex flex-wrap gap-2">
+          <% all_vehicles.each do |v| %>
+            <% checked = selected_ids.include?(v.id) %>
+            <label class="inline-flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none <%= checked ? 'border-gray-900 bg-white font-semibold text-gray-900 shadow-xs' : 'border-gray-300 bg-white/70 text-gray-600 hover:bg-white' %>">
+              <%= check_box_tag "vehicle_ids[]",
+                                v.id,
+                                checked,
+                                id: "pick_vehicle_#{v.id}",
+                                class: "rounded border-gray-300 text-gray-900" %>
+              <span><%= v.name %></span>
+              <span class="text-[11px] font-normal text-gray-400">
+                (<%= v.size %> <%= v.vehicle_type %><%= " · #{v.character.name}" if v.character.present? %>)
+              </span>
+            </label>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="italic text-gray-500">No vehicles exist yet. Create two or more vessels first.</p>
+      <% end %>
+
+      <div class="flex items-center justify-end gap-2">
+        <% if minimized %>
+          <%= link_to "Clear",
+                      battle_vehicles_path,
+                      class: "rounded bg-gray-200 px-2.5 py-1.5 font-semibold text-gray-700 hover:bg-gray-300" %>
+        <% end %>
+        <%= submit_tag "Load Selected Vessels",
+                       class: "rounded bg-gray-900 px-3.5 py-1.5 font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer" %>
+      </div>
+    <% end %>
+  </div>
+</details>

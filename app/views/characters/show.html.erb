@@ -1,11 +1,12 @@
 <%
   owned_items = @character.character_items.includes(:item, :special_abilities)
 
-  learned_feats_data = @character.feats.map do |feat|
+  learned_feats_data = @character.character_feats.includes(:feat).map do |cf|
     {
-      name: feat.name,
-      key: feat.key,
-      modifiers: Array(feat.modifiers)
+      name: cf.feat.name,
+      key: cf.feat.key,
+      notes: cf.notes,
+      modifiers: Array(cf.feat.modifiers)
     }
   end
 
@@ -14,19 +15,35 @@
     damage_mod  = mods.find { |m| m["stat"] == "weaponDamageDie" }
     finesse_mod = mods.find { |m| m["stat"] == "weaponFinesse" }
     extra_dmg   = mods.select { |m| m["stat"] == "extraDamage" }.map { |m| m["value"] }
+    ranged_mod  = mods.find { |m| m["stat"] == "weaponRanged" }
+    is_ranged   = ranged_mod ? ActiveModel::Type::Boolean.new.cast(ranged_mod["value"]) : false
 
-    hash[ci.id] = {
-      name: ci.display_name,
-      slotless: ci.slot_category.nil?,
-      totalCost: ci.total_cost.to_f,
-      modifiers: mods,
-      weaponStats: {
+    weapon_stats = if damage_mod.present? || is_ranged
+      {
         damageDie: damage_mod&.dig("value"),
         finesse: finesse_mod ? finesse_mod["value"] : false,
         twoHanded: ci.two_handed?,
+        ranged: is_ranged,
         extraDamage: extra_dmg
       }
+    end
+
+    hash[ci.id] = {
+      name: ci.display_name,
+      baseName: ci.item.name,
+      slotless: ci.slot_category.nil?,
+      totalCost: ci.total_cost.to_f,
+      modifiers: mods,
+      weaponStats: weapon_stats
     }
+
+    character_sheet_data = @character.as_json.merge(
+    "level"     => @character.total_level,
+    "bab"       => @character.total_bab,
+    "fortitude" => @character.base_fortitude,
+    "reflex"    => @character.base_reflex,
+    "will"      => @character.base_will
+  )
   end
 
   assets               = @character.character_assets
@@ -53,7 +70,8 @@
        data-controller="character-sheet"
        data-character-sheet-data-value="<%= @character.to_json %>"
        data-character-sheet-items-catalog-value="<%= items_catalog.to_json %>"
-       data-character-sheet-feats-value="<%= learned_feats_data.to_json %>"
+       data-character-sheet-feats-value="<%= @character.character_feats.includes(:feat).map { |cf| { name: cf.feat.name, key: cf.feat.key, notes: cf.notes, modifiers: Array(cf.feat.modifiers) } }.to_json %>"
+       data-character-sheet-class-features-value="<%= @character.active_class_features.to_json %>"
        data-character-sheet-coin-weight-value="<%= @character.carried_coin_weight_lbs %>"
        data-character-sheet-encumbrance-value="<%= @character.encumbrance_penalties.to_json %>"
        class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
@@ -92,32 +110,28 @@
       </div>
     </div>
     <%# Core Stat Block %>
-    <%= render partial: "character_card", locals: { character: @character } %>
-    <%# Combat Feats & Toggles %>
-    <%= render partial: "combat_options", locals: { character: @character } %>
-    <%# Quick-Switch Loadouts Bar (Owner / DM only) %>
-    <% if can_manage %>
-      <%= render "loadouts", character: @character %>
-    <% end %>
-    <%# Gold Purse & Full Net Worth Breakdown %>
-    <div class="bg-white">
-      <%= render "gold", character: @character %>
-      <div id="wealth_breakdown_bar" class="px-5 pb-5">
-        <%= render partial: "wealth_breakdown", locals: {
-              purse_gp: purse_gp,
-              carried_coin_lbs: carried_coin_lbs,
-              treasury_gp: treasury_gp,
-              gear_net_worth_gp: gear_net_worth_gp,
-              property_assets_gp: property_assets_gp,
-              total_net_worth_gp: total_net_worth_gp
-            } %>
-      </div>
-      <div id="encumbrance_section" class="px-5 pt-4 pb-3">
-        <%= render "encumbrance", character: @character %>
-      </div>
+    <div id="character_card_section">
+      <%= render partial: "character_card", locals: { character: @character } %>
     </div>
+    <%# Combat Feats & Toggles %>
+    <div id="combat_options_section">
+      <%= render partial: "combat_options", locals: { character: @character } %>
+    </div>
+
+    <%# Target & Enemy Conditions %>
+    <div id="enemy_conditions_section">
+      <%= render partial: "enemy_conditions", locals: { character: @character } %>
+    </div>
+    
+    <%# Collapsible Character Classes %>
+    <%= render partial: "character_classes", locals: { character: @character } %>
+
+    <%# Collapsible Character Feats %>
+    <%= render partial: "character_feats", locals: { character: @character } %>
+
     <%# Collapsible Magic Item Record Sheet %>
     <%= render partial: "magic_item_record_sheet", locals: { character: @character } %>
+
     <%# Collapsible Backpack / Unequipped Inventory & Add Item Form %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"
@@ -140,15 +154,15 @@
         <%= render "backpack", character: @character %>
       </div>
     </div>
-    <%# Collapsible Property & Assets %>
+    <%# Collapsible Property, Assets & Wealth %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"
               data-action="click->character-sheet#toggleAssets"
         class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
         <span id="property_assets_header_summary">
-          Property &amp; Assets (<%= assets_count %>)
+          Property, Assets &amp; Wealth (<%= assets_count %>)
           <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
-            — <%= fmt_gp.call(total_assets_gp) %>
+            — <%= fmt_gp.call(total_net_worth_gp) %> Net Worth
           </span>
         </span>
         <span data-character-sheet-target="assetsChevron" class="text-xs font-normal tracking-normal text-gray-300">
@@ -156,17 +170,24 @@
         </span>
       </button>
       <div id="property_assets_body" data-character-sheet-target="assetsBody" class="hidden space-y-4">
-        <%= render partial: "property_assets", locals: { character: @character } %>
+        <%= render partial: "property_assets", locals: {
+              character: @character,
+              purse_gp: purse_gp,
+              carried_coin_lbs: carried_coin_lbs,
+              treasury_gp: treasury_gp,
+              gear_net_worth_gp: gear_net_worth_gp,
+              property_assets_gp: property_assets_gp,
+              total_net_worth_gp: total_net_worth_gp
+            } %>
       </div>
     </div>
-
     <%# Collapsible Fleet & Vehicles %>
     <% vehicles_count = @character.vehicles.count %>
     <% total_vehicles_gp = @character.vehicles.sum(:cost).to_f %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"
               data-action="click->character-sheet#toggleVehicles"
-              class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+        class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
         <span>
           Fleet &amp; Vehicles (<%= vehicles_count %>)
           <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
@@ -177,19 +198,17 @@
           Show ▼
         </span>
       </button>
-
       <div data-character-sheet-target="vehiclesBody" class="hidden space-y-4">
         <%= render partial: "fleet_vehicles", locals: { character: @character } %>
       </div>
     </div>
-
     <%# Collapsible NPCs, Retinue & Organization Crew (Turbo Stream Target) %>
     <% npcs_count = @character.npcs.count %>
     <% npcs_daily_gp = @character.npcs.sum(:daily_wage_gp).to_f %>
     <div class="px-5 py-5 space-y-4 bg-white">
       <button type="button"
               data-action="click->character-sheet#toggleNpcs"
-              class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
+        class="w-full bg-gray-900 text-white py-2 px-4 rounded font-bold tracking-wider uppercase text-sm flex items-center justify-between hover:bg-gray-800 cursor-pointer">
         <span>
           Retinue, Crew &amp; Organization NPCs (<%= npcs_count %>)
           <span class="ml-2 font-mono text-xs font-normal normal-case tracking-normal text-amber-300">
@@ -200,7 +219,6 @@
           Show ▼
         </span>
       </button>
-
       <div id="character_npcs_board" data-character-sheet-target="npcsBody" class="hidden space-y-4">
         <%= render partial: "npcs_board", locals: { character: @character } %>
       </div>

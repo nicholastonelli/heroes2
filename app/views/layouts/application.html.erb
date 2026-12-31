@@ -12,15 +12,25 @@
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <%= yield :head %>
-    <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
+
+  <div id="flash-messages"
+     class="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] w-full max-w-xl px-4 pointer-events-none">
+  <% if flash[:alert].present? %>
+    <%= render "shared/flash_alert", message: flash[:alert] %>
+  <% elsif flash[:notice].present? %>
+    <%= render "shared/flash_alert", message: flash[:notice], passed: true %>
+  <% end %>
+</div>
+
   <body class="bg-gray-50 min-h-screen">
     <%= render "shared/sidebar" %>
     <main class="lg:pl-72 flex flex-col min-h-screen">
+      
       <div class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
         <%= yield %>
       </div>

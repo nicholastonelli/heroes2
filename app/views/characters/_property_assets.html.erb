@@ -1,5 +1,27 @@
 <% can_manage = can_manage_character?(character) %>
-<% assets = character.character_assets.includes(:vehicle).order(:category, :name) %>
+<%
+  owned_items        = character.character_items.includes(:item, :special_abilities)
+  assets             = character.character_assets
+  treasury_gp        = local_assigns.fetch(:treasury_gp) { assets.select { |a| a.category == "Treasury & Banking" }.sum { |a| a.quantity.to_i * a.unit_value.to_f } }
+  property_assets_gp = local_assigns.fetch(:property_assets_gp) { assets.reject { |a| a.category == "Treasury & Banking" }.sum { |a| a.quantity.to_i * a.unit_value.to_f } }
+  purse_gp           = local_assigns.fetch(:purse_gp) { character.gold.to_f }
+  carried_coin_lbs   = local_assigns.fetch(:carried_coin_lbs) { character.respond_to?(:carried_coin_weight_lbs) ? character.carried_coin_weight_lbs : (purse_gp / 50.0) }
+  gear_net_worth_gp  = local_assigns.fetch(:gear_net_worth_gp) { owned_items.sum(&:total_cost).to_f }
+  total_net_worth_gp = local_assigns.fetch(:total_net_worth_gp) { gear_net_worth_gp + purse_gp + treasury_gp + property_assets_gp }
+%>
+<div class="rounded-lg border border-gray-200 bg-white overflow-hidden">
+  <%= render "characters/gold", character: character %>
+  <div id="wealth_breakdown_bar">
+    <%= render partial: "characters/wealth_breakdown", locals: {
+            purse_gp: purse_gp,
+            carried_coin_lbs: carried_coin_lbs,
+            treasury_gp: treasury_gp,
+            gear_net_worth_gp: gear_net_worth_gp,
+            property_assets_gp: property_assets_gp,
+            total_net_worth_gp: total_net_worth_gp
+          } %>
+  </div>
+</div>
 <% if can_manage %>
   <div class="border-2 border-gray-900 rounded-lg p-4 bg-gray-50 space-y-3">
     <div>

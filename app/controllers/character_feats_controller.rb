@@ -5,10 +5,14 @@ class CharacterFeatsController < ApplicationController
   def create
     @character_feat = @character.character_feats.new(character_feat_params)
 
-    if @character_feat.save
-      redirect_to character_path(@character), notice: "Added feat '#{@character_feat.feat.name}'."
-    else
-      redirect_to character_path(@character), alert: @character_feat.errors.full_messages.to_sentence
+    respond_to do |format|
+      if @character_feat.save
+        format.turbo_stream { render turbo_stream: feat_update_streams }
+        format.html { redirect_to character_path(@character), notice: "Added feat '#{@character_feat.feat.name}'." }
+      else
+        format.turbo_stream { redirect_to character_path(@character), alert: @character_feat.errors.full_messages.to_sentence }
+        format.html { redirect_to character_path(@character), alert: @character_feat.errors.full_messages.to_sentence }
+      end
     end
   end
 
@@ -16,7 +20,11 @@ class CharacterFeatsController < ApplicationController
     @character_feat = @character.character_feats.find(params.expect(:id))
     name = @character_feat.feat.name
     @character_feat.destroy!
-    redirect_to character_path(@character), notice: "Removed feat '#{name}'.", status: :see_other
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: feat_update_streams }
+      format.html { redirect_to character_path(@character), notice: "Removed feat '#{name}'.", status: :see_other }
+    end
   end
 
   private
@@ -27,5 +35,27 @@ class CharacterFeatsController < ApplicationController
 
   def character_feat_params
     params.expect(character_feat: [ :feat_id, :notes ])
+  end
+
+  def feat_update_streams
+    @character.feats.reload
+    @character.character_feats.reload
+
+    [
+      turbo_stream.update(
+        "character_feats_header_summary",
+        "Character Feats (#{@character.character_feats.size})"
+      ),
+      turbo_stream.update(
+        "character_feats_body",
+        partial: "characters/character_feats_body",
+        locals: { character: @character }
+      ),
+      turbo_stream.update(
+        "combat_options_section",
+        partial: "characters/combat_options",
+        locals: { character: @character }
+      )
+    ]
   end
 end

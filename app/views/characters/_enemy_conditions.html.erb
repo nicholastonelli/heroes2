@@ -1,0 +1,106 @@
+<%# app/views/characters/_enemy_conditions.html.erb %>
+<%
+  enemy_types = [
+    ["Any / Standard", "any"],
+    ["Aberration", "aberration"],
+    ["Animal", "animal"],
+    ["Construct", "construct"],
+    ["Dragon", "dragon"],
+    ["Elemental", "elemental"],
+    ["Fey", "fey"],
+    ["Giant", "giant"],
+    ["Humanoid", "humanoid"],
+    ["Magical Beast", "magical_beast"],
+    ["Monstrous Humanoid", "monstrous_humanoid"],
+    ["Ooze", "ooze"],
+    ["Outsider", "outsider"],
+    ["Plant", "plant"],
+    ["Undead", "undead"],
+    ["Vermin", "vermin"]
+  ]
+
+  range_bands = [
+    ["Melee (5–10 ft.)", "melee"],
+    ["Point Blank (≤ 30 ft.)", "pbs"],
+    ["Short / Medium (35–100 ft.)", "medium"],
+    ["Long Range (100+ ft.)", "long"]
+  ]
+%>
+
+<div class="px-5 py-4 space-y-3 bg-white border-t border-gray-200">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h3 class="font-bold text-xs uppercase tracking-wider text-gray-700">
+      Target &amp; Enemy Conditions
+    </h3>
+    <button type="button"
+            data-action="click->character-sheet#resetEnemyConditions"
+            class="text-[11px] font-semibold text-gray-500 hover:text-gray-800 underline cursor-pointer">
+      Reset Target
+    </button>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-5 text-sm text-gray-800">
+    <%# Target Range Band %>
+    <label class="inline-flex items-center gap-1.5 text-sm text-gray-800">
+      <span class="font-medium">Range:</span>
+      <select data-enemy="range"
+              data-character-sheet-target="enemyControl"
+              data-action="change->character-sheet#toggleEnemyCondition"
+              class="rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900">
+        <% range_bands.each do |label, val| %>
+          <option value="<%= val %>"><%= label %></option>
+        <% end %>
+      </select>
+    </label>
+
+    <%# Enemy Creature Type %>
+    <label class="inline-flex items-center gap-1.5 text-sm text-gray-800">
+      <span class="font-medium">Enemy Type:</span>
+      <select data-enemy="creatureType"
+              data-character-sheet-target="enemyControl"
+              data-action="change->character-sheet#toggleEnemyCondition"
+              class="rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900">
+        <% enemy_types.each do |label, val| %>
+          <option value="<%= val %>"><%= label %></option>
+        <% end %>
+      </select>
+    </label>
+
+    <%# Tactical Target States %>
+    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+      <input type="checkbox"
+             data-enemy="flatFooted"
+             data-character-sheet-target="enemyControl"
+             data-action="change->character-sheet#toggleEnemyCondition"
+             class="rounded border-gray-300 text-blue-600">
+      Target Flat-Footed / Denied Dex
+    </label>
+
+    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+      <input type="checkbox"
+             data-enemy="flanked"
+             data-character-sheet-target="enemyControl"
+             data-action="change->character-sheet#toggleEnemyCondition"
+             class="rounded border-gray-300 text-blue-600">
+      Flanking Target (+2 Melee)
+    </label>
+
+    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+      <input type="checkbox"
+             data-enemy="prone"
+             data-character-sheet-target="enemyControl"
+             data-action="change->character-sheet#toggleEnemyCondition"
+             class="rounded border-gray-300 text-blue-600">
+      Target Prone (+4 Melee / -4 Ranged)
+    </label>
+
+    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+      <input type="checkbox"
+             data-enemy="inMelee"
+             data-character-sheet-target="enemyControl"
+             data-action="change->character-sheet#toggleEnemyCondition"
+             class="rounded border-gray-300 text-blue-600">
+      Target Engaged in Melee
+    </label>
+  </div>
+</div>

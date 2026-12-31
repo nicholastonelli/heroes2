@@ -4,12 +4,43 @@ class Vehicle < ApplicationRecord
   has_many :character_assets, dependent: :nullify
   has_many :npcs, dependent: :nullify
 
+
+  belongs_to :helmsman, class_name: "Npc", optional: true
+  belongs_to :captain, polymorphic: true, optional: true
+
+  validate :helmsman_must_be_aboard
+  validate :captain_must_be_valid
+
   VEHICLE_TYPES = [ "Ship", "Land Vehicle", "Airship", "Submersible" ].freeze
   SIZES = %w[Medium Large Huge Gargantuan Colossal].freeze
 
   validates :name, presence: true
   validates :cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   has_many :vehicle_weapons, dependent: :destroy
+
+  def captain_sailor_modifier
+    return 0 unless captain
+
+    if captain.is_a?(Npc)
+      match = captain.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+      match ? match[1].to_i : 0
+    elsif captain.is_a?(Character)
+      ranks = captain.skill_ranks.to_h
+      sailor_ranks = (ranks["Profession (sailor)"] || ranks["profession_sailor"] || 0).to_i
+      wis_mod = captain.wisdom.present? ? ((captain.wisdom.to_i - 10) / 2) : 0
+      sailor_ranks + wis_mod
+    else
+      0
+    end
+  end
+
+
+  def helmsman_sailor_modifier
+    return 0 unless helmsman
+
+    match = helmsman.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+    match ? match[1].to_i : 0
+  end
 
   def installed_light_mounts
     vehicle_weapons.where(mount_type: "Light").count
@@ -60,11 +91,11 @@ class Vehicle < ApplicationRecord
       rigging_hp: 40,
       rigging_ac: 3,
       rigging_hardness: 0,
-      light_mounts: 1,
+      light_mounts: 2,
       heavy_mounts: 0,
       space: "60 ft. by 20 ft.",
       complement: 15,
-      current_complement: 15,
+      current_complement: 0,
       max_capacity: 50,
       watch: 3,
       cargo: 50,
@@ -87,11 +118,11 @@ class Vehicle < ApplicationRecord
       rigging_hp: 60,
       rigging_ac: 3,
       rigging_hardness: 0,
-      light_mounts: 2,
+      light_mounts: 4,
       heavy_mounts: 0,
       space: "75 ft. by 20 ft.",
       complement: 50,
-      current_complement: 50,
+      current_complement: 0,
       max_capacity: 120,
       watch: 10,
       cargo: 50,
@@ -114,15 +145,43 @@ class Vehicle < ApplicationRecord
       rigging_hp: 80,
       rigging_ac: 3,
       rigging_hardness: 0,
-      light_mounts: 4,
+      light_mounts: 8,
       heavy_mounts: 0,
       space: "75 ft. by 20 ft.",
       complement: 20,
-      current_complement: 20,
+      current_complement: 0,
       max_capacity: 100,
       watch: 4,
       cargo: 60,
       cost: 10000.0,
+      notes: ""
+    },
+    {
+      name: "Greatship",
+      vehicle_type: "Ship",
+      size: "Colossal",
+      description: "Heavy multi-decked warship and treasure transport.",
+      seaworthiness: 6,
+      ship_handling: -4,
+      speed: "Wind × 25 ft. (poor)",
+      overall_ac: -3,
+      hull_sections: 240,
+      hull_section_hp: 80,
+      hull_section_ac: 3,
+      hull_section_hardness: 5,
+      rigging_sections: 4,
+      rigging_hp: 80,
+      rigging_ac: 1,
+      rigging_hardness: 0,
+      light_mounts: 24,
+      heavy_mounts: 8,
+      space: "150 ft. by 40 ft. (draft 20 ft.)",
+      complement: 20,
+      current_complement: 0,
+      max_capacity: 500,
+      watch: 20,
+      cargo: 500,
+      cost: 60000.0,
       notes: ""
     },
     {
@@ -141,8 +200,8 @@ class Vehicle < ApplicationRecord
       rigging_hp: 160,
       rigging_ac: 3,
       rigging_hardness: 0,
-      light_mounts: 8,
-      heavy_mounts: 4,
+      light_mounts: 16,
+      heavy_mounts: 8,
       space: "130 ft. by 30 ft.",
       complement: 130,
       current_complement: 130,
@@ -360,7 +419,20 @@ class Vehicle < ApplicationRecord
 
   private
 
-    private
+  def captain_must_be_valid
+    return if captain.blank?
+
+    if captain.is_a?(Npc) && captain.vehicle_id != id
+      errors.add(:captain, "must be assigned to this vessel")
+    end
+  end
+
+  def helmsman_must_be_aboard
+    return if helmsman.blank?
+    return if helmsman.vehicle_id == id
+
+    errors.add(:helmsman, "must be assigned to this vessel")
+  end
 
   def sync_hull_and_rigging_hp
     if new_record? || hull_sections_changed? || hull_section_hp_changed? || hull_sections_current_hp.blank?

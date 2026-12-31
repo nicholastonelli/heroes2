@@ -211,7 +211,8 @@ slot_category: "weapon",
 base_modifiers: [
     { "stat" => "armor_class", "type" => "shield", "value" => 4 },
     { "stat" => "maxDex", "type" => "shield", "value" => 2 },
-    { "stat" => "armorCheckPenalty", "type" => "shield", "value" => -10 }
+    { "stat" => "armorCheckPenalty", "type" => "shield", "value" => -10 },
+    { "stat" => "attack_roll", "type" => "untyped", "value" => -2 }
 ],
 description: "Massive wooden shield (+4 shield bonus to AC, Max Dex +2, -10 ACP, -2 attack penalty)."
 },

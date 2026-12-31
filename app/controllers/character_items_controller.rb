@@ -6,11 +6,36 @@ class CharacterItemsController < ApplicationController
 
   # GET /characters/:character_id/character_items
   def index
-    @character = Character.find(params[:character_id]) if params[:character_id].present?
-    scope = @character ? @character.character_items : CharacterItem.all
-    @character_items = scope.includes(:character, :item, :special_abilities, character_slot: :slot_type)
-                            .order(Arel.sql("COALESCE(NULLIF(character_items.custom_name, ''), items.name) ASC"))
-                            .references(:item)
+    @character = Character.find_by(id: params[:character_id]) if params[:character_id].present?
+    scope = @character.present? ? @character.character_items : CharacterItem.all
+    scope = scope.joins(:item, :character).includes(:character, :item, :special_abilities, character_slot: :slot_type)
+
+    if params[:q].present?
+      term = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q].strip)}%"
+      scope = scope.where("character_items.custom_name LIKE :q OR items.name LIKE :q OR character_items.notes LIKE :q", q: term)
+    end
+
+    if params[:slot_category].present?
+      if params[:slot_category] == "unslotted"
+        scope = scope.where(items: { slot_category: [ nil, "" ] })
+      else
+        scope = scope.where(items: { slot_category: params[:slot_category] })
+      end
+    end
+
+    case params[:status]
+    when "equipped"
+      scope = scope.joins(:character_slot)
+    when "unequipped"
+      scope = scope.left_outer_joins(:character_slot).where(character_slots: { id: nil })
+    end
+
+    @character_items = scope.order(
+          "characters.name" => :asc,
+          Arel.sql("COALESCE(NULLIF(character_items.custom_name, ''), items.name)") => :asc
+        )
+    @characters = Character.order(:name)
+    @slot_categories = Item.where.not(slot_category: [ nil, "" ]).distinct.order(:slot_category).pluck(:slot_category)
   end
 
   # GET /characters/:character_id/character_items/1
@@ -153,21 +178,21 @@ class CharacterItemsController < ApplicationController
   private
 
   def build_enhancement_modifiers(selected_item, enhancement)
-      return [] unless enhancement > 0 && selected_item.present?
+    return [] unless enhancement > 0 && selected_item.present?
 
-      if selected_item.shield?
-        [ { "stat" => "armor_class", "type" => "shield_enhancement", "value" => enhancement } ]
-      elsif selected_item.slot_category == "body"
-        [ { "stat" => "armor_class", "type" => "armor_enhancement", "value" => enhancement } ]
-      elsif selected_item.slot_category == "weapon"
-        [
-          { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement },
-          { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
-        ]
-      else
-        []
-      end
+    if selected_item.shield?
+      [ { "stat" => "armor_class", "type" => "shield_enhancement", "value" => enhancement } ]
+    elsif selected_item.slot_category == "body"
+      [ { "stat" => "armor_class", "type" => "armor_enhancement", "value" => enhancement } ]
+    elsif selected_item.slot_category == "weapon"
+      [
+        { "stat" => "attack_roll", "type" => "enhancement", "value" => enhancement },
+        { "stat" => "damage_roll", "type" => "enhancement", "value" => enhancement }
+      ]
+    else
+      []
     end
+  end
 
     def parse_custom_modifier_rows(rows, excluded_types)
       Array(rows).filter_map do |row|

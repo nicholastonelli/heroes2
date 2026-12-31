@@ -14,6 +14,8 @@ class Character < ApplicationRecord
   has_many :vehicles, dependent: :destroy
   has_many :npcs, dependent: :destroy
 
+  has_many :character_class_levels, dependent: :destroy
+  has_many :character_classes, through: :character_class_levels
 
   after_create :initialize_default_slots
 
@@ -61,6 +63,73 @@ class Character < ApplicationRecord
     "Gargantuan" => 8.0,
     "Colossal"   => 16.0
   }.freeze
+
+  def total_level
+    character_class_levels.any? ? character_class_levels.sum(:level) : level.to_i
+  end
+
+  def total_bab
+    if character_class_levels.any?
+      character_class_levels.includes(:character_class).sum(&:bab_contribution)
+    else
+      bab.to_i
+    end
+  end
+
+  def base_fortitude
+    if character_class_levels.any?
+      character_class_levels.includes(:character_class).sum(&:fort_contribution)
+    else
+      fortitude.to_i
+    end
+  end
+
+  def base_reflex
+    if character_class_levels.any?
+      character_class_levels.includes(:character_class).sum(&:ref_contribution)
+    else
+      reflex.to_i
+    end
+  end
+
+  def base_will
+    if character_class_levels.any?
+      character_class_levels.includes(:character_class).sum(&:will_contribution)
+    else
+      will.to_i
+    end
+  end
+
+  # e.g. "Rogue 5 / Dervish 2" (or "Commoner 1" if none assigned yet)
+  def class_summary
+    levels = character_class_levels.includes(:character_class).order(:id)
+    return "Level #{level.to_i}" if levels.empty?
+
+    levels.map { |ccl| "#{ccl.name} #{ccl.level}" }.join(" / ")
+  end
+
+  # e.g. "5d6 + 2d10" across multiclasses (falls back to "#{level}d6")
+  def hit_dice_summary
+    levels = character_class_levels.includes(:character_class).order(:id)
+    return "#{level.to_i}d6" if levels.empty?
+
+    levels.map { |ccl| "#{ccl.level}d#{ccl.hit_die}" }.join(" + ")
+  end
+
+  # Collects all unlocked class features across all classes (plus Favored Enemy choices)
+  def active_class_features
+    character_class_levels.includes(:character_class).flat_map do |ccl|
+      base_features = ccl.unlocked_features.map do |feat_hash|
+        feat_hash.merge("source" => "#{ccl.name} #{ccl.level}")
+      end
+
+      choice_features = Array(ccl.choices).map do |choice|
+        choice.merge("source" => "#{ccl.name} #{ccl.level}")
+      end
+
+      base_features + choice_features
+    end
+  end
 
   def gear_weight_lbs
     character_items.includes(:item).sum do |ci|

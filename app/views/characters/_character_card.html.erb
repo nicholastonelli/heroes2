@@ -14,9 +14,13 @@
         <td class="py-1.5 text-gray-900">Medium Human</td>
       </tr>
       <tr>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 w-44">Class / Level:</th>
+        <td class="py-1.5 font-semibold text-gray-900"><%= character.class_summary %></td>
+      </tr>
+      <tr>
         <th class="py-1.5 pr-4 font-semibold text-gray-700">Hit Dice:</th>
         <td class="py-1.5 text-gray-900">
-          <%= character.level %>d6 + <%= ((character.constitution.to_i - 10) / 2) * character.level.to_i %> (<%= character.health %>)
+          <%= character.hit_dice_summary %> + <%= ((character.constitution.to_i - 10) / 2) * character.total_level %> (<span data-character-sheet-target="hp"><%= character.health %></span>)
         </td>
       </tr>
       <tr>
@@ -42,20 +46,52 @@
         <td data-character-sheet-target="bab" class="py-1.5 text-gray-900"></td>
       </tr>
       <tr>
-        <th class="py-1.5 pr-4 font-semibold text-gray-700">Main Attack:</th>
-        <td data-character-sheet-target="mainHit" class="py-1.5 text-gray-900"></td>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 align-top">Main Attack:</th>
+        <td class="py-1.5 text-gray-900">
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-character-sheet-target="mainHit"></span>
+            <span data-character-sheet-target="strikeDetail"
+                  data-slot-key="main"
+                  class="hidden inline-flex items-center rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
+            </span>
+          </div>
+        </td>
       </tr>
       <tr data-character-sheet-target="extraWeaponRow" class="hidden">
-        <th class="py-1.5 pr-4 font-semibold text-gray-700">Side Attack:</th>
-        <td data-character-sheet-target="sideHit" class="py-1.5 text-gray-900"></td>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 align-top">Side Attack:</th>
+        <td class="py-1.5 text-gray-900">
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-character-sheet-target="sideHit"></span>
+            <span data-character-sheet-target="strikeDetail"
+                  data-slot-key="side"
+                  class="hidden inline-flex items-center rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
+            </span>
+          </div>
+        </td>
       </tr>
       <tr data-character-sheet-target="extraWeaponRow" class="hidden">
-        <th class="py-1.5 pr-4 font-semibold text-gray-700">Hidden Attack:</th>
-        <td data-character-sheet-target="hideHit" class="py-1.5 text-gray-900"></td>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 align-top">Hidden Attack:</th>
+        <td class="py-1.5 text-gray-900">
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-character-sheet-target="hideHit"></span>
+            <span data-character-sheet-target="strikeDetail"
+                  data-slot-key="hide"
+                  class="hidden inline-flex items-center rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
+            </span>
+          </div>
+        </td>
       </tr>
       <tr data-character-sheet-target="extraWeaponRow" class="hidden">
-        <th class="py-1.5 pr-4 font-semibold text-gray-700">Long Attack:</th>
-        <td data-character-sheet-target="longHit" class="py-1.5 text-gray-900"></td>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 align-top">Long Attack:</th>
+        <td class="py-1.5 text-gray-900">
+          <div class="flex flex-wrap items-center gap-2">
+            <span data-character-sheet-target="longHit"></span>
+            <span data-character-sheet-target="strikeDetail"
+                  data-slot-key="long"
+                  class="hidden inline-flex items-center rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
+            </span>
+          </div>
+        </td>
       </tr>
       <tr>
         <th class="py-1.5 pr-4 font-semibold text-gray-700 align-top">Full Attack:</th>
@@ -63,16 +99,17 @@
           <div class="flex flex-wrap items-center gap-2">
             <span data-character-sheet-target="fullHit"></span>
             <span data-character-sheet-target="strikeDetail"
+                  data-slot-key="full"
                   class="hidden inline-flex items-center rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-xs font-medium text-amber-950">
             </span>
           </div>
         </td>
       </tr>
-      <tr>
+      <tr data-character-sheet-target="sneakRow" class="hidden">
         <th class="py-1.5 pr-4 font-semibold text-gray-700">Sneak Attack:</th>
         <td data-character-sheet-target="sneakDice" class="py-1.5 text-gray-900"></td>
       </tr>
-      <tr>
+      <tr data-character-sheet-target="specAbilRow" class="hidden">
         <th class="py-1.5 pr-4 font-semibold text-gray-700">Special Abilities:</th>
         <td data-character-sheet-target="specAbil" class="py-1.5 text-gray-900"></td>
       </tr>
@@ -85,8 +122,16 @@
         <td data-character-sheet-target="abil" class="py-1.5 text-gray-900"></td>
       </tr>
       <tr>
-        <th class="py-1.5 pr-4 font-semibold text-gray-700">Skills:</th>
-        <td data-character-sheet-target="skills" class="py-1.5 text-gray-900"></td>
+        <th class="py-1.5 pr-4 font-semibold text-gray-700 align-top">Skills:</th>
+        <td class="py-1.5 text-gray-900">
+          <span data-character-sheet-target="skills"></span>
+          <button type="button"
+                  data-character-sheet-target="skillsToggle"
+                  data-action="click->character-sheet#toggleAllSkills"
+            class="ml-2 inline-flex items-center rounded bg-gray-100 hover:bg-gray-200 border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-700 cursor-pointer transition-colors">
+            Show all
+          </button>
+        </td>
       </tr>
     </tbody>
   </table>

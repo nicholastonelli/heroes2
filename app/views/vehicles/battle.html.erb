@@ -1,0 +1,91 @@
+<%
+  selected_ids = @battle_vehicles.map(&:id)
+  fmt_signed = ->(val) { val.nil? ? "—" : (val.to_i >= 0 ? "+#{val.to_i}" : val.to_i.to_s) }
+  map_vehicles = @battle_vehicles.map do |v|
+    aboard_crew = v.npcs.order(:name).map do |npc|
+      m = npc.skill_summary.to_s.match(/Profession\s*\(\s*sailor\s*\)\s*([+-]?\d+)/i)
+      { id: npc.id, name: npc.name, mod: m ? m[1].to_i : 0 }
+    end
+
+    {
+      id: v.id,
+      name: v.name,
+      speed: v.speed.to_s,
+      shipHandling: v.ship_handling.to_i,
+      helmsmanId: v.helmsman_id,
+      helmsmanName: v.helmsman&.name || "Unassigned Helmsman",
+      helmsmanMod: v.helmsman ? v.helmsman_sailor_modifier : 0,
+      crew: aboard_crew,
+      weapons: v.vehicle_weapons.reject(&:destroyed?).map do |w|
+        raw = w.range_increment.to_s
+        inc_ft = raw[/(\d+)\s*ft/i, 1]&.to_i || 150
+        min_ft = raw[/(\d+)\s*ft\.?\s*min/i, 1]&.to_i || 0
+        {
+          id: w.id,
+          name: w.name,
+          facing: w.facing.to_s.downcase,
+          rangeFt: inc_ft,
+          minRangeFt: min_ft,
+          rawRange: raw
+        }
+      end
+    }
+  end
+%>
+<div class="w-full max-w-7xl mx-auto px-4 py-8 space-y-6">
+  <% if notice.present? %>
+    <p class="py-2 px-3 bg-green-50 text-green-700 font-medium rounded-lg inline-block" id="notice"><%= notice %></p>
+  <% end %>
+  <% if alert.present? %>
+    <p class="py-2 px-3 bg-red-50 text-red-700 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
+  <% end %>
+  <div class="bg-white rounded-lg border-2 border-gray-900 shadow-sm divide-y divide-gray-200 overflow-hidden">
+    <%# Header Bar %>
+    <div class="bg-gray-900 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="font-bold text-base tracking-wide">Vehicle Combat &amp; Engagement Board</h1>
+        <span class="rounded bg-gray-800 px-2.5 py-0.5 text-xs font-semibold text-amber-300 border border-gray-700">
+          <%= pluralize(@battle_vehicles.size, "Vessel") %> Engaged
+        </span>
+      </div>
+      <%= link_to "← Back to Fleet Directory",
+                  vehicles_path,
+                  class: "rounded bg-gray-800 border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-200 hover:bg-gray-700" %>
+    </div>
+    <%# Multi-Vessel Selector Bar %>
+    <% minimized = selected_ids.any? %>
+    <%= render partial: "vehicles/vessel_selector",
+           locals: {
+             all_vehicles: @all_vehicles,
+             selected_ids: selected_ids
+           } %>
+    <%# Battle Setup Bar %>
+    <div class="p-5">
+      <%= render partial: "vehicles/battle_setup", locals: { battle_vehicles: @battle_vehicles } %>
+    </div>
+    <%# Side-by-Side Engaged Vessels Grid %>
+    <div class="p-5" data-controller="battle-map" 
+         data-battle-map-vehicles-value="<%= map_vehicles.to_json %>"
+              data-action="battle-setup:applyDistance@window->battle-map#setEncounterDistance battle-setup:advantageUpdated@window->battle-map#updateAdvantage battle-setup:environmentUpdated@window->battle-map#updateEnvironment 
+      weapon:preview-arc@window->battle-map#previewWeaponArc">
+      <div class="mb-5">
+        <%= render partial: "vehicles/battle_attack_roller", locals: { battle_vehicles: @battle_vehicles } %>
+      </div>
+      <div class="mb-5">
+        <%= render partial: "vehicles/battle_map", locals: { battle_vehicles: @battle_vehicles } %>
+      </div>
+      <% if @battle_vehicles.size < 2 %>
+        <div class="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          Select at least <strong>2 vessels</strong> above to compare defenses and resolve attacks side by side.
+        </div>
+      <% end %>
+      <% if @battle_vehicles.any? %>
+        <div class="grid grid-cols-1 lg:grid-cols-2 <%= '2xl:grid-cols-3' if @battle_vehicles.size >= 3 %> gap-4">
+          <% @battle_vehicles.each do |vehicle| %>
+            <%= render partial: "vehicles/battle_vehicle_card", locals: { vehicle: vehicle } %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

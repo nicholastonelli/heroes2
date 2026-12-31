@@ -3,15 +3,14 @@
     <span class="text-lg font-bold tracking-wide text-white">Heroes App</span>
     <button type="button"
             data-action="click->sidebar#toggleDesktop"
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-            class="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white cursor-pointer">
+      title="Collapse sidebar"
+      aria-label="Collapse sidebar"
+      class="hidden lg:inline-flex items-center justify-center rounded-md p-1.5 text-gray-400 hover:bg-gray-800 hover:text-white cursor-pointer">
       <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
       </svg>
     </button>
   </div>
-  
   <nav class="flex flex-1 flex-col">
     <ul role="list" class="flex flex-1 flex-col gap-y-7">
       <%# Core Navigation %>
@@ -34,6 +33,19 @@
             <% end %>
           </li>
           <li>
+            <%= link_to npcs_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'npcs' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+              <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" />
+              </svg>
+              <span class="truncate">Crew &amp; NPCs</span>
+              <% if (npc_count = Npc.count) > 0 %>
+                <span class="ml-auto w-7 min-w-max whitespace-nowrap rounded-full bg-gray-800 px-2 py-0.5 text-center text-xs/5 font-medium text-gray-300 ring-1 ring-inset ring-gray-700">
+                  <%= npc_count %>
+                </span>
+              <% end %>
+            <% end %>
+          </li>
+          <li>
             <%= link_to character_items_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'character_items' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
@@ -47,7 +59,7 @@
             <% end %>
           </li>
           <li>
-            <%= link_to vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+            <%= link_to vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' && action_name != 'battle' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
               <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v17.25m0-17.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5Zm-6 7.5h12m-9.75 3.75c0 3.314 3.47 6 7.75 6s7.75-2.686 7.75-6H4.25Z" />
               </svg>
@@ -57,6 +69,14 @@
                   <%= vessel_count %>
                 </span>
               <% end %>
+            <% end %>
+          </li>
+          <li>
+            <%= link_to battle_vehicles_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'vehicles' && action_name == 'battle' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+              <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3m9-9h-3M6 12H3m12 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm4.5 0a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" />
+              </svg>
+              <span class="truncate">Vehicle Battle</span>
             <% end %>
           </li>
           <% if authenticated? %>
@@ -72,56 +92,78 @@
         </ul>
       </li>
       <%# Dynamic Party Roster %>
+      <% party_roster_open = controller_name == "characters" && action_name == "show" %>
       <li>
-        <div class="text-xs/6 font-semibold text-gray-400">Party Roster</div>
-        <ul role="list" class="-mx-2 mt-2 space-y-1">
-          <% Character.order(:id).each do |char| %>
-            <li>
-              <%= link_to character_path(char), class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{current_page?(character_path(char)) ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
-                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">
-                  <%= char.name.first.upcase %>
-                </span>
-                <span class="truncate"><%= char.name %></span>
-              <% end %>
-            </li>
-          <% end %>
-        </ul>
+        <details <%= "open" if party_roster_open %> class="group">
+          <summary class="flex items-center justify-between text-xs/6 font-semibold text-gray-400 hover:text-white cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+            <span>Party Roster</span>
+            <svg class="size-4 shrink-0 text-gray-500 transition-transform duration-150 group-open:rotate-90 group-hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </summary>
+          <ul role="list" class="-mx-2 mt-2 space-y-1">
+            <% Character.order(:id).each do |char| %>
+              <li>
+                <%= link_to character_path(char), class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{current_page?(character_path(char)) ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                  <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">
+                    <%= char.name.first.upcase %>
+                  </span>
+                  <span class="truncate"><%= char.name %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </details>
       </li>
       <%# Rulebook & Gear %>
+      <% rulebook_open = %w[items special_abilities feats slot_types].include?(controller_name) || current_page?(new_character_path) %>
       <li>
-        <div class="text-xs/6 font-semibold text-gray-400">Rulebook &amp; Gear</div>
-        <ul role="list" class="-mx-2 mt-2 space-y-1">
-          <li>
-            <%= link_to items_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'items' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">I</span>
-              <span class="truncate">Rulebook Items</span>
-            <% end %>
-          </li>
-          <li>
-            <%= link_to special_abilities_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'special_abilities' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">✦</span>
-              <span class="truncate">Special Abilities</span>
-            <% end %>
-          </li>
-          <li>
-            <%= link_to feats_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'feats' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">F</span>
-              <span class="truncate">Feats</span>
-            <% end %>
-          </li>
-          <li>
-            <%= link_to slot_types_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'slot_types' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">S</span>
-              <span class="truncate">Equipment Slot Types</span>
-            <% end %>
-          </li>
-          <li>
-            <%= link_to new_character_path, class: "group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{current_page?(new_character_path) ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover:text-white">+</span>
-              <span class="truncate">New Character</span>
-            <% end %>
-          </li>
-        </ul>
+        <details <%= "open" if rulebook_open %> class="group">
+          <summary class="flex items-center justify-between text-xs/6 font-semibold text-gray-400 hover:text-white cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+            <span>Rulebook &amp; Gear</span>
+            <svg class="size-4 shrink-0 text-gray-500 transition-transform duration-150 group-open:rotate-90 group-hover:text-gray-300" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </summary>
+          <ul role="list" class="-mx-2 mt-2 space-y-1">
+            <li>
+              <%= link_to items_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'items' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">I</span>
+                <span class="truncate">Rulebook Items</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to character_classes_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'character_classes' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">C</span>
+                <span class="truncate">Character Classes</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to special_abilities_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'special_abilities' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">✦</span>
+                <span class="truncate">Special Abilities</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to feats_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'feats' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">F</span>
+                <span class="truncate">Feats</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to slot_types_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'slot_types' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">S</span>
+                <span class="truncate">Equipment Slot Types</span>
+              <% end %>
+            </li>
+            <li>
+              <%= link_to new_character_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{current_page?(new_character_path) ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">+</span>
+                <span class="truncate">New Character</span>
+              <% end %>
+            </li>
+          </ul>
+        </details>
       </li>
       <%# Account Footer %>
       <li class="mt-auto border-t border-gray-800 pt-4 space-y-2">

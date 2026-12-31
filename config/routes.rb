@@ -7,6 +7,8 @@ Rails.application.routes.draw do
   resource :registration, only: [ :new, :create ]
   resource :profile, only: [ :edit, :update ]
   resources :user_messages, only: [ :new, :create ]
+  resources :character_classes
+
 
   get "ogl", to: "pages#ogl", as: :ogl
 
@@ -14,17 +16,34 @@ Rails.application.routes.draw do
     member do
       patch :adjust_section
       post :repair_all
+      patch :assign_helmsman
+      patch :assign_captain
     end
     resources :vehicle_weapons, only: [ :create, :update, :destroy ] do
       member do
+        post :advance_reload
+        post :attempt_reload
         post :fire
+        patch :update_crew
+        patch :assign_npc
+        delete :unassign_npc
         post :reload_ammo
         patch :adjust_hp
       end
     end
   end
 
-  resources :vehicles, concerns: :vehicle_subresources
+  resources :npcs, only: [ :index, :new, :create, :show, :edit, :update, :destroy ]
+
+  resources :vehicles, concerns: :vehicle_subresources do
+    collection do
+      get :battle
+      post :battle_attack
+    end
+    member do
+      patch :battle_adjust_hp
+    end
+  end
 
   # Characters and everything owned by a specific character
   resources :characters do
@@ -54,7 +73,7 @@ Rails.application.routes.draw do
       end
       resources :loadout_slots, only: [ :update ]
     end
-
+    resources :character_class_levels, only: %i[ create update destroy ]
     resources :character_feats, only: [ :create, :destroy ]
     resources :vehicles
     resources :character_assets, only: [ :create, :update, :destroy ] do

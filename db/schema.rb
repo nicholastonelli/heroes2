@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -26,13 +26,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.index ["vehicle_id"], name: "index_character_assets_on_vehicle_id"
   end
 
+  create_table "character_class_levels", force: :cascade do |t|
+    t.integer "character_class_id", null: false
+    t.integer "character_id", null: false
+    t.json "choices", default: [], null: false
+    t.datetime "created_at", null: false
+    t.integer "level", default: 1, null: false
+    t.string "notes"
+    t.datetime "updated_at", null: false
+    t.index ["character_class_id"], name: "index_character_class_levels_on_character_class_id"
+    t.index ["character_id", "character_class_id"], name: "index_char_class_levels_on_char_and_class", unique: true
+    t.index ["character_id"], name: "index_character_class_levels_on_character_id"
+  end
+
+  create_table "character_classes", force: :cascade do |t|
+    t.string "bab_progression", default: "three_quarters", null: false
+    t.string "category", default: "Base", null: false
+    t.json "class_skills", default: [], null: false
+    t.datetime "created_at", null: false
+    t.text "description"
+    t.json "features", default: [], null: false
+    t.string "fort_progression", default: "poor", null: false
+    t.integer "hit_die", default: 8, null: false
+    t.string "key", null: false
+    t.string "name", null: false
+    t.string "prerequisites"
+    t.string "ref_progression", default: "poor", null: false
+    t.integer "skill_points_per_level", default: 2, null: false
+    t.datetime "updated_at", null: false
+    t.string "will_progression", default: "poor", null: false
+    t.index ["key"], name: "index_character_classes_on_key", unique: true
+    t.index ["name"], name: "index_character_classes_on_name", unique: true
+  end
+
   create_table "character_feats", force: :cascade do |t|
     t.integer "character_id", null: false
     t.datetime "created_at", null: false
     t.integer "feat_id", null: false
     t.string "notes"
     t.datetime "updated_at", null: false
-    t.index ["character_id", "feat_id"], name: "index_character_feats_on_character_id_and_feat_id", unique: true
+    t.index ["character_id", "feat_id", "notes"], name: "index_character_feats_on_character_id_feat_id_and_notes", unique: true
     t.index ["character_id"], name: "index_character_feats_on_character_id"
     t.index ["feat_id"], name: "index_character_feats_on_feat_id"
   end
@@ -144,7 +177,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.string "assignment_status", default: "Aboard Ship"
     t.string "attack_bonus", default: "+1"
     t.string "category", default: "Sailors & Deckhands"
-    t.integer "character_id", null: false
+    t.integer "character_id"
     t.datetime "created_at", null: false
     t.integer "current_hp", default: 6, null: false
     t.decimal "daily_wage_gp", precision: 8, scale: 2, default: "0.3"
@@ -159,10 +192,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.string "speed", default: "30 ft."
     t.datetime "updated_at", null: false
     t.integer "vehicle_id"
+    t.integer "vehicle_weapon_id"
     t.string "weapon_damage", default: "1d6"
     t.integer "will_save", default: 0, null: false
     t.index ["character_id"], name: "index_npcs_on_character_id"
     t.index ["vehicle_id"], name: "index_npcs_on_vehicle_id"
+    t.index ["vehicle_weapon_id"], name: "index_npcs_on_vehicle_weapon_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -206,12 +241,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
 
   create_table "vehicle_weapons", force: :cascade do |t|
     t.integer "ammo_count", default: 20
+    t.integer "assigned_crew_count", default: 1, null: false
     t.decimal "cost", precision: 10, scale: 2, default: "0.0"
     t.datetime "created_at", null: false
     t.integer "crew_required", default: 1
     t.string "critical", default: "19-20/x2"
     t.integer "current_hp", default: 50
     t.string "damage", default: "3d8"
+    t.string "facing", default: "swivel", null: false
     t.integer "hardness", default: 5
     t.integer "max_hp", default: 50
     t.string "mount_type", default: "Light", null: false
@@ -219,12 +256,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.text "notes"
     t.string "range_increment", default: "120 ft."
     t.integer "reload_actions", default: 2
+    t.integer "reload_step_index", default: 0, null: false
+    t.integer "reload_step_rounds", default: 0, null: false
     t.datetime "updated_at", null: false
     t.integer "vehicle_id", null: false
     t.index ["vehicle_id"], name: "index_vehicle_weapons_on_vehicle_id"
   end
 
   create_table "vehicles", force: :cascade do |t|
+    t.integer "captain_id"
+    t.string "captain_type"
     t.integer "cargo", default: 0
     t.integer "character_id", null: false
     t.integer "complement", default: 0
@@ -234,6 +275,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.integer "current_rigging_hp"
     t.string "description"
     t.integer "heavy_mounts", default: 0
+    t.integer "helmsman_id"
     t.integer "hull_section_ac", default: 10
     t.integer "hull_section_hardness", default: 5
     t.integer "hull_section_hp", default: 0
@@ -257,11 +299,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
     t.datetime "updated_at", null: false
     t.string "vehicle_type", default: "Ship"
     t.integer "watch", default: 1
+    t.index ["captain_type", "captain_id"], name: "index_vehicles_on_captain"
     t.index ["character_id"], name: "index_vehicles_on_character_id"
+    t.index ["helmsman_id"], name: "index_vehicles_on_helmsman_id"
   end
 
   add_foreign_key "character_assets", "characters"
   add_foreign_key "character_assets", "vehicles"
+  add_foreign_key "character_class_levels", "character_classes"
+  add_foreign_key "character_class_levels", "characters"
   add_foreign_key "character_feats", "characters"
   add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"
@@ -277,8 +323,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_143838) do
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
   add_foreign_key "npcs", "characters"
+  add_foreign_key "npcs", "vehicle_weapons", on_delete: :nullify
   add_foreign_key "npcs", "vehicles"
   add_foreign_key "sessions", "users"
   add_foreign_key "vehicle_weapons", "vehicles"
   add_foreign_key "vehicles", "characters"
+  add_foreign_key "vehicles", "npcs", column: "helmsman_id", on_delete: :nullify
 end

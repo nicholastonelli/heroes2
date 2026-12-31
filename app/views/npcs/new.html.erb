@@ -1,0 +1,16 @@
+<div class="max-w-3xl mx-auto px-4 py-6 space-y-4 text-xs">
+  <div class="flex items-center justify-between">
+    <h1 class="text-base font-bold text-gray-900">
+      <%= @character.present? ? "Recruit NPC for #{@character.name}" : "Create New NPC" %>
+    </h1>
+    <%= link_to "← Back to Roster",
+                (@character.present? ? character_npcs_path(@character) : npcs_path),
+                class: "font-semibold text-gray-600 hover:text-gray-900" %>
+  </div>
+
+  <%= render "npcs/form",
+             npc: @npc,
+             characters: @characters,
+             vehicles: @vehicles,
+             character: @character %>
+</div>

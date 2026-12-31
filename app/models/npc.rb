@@ -1,6 +1,13 @@
 class Npc < ApplicationRecord
-  belongs_to :character
+  belongs_to :character, optional: true
   belongs_to :vehicle, optional: true
+  belongs_to :vehicle_weapon, optional: true
+
+  validate :vehicle_weapon_belongs_to_same_vehicle
+  after_commit :sync_weapon_crew_counts, on: [ :create, :update, :destroy ]
+  after_commit :clear_stale_ship_roles, on: [ :update, :destroy ]
+  before_validation :clear_weapon_if_vehicle_changed
+
 
   CATEGORIES = [ "Sailors & Deckhands", "Ship's Officers", "Marines & Siege Crew", "Specialists", "Organization & Retainers" ].freeze
   ASSIGNMENT_STATUSES = [ "Aboard Ship", "Deployed to Battle", "Organization Duty", "On Shore / Leave" ].freeze
@@ -12,7 +19,7 @@ class Npc < ApplicationRecord
   scope :aboard, -> { where(assignment_status: "Aboard Ship").where.not(vehicle_id: nil) }
   scope :unassigned_or_away, -> { where(vehicle_id: nil).or(where.not(assignment_status: "Aboard Ship")) }
 
-   before_validation :sync_initial_hp, on: :create
+  before_validation :sync_initial_hp, on: :create
   after_commit :sync_vehicle_complements
 
   # D&D 3.5e Stormwrack / DMG Crew & Hireling Wage Presets
@@ -52,8 +59,8 @@ class Npc < ApplicationRecord
 
   NAME_POOLS = {
     "Nautical & Salt" => [
-      %w[Barnaby Gideon Bram Tobin Callum Fenwick Garrick Orson Silas Merrick Corvus Hal Jordan Brockton],
-      %w[Saltmarsh Bilgewater Keelhaul Crowfoot Oarlock Driftwood Stormwake Barnacle Redtide Brinehook]
+      %w[Barnaby Gideon Bram Tobin Callum Fenwick Garrick Orson Silas Merrick Corvus Hal Jordan Brockton Wubby Delmar Corleone],
+      %w[Saltmarsh Bilgewater Keelhaul Crowfoot Oarlock Driftwood Stormwake Barnacle Redtide Brinehook Corleone]
     ],
     "Guild & Street" => [
       %w[Pip Jasper Wren Tamsin Vesper Rook Larkin Soren Milo Nyx Fable Dax],
@@ -99,6 +106,21 @@ class Npc < ApplicationRecord
     picked
   end
 
+  def reload_modifier_for(skill)
+    summary = skill_summary.to_s
+
+    case skill&.to_sym
+    when :siege_engineer
+      match = summary.match(/Profession\s*\(\s*siege engineer\s*\)\s*([+-]?\d+)/i)
+      match ? match[1].to_i : 0
+    when :strength
+      match = summary.match(/\b(?:Strength|Str)\s*([+-]?\d+)/i)
+      match ? match[1].to_i : 0
+    else
+      0
+    end
+  end
+
   def aboard_ship?
     vehicle_id.present? && assignment_status == "Aboard Ship"
   end
@@ -117,6 +139,40 @@ class Npc < ApplicationRecord
   end
 
   private
+
+  def clear_stale_ship_roles
+    Vehicle.where(helmsman_id: id).where.not(id: vehicle_id).update_all(helmsman_id: nil)
+    Vehicle.where(helmsman_id: id).update_all(helmsman_id: nil) if vehicle_weapon_id.present?
+
+    Vehicle.where(captain_type: "Npc", captain_id: id).where.not(id: vehicle_id).update_all(captain_type: nil, captain_id: nil)
+  end
+
+  def clear_weapon_if_vehicle_changed
+    self.vehicle_weapon_id = nil if will_save_change_to_vehicle_id?
+  end
+
+  def vehicle_weapon_belongs_to_same_vehicle
+    return if vehicle_weapon.blank? || vehicle_id.blank?
+    return if vehicle_weapon.vehicle_id == vehicle_id
+
+    errors.add(:vehicle_weapon, "must be mounted on the same vessel")
+  end
+
+  def sync_weapon_crew_counts
+    return unless destroyed? || saved_change_to_vehicle_weapon_id?
+
+    affected_ids =
+      if destroyed?
+        [ vehicle_weapon_id ]
+      else
+        saved_change_to_vehicle_weapon_id
+      end
+
+    affected_ids.compact.uniq.each do |weapon_id|
+      weapon = VehicleWeapon.find_by(id: weapon_id)
+      weapon&.sync_assigned_crew_count!
+    end
+  end
 
   def sync_initial_hp
     self.max_hp = 6 if max_hp.to_i <= 0

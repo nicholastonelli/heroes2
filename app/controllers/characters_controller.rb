@@ -40,6 +40,13 @@ class CharactersController < ApplicationController
   def update
     respond_to do |format|
       if @character.update(character_params)
+        format.turbo_stream do
+          if character_params.keys == [ "gold" ]
+            render turbo_stream: purse_update_streams
+          else
+            redirect_to @character, notice: "Character was successfully updated."
+          end
+        end
         format.html { redirect_to @character, notice: "Character was successfully updated." }
         format.json { render :show, status: :ok, location: @character }
       else
@@ -74,6 +81,33 @@ class CharactersController < ApplicationController
       @character = Character.find(params.expect(:id))
     end
 
+    def purse_update_streams
+      [
+        turbo_stream.action(
+          :set_attribute,
+          "character_sheet_root",
+          "",
+          attribute: "data-character-sheet-encumbrance-value",
+          value: @character.encumbrance_penalties.to_json
+        ),
+        turbo_stream.update(
+          "character_card_section",
+          partial: "characters/character_card",
+          locals: { character: @character }
+        ),
+        turbo_stream.update(
+          "encumbrance_section",
+          partial: "characters/encumbrance",
+          locals: { character: @character }
+        ),
+        turbo_stream.update(
+          "property_assets_body",
+          partial: "characters/property_assets",
+          locals: { character: @character }
+        )
+      ]
+    end
+
     # Only allow a list of trusted parameters through.
     def character_params
       params.expect(character: [
@@ -84,10 +118,9 @@ class CharactersController < ApplicationController
       ])
     end
 
-
     def authorize_character_owner!
     unless Current.user&.can_manage_character?(@character)
       redirect_to character_path(@character), alert: "You do not have permission to modify #{@character.name}."
     end
-  end
+    end
 end
