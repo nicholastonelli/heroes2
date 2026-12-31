@@ -139,6 +139,12 @@
               <% end %>
             </li>
             <li>
+              <%= link_to races_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'races' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">R</span>
+                <span class="truncate">Races</span>
+              <% end %>
+            </li>
+            <li>
               <%= link_to special_abilities_path, class: "group/item flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold #{controller_name == 'special_abilities' ? 'bg-gray-800 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}" do %>
                 <span class="flex size-6 shrink-0 items-center justify-center rounded-lg border border-gray-700 bg-gray-800 text-[0.625rem] font-medium text-gray-400 group-hover/item:text-white">✦</span>
                 <span class="truncate">Special Abilities</span>

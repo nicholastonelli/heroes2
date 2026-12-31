@@ -1,0 +1,25 @@
+<%# app/views/characters/_race_selector.html.erb %>
+<%# Temporary sheet selector — will be hidden/moved into Character Creator later %>
+<% if can_manage_character?(character) %>
+  <div id="character_race_selector" class="px-5 py-3 bg-gray-50 border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2 text-xs">
+      <span class="font-bold uppercase tracking-wider text-gray-600">Race:</span>
+      <% if character.race %>
+        <span class="text-gray-500">
+          Favored Class: <strong class="text-gray-800"><%= character.race.favored_class %></strong>
+          &bull; Languages: <strong class="text-gray-800"><%= Array(character.race.languages).join(", ") %></strong>
+        </span>
+      <% end %>
+    </div>
+
+    <%= form_with model: character, method: :patch, class: "inline-flex items-center gap-2" do |f| %>
+      <%= f.collection_select :race_id,
+                              Race.order(:name),
+                              :id,
+                              :name,
+                              { include_blank: "-- Select Race --" },
+                              onchange: "this.form.requestSubmit()",
+                              class: "rounded border-gray-300 text-xs py-1 px-2.5 bg-white text-gray-900 font-semibold" %>
+    <% end %>
+  </div>
+<% end %>

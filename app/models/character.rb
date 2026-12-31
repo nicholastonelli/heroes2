@@ -2,6 +2,7 @@ class Character < ApplicationRecord
   STACKABLE_BONUS_TYPES = %w[dodge circumstance racial untyped].freeze
 
   belongs_to :user, optional: true
+  belongs_to :race, optional: true
   has_many :character_items, dependent: :destroy
   has_many :items, through: :character_items
   has_many :character_slots, dependent: :destroy
@@ -63,6 +64,30 @@ class Character < ApplicationRecord
     "Gargantuan" => 8.0,
     "Colossal"   => 16.0
   }.freeze
+
+  def size_and_type
+    race ? race.size_and_type_label : "Medium Humanoid"
+  end
+
+  def size_mod
+    race ? race.size_mod : 0
+  end
+
+  def grapple_size_mod
+    race ? race.grapple_size_mod : 0
+  end
+
+  def hide_size_mod
+    race ? race.hide_size_mod : 0
+  end
+
+  def base_land_speed
+    race ? race.base_speed : 30
+  end
+
+  def racial_modifiers
+    race ? Array(race.modifiers) : []
+  end
 
   def total_level
     character_class_levels.any? ? character_class_levels.sum(:level) : level.to_i
@@ -244,11 +269,10 @@ class Character < ApplicationRecord
   end
 
   # Adjusted base land speed accounting for Medium/Heavy load (SRD Table 9-2)
-  def encumbered_speed(base_speed = nil)
-    base = (base_speed || try(:speed) || 30).to_i
-    tier = encumbrance_penalties[:tier]
-    return base if tier == :light
-    return 5 if tier == :overloaded
+  def encumbered_speed
+    base = base_land_speed
+    return base if encumbrance_penalties[:tier] == :light
+    return base if racial_modifiers.any? { |m| m["stat"] == "ignore_encumbrance_speed" }
 
     # Standard D&D 3.5e speed reduction table (30 ft -> 20 ft, 20 ft -> 15 ft, otherwise ~2/3 rounded down to 5 ft)
     case base

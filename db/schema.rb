@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -119,6 +119,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
     t.integer "intelligence"
     t.integer "level"
     t.string "name"
+    t.integer "race_id"
     t.integer "reflex", default: 0, null: false
     t.json "skill_ranks", default: {}, null: false
     t.integer "strength"
@@ -126,6 +127,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
     t.integer "user_id"
     t.integer "will", default: 0, null: false
     t.integer "wisdom"
+    t.index ["race_id"], name: "index_characters_on_race_id"
     t.index ["user_id"], name: "index_characters_on_user_id"
   end
 
@@ -198,6 +200,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
     t.index ["character_id"], name: "index_npcs_on_character_id"
     t.index ["vehicle_id"], name: "index_npcs_on_vehicle_id"
     t.index ["vehicle_weapon_id"], name: "index_npcs_on_vehicle_weapon_id"
+  end
+
+  create_table "races", force: :cascade do |t|
+    t.integer "base_speed", default: 30, null: false
+    t.string "bonus_languages"
+    t.datetime "created_at", null: false
+    t.string "creature_type", default: "Humanoid", null: false
+    t.text "description"
+    t.string "favored_class", default: "Any", null: false
+    t.string "key", null: false
+    t.json "languages", default: [], null: false
+    t.integer "level_adjustment", default: 0, null: false
+    t.json "modifiers", default: [], null: false
+    t.string "name", null: false
+    t.string "size", default: "Medium", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_races_on_key", unique: true
+    t.index ["name"], name: "index_races_on_name", unique: true
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -317,6 +337,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_212434) do
   add_foreign_key "character_slots", "character_items"
   add_foreign_key "character_slots", "characters"
   add_foreign_key "character_slots", "slot_types"
+  add_foreign_key "characters", "races"
   add_foreign_key "characters", "users"
   add_foreign_key "loadout_slots", "character_items"
   add_foreign_key "loadout_slots", "loadouts"

@@ -60,7 +60,7 @@ export default class extends Controller {
         "str", "dex", "con", "int", "wis", "cha", "specAbil",
         "saves", "skills", "equippedValue", "assetsBody", "assetsChevron", "vehiclesBody",
         "vehiclesChevron", "npcsBody", "npcsChevron", "featsPayload", "skillsToggle", "enemyControl",
-        "classesBody", "classesChevron", "classesPayload"
+        "classesBody", "classesChevron", "classesPayload", "racePayload"
     ]
 
     connect() {
@@ -268,6 +268,24 @@ export default class extends Controller {
                 el.value = String(this.feats[key] || 0)
             }
         })
+    }
+
+    racePayloadTargetConnected(el) {
+        if (!this.feats) return
+        try {
+            const payload = JSON.parse(el.dataset.race || "{}")
+            this.dataValue = {
+                ...this.dataValue,
+                size_mod: payload.size_mod ?? 0,
+                grapple_size_mod: payload.grapple_size_mod ?? 0,
+                hide_size_mod: payload.hide_size_mod ?? 0,
+                racial_modifiers: payload.racial_modifiers || []
+            }
+            this.tabulate()
+            this.syncConditionalRows()
+        } catch (e) {
+            console.error("Failed to parse race payload:", e)
+        }
     }
 
     weaponMasteryBonus(weaponItem) {
@@ -623,7 +641,7 @@ export default class extends Controller {
         this.tabulate()
     }
 
-        tabulate() {
+    tabulate() {
         const equippedItems = this.currentlyEquippedItems()
         const slotlessItems = Object.values(this.itemsCatalogValue).filter((item) => item.slotless)
         const passiveFeats = (this.featsValue || []).filter((f) => (f.modifiers || []).length > 0)
@@ -631,8 +649,12 @@ export default class extends Controller {
             name: "Class Features",
             modifiers: (this.classFeaturesValue || []).filter((f) => f.stat && f.stat !== "favored_enemy")
         }
+        const raceSource = {
+            name: "Racial Traits",
+            modifiers: this.dataValue.racial_modifiers || []
+        }
 
-        const activeItems = [...equippedItems, ...slotlessItems, ...passiveFeats, classFeatureSource]
+        const activeItems = [...equippedItems, ...slotlessItems, ...passiveFeats, classFeatureSource, raceSource]
 
 
         this.strength = Number(this.dataValue.strength) + this.stackedBonus(activeItems, "strength")
@@ -757,11 +779,14 @@ export default class extends Controller {
             { key: "use_rope", label: "Use Rope", mod: this.dexMod, acpFactor: 0 }
         ]
 
+        const hideSizeMod = Number(this.dataValue.hide_size_mod || 0)
+
         const calculated = skillDefs.map((s) => {
             const ranks = Number(ranksMap[s.key] || 0)
             const gearBonus = this.stackedBonus(activeItems, s.key)
             const focusBonus = this.skillFocusBonus(s)
-            const total = ranks + s.mod + gearBonus + focusBonus + (acp * s.acpFactor)
+            const sizeSkillMod = s.key === "hide" ? hideSizeMod : 0
+            const total = ranks + s.mod + gearBonus + focusBonus + sizeSkillMod + (acp * s.acpFactor)
             return { ...s, ranks, total }
         })
 
@@ -786,8 +811,27 @@ export default class extends Controller {
 
     ACTargetConnected() {
         if (!this.feats) return
+        this.syncRaceFromCard()
         this.tabulate()
         this.syncConditionalRows()
+    }
+
+    syncRaceFromCard() {
+        const cardEl = this.element.querySelector("#characterCard")
+        if (!cardEl?.dataset.racePayload) return
+
+        try {
+            const payload = JSON.parse(cardEl.dataset.racePayload)
+            this.dataValue = {
+                ...this.dataValue,
+                size_mod: payload.size_mod ?? 0,
+                grapple_size_mod: payload.grapple_size_mod ?? 0,
+                hide_size_mod: payload.hide_size_mod ?? 0,
+                racial_modifiers: payload.racial_modifiers || []
+            }
+        } catch (e) {
+            console.error("Failed to parse card race payload:", e)
+        }
     }
 
     slotSelectTargetConnected() {
@@ -952,7 +996,8 @@ export default class extends Controller {
 
         const isWeaponItem = (item) => Boolean(item?.weaponStats || item?.slotCategory === "weapon")
         const nonWeaponItems = activeItems.filter((item) => !isWeaponItem(item))
-        const globalAtkBonus = this.stackedBonus(nonWeaponItems, "attack_roll")
+        const sizeAtkMod = Number(this.dataValue.size_mod || 0)
+        const globalAtkBonus = this.stackedBonus(nonWeaponItems, "attack_roll") + sizeAtkMod
         const globalDmgBonus = this.stackedBonus(nonWeaponItems, "damage_roll")
 
         const escapeAttr = (str) => String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")

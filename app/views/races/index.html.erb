@@ -1,0 +1,79 @@
+<%# app/views/races/index.html.erb %>
+<% content_for :title, "D&D 3.5e Races" %>
+
+<%
+  ability_keys = %w[strength dexterity constitution intelligence wisdom charisma]
+  ability_abbr = {
+    "strength" => "Str", "dexterity" => "Dex", "constitution" => "Con",
+    "intelligence" => "Int", "wisdom" => "Wis", "charisma" => "Cha"
+  }
+%>
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <% if notice.present? %>
+    <div id="notice" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-800">
+      <%= notice %>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="block text-[10px] font-bold uppercase tracking-widest text-amber-600">
+        D&amp;D 3.5e Rulebook Reference
+      </span>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900">
+        Playable Races (<%= @races.size %>)
+      </h1>
+    </div>
+
+    <% if Current.user&.dm? %>
+      <%= link_to "+ New Race",
+                  new_race_path,
+                  class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 transition-colors" %>
+    <% end %>
+  </div>
+
+  <div class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm divide-y divide-gray-200">
+    <% @races.each do |race| %>
+      <%
+        abil_mods = Array(race.modifiers).select { |m| ability_keys.include?(m["stat"]) }
+        abil_label = if abil_mods.any?
+          abil_mods.map { |m| "#{m['value'].to_i >= 0 ? "+#{m['value']}" : m['value']} #{ability_abbr[m['stat']]}" }.join(", ")
+        else
+          "No Ability Adjustments"
+        end
+      %>
+      <div class="p-4 sm:px-5 hover:bg-gray-50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <%= link_to race.name,
+                        race_path(race),
+                        class: "text-base font-bold text-gray-900 hover:text-indigo-700 underline decoration-dotted decoration-gray-400" %>
+            <span class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 text-[11px] font-semibold text-gray-800">
+              <%= race.size_and_type_label %>
+            </span>
+            <span class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-800">
+              Speed <%= race.base_speed %> ft.
+            </span>
+            <span class="rounded bg-indigo-50 border border-indigo-200 px-2 py-0.5 text-[11px] font-semibold text-indigo-800">
+              <%= abil_label %>
+            </span>
+            <span class="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+              Favored Class: <%= race.favored_class %>
+            </span>
+          </div>
+
+          <% if race.description.present? %>
+            <p class="text-xs text-gray-600 line-clamp-2"><%= race.description %></p>
+          <% end %>
+        </div>
+
+        <div class="shrink-0">
+          <%= link_to "View Traits →",
+                      race_path(race),
+                      class: "inline-flex items-center rounded bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-800 transition-colors" %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

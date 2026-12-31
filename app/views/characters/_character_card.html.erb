@@ -2,8 +2,16 @@
   enc = character.encumbrance_penalties
   effective_speed = character.encumbered_speed
   is_encumbered = enc[:tier] != :light
+  race_payload = {
+    size_mod: character.size_mod,
+    grapple_size_mod: character.grapple_size_mod,
+    hide_size_mod: character.hide_size_mod,
+    racial_modifiers: character.racial_modifiers
+  }
 %>
-<div id="characterCard" class="p-4 bg-white">
+<div id="characterCard"
+     data-race-payload="<%= race_payload.to_json %>"
+     class="p-4 bg-white">
   <h2 data-character-sheet-target="name" class="text-2xl font-bold text-gray-900 mb-3">
     <%= character.name %>
   </h2>
@@ -11,7 +19,7 @@
     <tbody class="divide-y divide-gray-200">
       <tr>
         <th class="py-1.5 pr-4 font-semibold text-gray-700 w-44">Size/Type:</th>
-        <td class="py-1.5 text-gray-900">Medium Human</td>
+        <td class="py-1.5 text-gray-900"><%= character.size_and_type %></td>
       </tr>
       <tr>
         <th class="py-1.5 pr-4 font-semibold text-gray-700 w-44">Class / Level:</th>
@@ -32,7 +40,7 @@
         <td class="py-1.5 text-gray-900"><%= effective_speed %> ft.
           <% if is_encumbered %>
             <span class="text-[11px] text-amber-700 font-medium">
-              (Base <%= 30 || 30 %> ft. &bull; <%= enc[:label] %>, Run &times;<%= enc[:run_mult] %>)
+              (Base <%= character.base_land_speed %> ft. &bull; <%= enc[:label] %>, Run &times;<%= enc[:run_mult] %>)
             </span>
           <% end %>
         </td>

@@ -1,0 +1,136 @@
+<%# app/views/races/show.html.erb %>
+<% content_for :title, @race.name %>
+
+<%
+  fmt_mod = ->(n) { n >= 0 ? "+#{n}" : n.to_s }
+  numeric_mods = Array(@race.modifiers).reject { |m| %w[specAbil ignore_encumbrance_speed].include?(m["stat"]) }
+  trait_notes  = Array(@race.modifiers).select { |m| m["stat"] == "specAbil" }.map { |m| m["value"] }
+%>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <% if notice.present? %>
+    <div id="notice" class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-medium text-emerald-800">
+      <%= notice %>
+    </div>
+  <% end %>
+
+  <%# Top Navigation & DM Actions Bar %>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <%= link_to "← Back to Races Catalog",
+                races_path,
+                class: "inline-flex items-center rounded-md bg-gray-100 border border-gray-300 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200 transition-colors" %>
+
+    <% if Current.user&.dm? %>
+      <div class="inline-flex items-center gap-2">
+        <%= link_to "Edit Race",
+                    edit_race_path(@race),
+                    class: "rounded-md bg-gray-900 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 transition-colors" %>
+        <%= button_to "Delete Race",
+                      @race,
+                      method: :delete,
+                      data: { turbo_confirm: "Delete '#{@race.name}' from the Races Catalog?" },
+                      class: "rounded-md bg-red-600 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-500 cursor-pointer transition-colors" %>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Main Race Record Card %>
+  <div id="<%= dom_id @race %>" class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm">
+    <div class="bg-gray-900 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <span class="block text-[10px] font-bold uppercase tracking-widest text-amber-300">
+          D&amp;D 3.5e Race Reference
+        </span>
+        <h1 class="text-2xl font-bold tracking-tight text-white mt-0.5">
+          <%= @race.name %>
+        </h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded bg-indigo-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-white">
+          <%= @race.size_and_type_label %>
+        </span>
+        <span class="rounded bg-gray-800 border border-gray-700 px-2.5 py-1 font-mono text-xs text-amber-300">
+          Base Speed: <%= @race.base_speed %> ft.
+        </span>
+      </div>
+    </div>
+
+    <div class="divide-y divide-gray-200">
+      <%# Core Racial Vital Stats %>
+      <div class="px-5 py-3.5 bg-gray-50 flex flex-wrap gap-6 text-xs">
+        <div>
+          <span class="font-bold uppercase tracking-wider text-gray-500">Favored Class:</span>
+          <span class="font-bold text-gray-900 ml-1"><%= @race.favored_class %></span>
+        </div>
+        <div>
+          <span class="font-bold uppercase tracking-wider text-gray-500">Level Adjustment:</span>
+          <span class="font-mono font-bold text-gray-900 ml-1">+<%= @race.level_adjustment %></span>
+        </div>
+        <div>
+          <span class="font-bold uppercase tracking-wider text-gray-500">Size Modifiers:</span>
+          <span class="font-mono text-gray-900 ml-1">
+            AC/Atk <%= fmt_mod.call(@race.size_mod) %>, Grapple <%= fmt_mod.call(@race.grapple_size_mod) %>, Hide <%= fmt_mod.call(@race.hide_size_mod) %>
+          </span>
+        </div>
+      </div>
+
+      <%# Overview %>
+      <div class="px-5 py-4 space-y-1.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-600">Overview</h2>
+        <p class="text-sm leading-relaxed text-gray-800 whitespace-pre-line">
+          <%= @race.description.presence || "No description recorded." %>
+        </p>
+      </div>
+
+      <%# Automated Ability, Save & Skill Modifiers %>
+      <div class="px-5 py-4 space-y-2 bg-gray-50/60">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-600">
+          Automated Racial Modifiers
+        </h2>
+        <% if numeric_mods.any? %>
+          <div class="flex flex-wrap gap-2">
+            <% numeric_mods.each do |mod| %>
+              <% val = mod["value"].to_i %>
+              <span class="inline-flex items-center gap-1.5 rounded border border-gray-300 bg-white px-2.5 py-1 font-mono text-xs text-gray-900">
+                <span class="font-bold text-indigo-700"><%= mod["stat"].to_s.tr("_", " ").titleize %></span>
+                <span class="font-semibold text-gray-900"><%= fmt_mod.call(val) %></span>
+                <span class="text-gray-500">(<%= mod["type"] || "racial" %>)</span>
+              </span>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-xs italic text-gray-400">No fixed numeric ability or skill adjustments.</p>
+        <% end %>
+      </div>
+
+      <%# Racial Traits & Special Abilities %>
+      <div class="px-5 py-4 space-y-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-600">Racial Traits</h2>
+        <% if trait_notes.any? %>
+          <ul class="list-disc list-inside space-y-1 text-sm text-gray-800">
+            <% trait_notes.each do |trait| %>
+              <li><%= trait %></li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-xs italic text-gray-400">No special racial traits recorded.</p>
+        <% end %>
+      </div>
+
+      <%# Languages %>
+      <div class="px-5 py-3.5 bg-gray-50 text-xs space-y-1">
+        <div>
+          <span class="font-bold uppercase tracking-wider text-gray-600">Automatic Languages:</span>
+          <span class="text-gray-900 ml-1"><%= Array(@race.languages).join(", ").presence || "Common" %></span>
+        </div>
+        <% if @race.bonus_languages.present? %>
+          <div>
+            <span class="font-bold uppercase tracking-wider text-gray-600">Bonus Languages:</span>
+            <span class="text-gray-800 ml-1"><%= @race.bonus_languages %></span>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

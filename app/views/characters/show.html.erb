@@ -38,11 +38,15 @@
     }
 
     character_sheet_data = @character.as_json.merge(
-    "level"     => @character.total_level,
-    "bab"       => @character.total_bab,
-    "fortitude" => @character.base_fortitude,
-    "reflex"    => @character.base_reflex,
-    "will"      => @character.base_will
+    "level"            => @character.total_level,
+    "bab"              => @character.total_bab,
+    "fortitude"        => @character.base_fortitude,
+    "reflex"           => @character.base_reflex,
+    "will"             => @character.base_will,
+    "size_mod"         => @character.size_mod,
+    "grapple_size_mod" => @character.grapple_size_mod,
+    "hide_size_mod"    => @character.hide_size_mod,
+    "racial_modifiers" => @character.racial_modifiers
   )
   end
 
@@ -109,6 +113,8 @@
         <% end %>
       </div>
     </div>
+
+    <%= render "race_selector", character: @character %>
     <%# Core Stat Block %>
     <div id="character_card_section">
       <%= render partial: "character_card", locals: { character: @character } %>

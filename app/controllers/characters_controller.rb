@@ -43,6 +43,8 @@ class CharactersController < ApplicationController
         format.turbo_stream do
           if character_params.keys == [ "gold" ]
             render turbo_stream: purse_update_streams
+          elsif character_params.keys == [ "race_id" ]
+            render turbo_stream: race_update_streams
           else
             redirect_to @character, notice: "Character was successfully updated."
           end
@@ -81,6 +83,26 @@ class CharactersController < ApplicationController
       @character = Character.find(params.expect(:id))
     end
 
+    def race_update_streams
+      [
+        turbo_stream.replace(
+          "character_race_selector",
+          partial: "characters/race_selector",
+          locals: { character: @character }
+        ),
+        turbo_stream.update(
+          "character_card_section",
+          partial: "characters/character_card",
+          locals: { character: @character }
+        ),
+        turbo_stream.update(
+          "encumbrance_section",
+          partial: "characters/encumbrance",
+          locals: { character: @character }
+        )
+      ]
+    end
+
     def purse_update_streams
       [
         turbo_stream.action(
@@ -113,7 +135,7 @@ class CharactersController < ApplicationController
       params.expect(character: [
         :name, :bab, :health, :level, :gold,
         :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma,
-        :fortitude, :reflex, :will,
+        :fortitude, :reflex, :will, :race_id,
         skill_ranks: {}
       ])
     end

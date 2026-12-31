@@ -8,6 +8,8 @@ Rails.application.routes.draw do
   resource :profile, only: [ :edit, :update ]
   resources :user_messages, only: [ :new, :create ]
   resources :character_classes
+  resources :races
+
 
 
   get "ogl", to: "pages#ogl", as: :ogl
