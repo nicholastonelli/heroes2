@@ -15,7 +15,7 @@ class Character < ApplicationRecord
   has_many :vehicles, dependent: :destroy
   has_many :npcs, dependent: :destroy
 
-  has_many :character_class_levels, dependent: :destroy
+  has_many :character_class_levels, as: :owner, dependent: :destroy
   has_many :character_classes, through: :character_class_levels
 
   after_create :initialize_default_slots

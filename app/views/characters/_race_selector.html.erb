@@ -8,18 +8,19 @@
         <span class="text-gray-500">
           Favored Class: <strong class="text-gray-800"><%= character.race.favored_class %></strong>
           &bull; Languages: <strong class="text-gray-800"><%= Array(character.race.languages).join(", ") %></strong>
+          <% if character.race.level_adjustment.positive? %>
+            &bull; LA: <strong class="text-amber-700">+<%= character.race.level_adjustment %></strong>
+          <% end %>
         </span>
       <% end %>
     </div>
 
     <%= form_with model: character, method: :patch, class: "inline-flex items-center gap-2" do |f| %>
-      <%= f.collection_select :race_id,
-                              Race.order(:name),
-                              :id,
-                              :name,
-                              { include_blank: "-- Select Race --" },
-                              onchange: "this.form.requestSubmit()",
-                              class: "rounded border-gray-300 text-xs py-1 px-2.5 bg-white text-gray-900 font-semibold" %>
+      <%= f.select :race_id,
+                   grouped_options_for_select(Race.grouped_by_source, character.race_id),
+                   { include_blank: "-- Select Race --" },
+                   onchange: "this.form.requestSubmit()",
+                   class: "rounded border-gray-300 text-xs py-1 px-2.5 bg-white text-gray-900 font-semibold" %>
     <% end %>
   </div>
 <% end %>

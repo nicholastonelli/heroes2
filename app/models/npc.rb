@@ -2,6 +2,10 @@ class Npc < ApplicationRecord
   belongs_to :character, optional: true
   belongs_to :vehicle, optional: true
   belongs_to :vehicle_weapon, optional: true
+  belongs_to :race, optional: true
+
+  has_many :character_class_levels, as: :owner, dependent: :destroy
+  has_many :character_classes, through: :character_class_levels
 
   validate :vehicle_weapon_belongs_to_same_vehicle
   after_commit :sync_weapon_crew_counts, on: [ :create, :update, :destroy ]
@@ -11,6 +15,122 @@ class Npc < ApplicationRecord
 
   CATEGORIES = [ "Sailors & Deckhands", "Ship's Officers", "Marines & Siege Crew", "Specialists", "Organization & Retainers" ].freeze
   ASSIGNMENT_STATUSES = [ "Aboard Ship", "Deployed to Battle", "Organization Duty", "On Shore / Leave" ].freeze
+
+  ABILITY_STATS = %w[strength dexterity constitution intelligence wisdom charisma].freeze
+
+  # Effective ability score = base score + racial modifier
+  def effective_ability(stat)
+    stat_key = stat.to_s
+    base = public_send(stat_key).to_i
+    racial_bonus = racial_modifiers
+                     .select { |m| m["stat"] == stat_key }
+                     .sum { |m| m["value"].to_i }
+    base + racial_bonus
+  end
+
+  def ability_mod(stat)
+    ((effective_ability(stat) - 10) / 2.0).floor
+  end
+
+  def str_mod = ability_mod(:strength)
+  def dex_mod = ability_mod(:dexterity)
+  def con_mod = ability_mod(:constitution)
+  def int_mod = ability_mod(:intelligence)
+  def wis_mod = ability_mod(:wisdom)
+  def cha_mod = ability_mod(:charisma)
+
+  def racial_modifiers
+    race ? Array(race.modifiers) : []
+  end
+
+  def size_mod
+    race ? race.size_mod : 0
+  end
+
+  def effective_speed
+    race ? "#{race.base_speed} ft." : (speed.presence || "30 ft.")
+  end
+
+  def total_level
+    character_class_levels.sum(:level)
+  end
+
+  def total_bab
+    character_class_levels.includes(:character_class).sum(&:bab_contribution)
+  end
+
+  def total_fortitude
+    character_class_levels.includes(:character_class).sum(&:fort_contribution) + con_mod
+  end
+
+  def total_reflex
+    character_class_levels.includes(:character_class).sum(&:ref_contribution) + dex_mod
+  end
+
+  def total_will
+    character_class_levels.includes(:character_class).sum(&:will_contribution) + wis_mod
+  end
+
+  def calculated_ac
+    natural_armor = racial_modifiers
+                      .select { |m| m["stat"] == "natural_armor" }
+                      .sum { |m| m["value"].to_i }
+    armor_bonus   = racial_modifiers
+                      .select { |m| m["stat"] == "armor_bonus" }
+                      .sum { |m| m["value"].to_i }
+
+    10 + dex_mod + size_mod + natural_armor + armor_bonus
+  end
+
+  # e.g., "Human Warrior 2 / Expert 1" (falls back to legacy race_class string)
+  def display_race_class
+    levels = character_class_levels.includes(:character_class).order(:id)
+    return race_class if race.blank? && levels.empty?
+
+    parts = []
+    parts << race.name if race.present?
+    parts << levels.map { |ccl| "#{ccl.name} #{ccl.level}" }.join(" / ") if levels.any?
+    parts.join(" ")
+  end
+
+  def hit_dice_summary
+    levels = character_class_levels.includes(:character_class).order(:id)
+    return "1d6" if levels.empty?
+
+    levels.map { |ccl| "#{ccl.level}d#{ccl.hit_die}" }.join(" + ")
+  end
+
+  # Syncs legacy flat columns (race_class, saves, AC, speed, attack_bonus) from Race + Class Levels
+  def recalculate_stats_from_build!(reset_hp: false)
+    return if race.blank? && character_class_levels.empty?
+
+    attrs = {
+      race_class: display_race_class,
+      speed: effective_speed,
+      armor_class: calculated_ac,
+      fort_save: total_fortitude,
+      ref_save: total_reflex,
+      will_save: total_will,
+      attack_bonus: format("%+d", total_bab + str_mod + size_mod)
+    }
+
+    if reset_hp && character_class_levels.any?
+      # D&D 3.5e NPC average HP per HD: max at 1st HD, average (rounded down/standard) after, + Con mod per HD
+      levels = character_class_levels.includes(:character_class).order(:id).to_a
+      first_hd = levels.first.hit_die
+      total_hd = levels.sum(&:level)
+      remaining_hd_hp = levels.each_with_index.sum do |ccl, idx|
+        hd_count = idx.zero? ? (ccl.level - 1) : ccl.level
+        avg_per_die = (ccl.hit_die / 2.0).ceil
+        hd_count * avg_per_die
+      end
+      computed_hp = [ first_hd + remaining_hd_hp + (total_hd * con_mod), total_hd ].max
+      attrs[:max_hp] = computed_hp
+      attrs[:current_hp] = computed_hp
+    end
+
+    update!(attrs)
+  end
 
   validates :name, presence: true
   validates :role_name, presence: true

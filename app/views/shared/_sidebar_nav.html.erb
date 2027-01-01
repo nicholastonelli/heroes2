@@ -116,7 +116,7 @@
         </details>
       </li>
       <%# Rulebook & Gear %>
-      <% rulebook_open = %w[items special_abilities feats slot_types].include?(controller_name) || current_page?(new_character_path) %>
+      <% rulebook_open = %w[items character_classes races special_abilities feats slot_types].include?(controller_name) || current_page?(new_character_path) %>
       <li>
         <details <%= "open" if rulebook_open %> class="group">
           <summary class="flex items-center justify-between text-xs/6 font-semibold text-gray-400 hover:text-white cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">

@@ -1,8 +1,7 @@
 class NpcsController < ApplicationController
-  before_action :set_npc, only: [ :show, :update, :edit, :destroy, :assign, :adjust_hp ]
+  before_action :set_npc, only: [ :show, :update, :edit, :destroy, :assign, :adjust_hp, :add_class_level, :remove_class_level ]
   before_action :set_character
   before_action :authorize_character_management!, except: [ :index, :show ]
-
 
   def index
     scope = @character.present? ? @character.npcs : Npc.all
@@ -72,10 +71,26 @@ class NpcsController < ApplicationController
       attrs.delete(col) if attrs[col].blank?
     end
 
+    starting_class_id = params[:starting_class_id].presence
+    starting_level    = [ params[:starting_level].to_i, 1 ].max
+
     created = []
     Npc.transaction do
       generated_names.each do |record_name|
-        created << Npc.create!(attrs.merge("name" => record_name))
+        npc = Npc.create!(attrs.merge("name" => record_name))
+
+        if starting_class_id.present?
+          npc.character_class_levels.create!(
+            character_class_id: starting_class_id,
+            level: starting_level
+          )
+        end
+
+        if npc.race.present? || npc.character_class_levels.any?
+          npc.recalculate_stats_from_build!(reset_hp: attrs["max_hp"].blank?)
+        end
+
+        created << npc
       end
     end
 
@@ -110,6 +125,9 @@ class NpcsController < ApplicationController
 
   def update
     @npc.update!(npc_params)
+    if @npc.race.present? || @npc.character_class_levels.any?
+      @npc.recalculate_stats_from_build!(reset_hp: params[:recalculate_hp] == "1")
+    end
     respond_to do |format|
       format.turbo_stream do
         if @character.present? && request.referer.to_s.exclude?(npc_path(@npc)) && request.referer.to_s.exclude?(edit_npc_path(@npc))
@@ -184,6 +202,32 @@ class NpcsController < ApplicationController
     end
   end
 
+  def add_class_level
+    class_id = params[:character_class_id]
+    levels_to_add = [ params[:levels].to_i, 1 ].max
+
+    ccl = @npc.character_class_levels.find_or_initialize_by(character_class_id: class_id)
+    new_level = (ccl.persisted? ? ccl.level : 0) + levels_to_add
+    ccl.update!(level: [ new_level, 20 ].min)
+
+    @npc.recalculate_stats_from_build!(reset_hp: true)
+    redirect_to npc_path(@npc), notice: "#{@npc.name} advanced to #{@npc.display_race_class}!"
+  rescue ActiveRecord::RecordInvalid => e
+    redirect_to npc_path(@npc), alert: e.record.errors.full_messages.to_sentence
+  end
+
+  def remove_class_level
+    ccl = @npc.character_class_levels.find(params[:class_level_id])
+    if ccl.level > 1 && params[:remove_all] != "1"
+      ccl.update!(level: ccl.level - 1)
+    else
+      ccl.destroy!
+    end
+
+    @npc.recalculate_stats_from_build!(reset_hp: true)
+    redirect_to npc_path(@npc), notice: "Updated class levels for #{@npc.name}."
+  end
+
   def adjust_hp
     @npc.adjust_hp!(params[:delta].to_i)
 
@@ -196,7 +240,7 @@ class NpcsController < ApplicationController
   private
 
   def set_npc
-    @npc = Npc.includes(:character, :vehicle, :vehicle_weapon).find(params[:id])
+    @npc = Npc.includes(:character, :vehicle, :vehicle_weapon, :race, character_class_levels: :character_class).find(params[:id])
   end
 
   def set_character
@@ -206,6 +250,13 @@ class NpcsController < ApplicationController
       else
         @npc&.character
       end
+  end
+
+  def load_build_options
+    @characters = Character.order(:name)
+    @vehicles = Vehicle.includes(:character).order(:name)
+    @grouped_races = Race.grouped_by_source
+    @character_classes = CharacterClass.order(:category, :name)
   end
 
   def authorize_character_management!
@@ -236,7 +287,8 @@ class NpcsController < ApplicationController
 
   def npc_params
     params.require(:npc).permit(
-      :name, :role_name, :category, :race_class, :daily_wage_gp,
+      :name, :role_name, :category, :race_id, :race_class, :daily_wage_gp,
+      :strength, :dexterity, :constitution, :intelligence, :wisdom, :charisma,
       :max_hp, :current_hp, :armor_class, :attack_bonus, :weapon_damage,
       :fort_save, :ref_save, :will_save, :speed, :assignment_status,
       :vehicle_id, :vehicle_weapon_id, :skill_summary, :notes

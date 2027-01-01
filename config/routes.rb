@@ -35,7 +35,17 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :npcs, only: [ :index, :new, :create, :show, :edit, :update, :destroy ]
+  resources :npcs do
+    member do
+      patch :assign
+      patch :adjust_hp
+      post :add_class_level
+      delete :remove_class_level
+    end
+    collection do
+      post :pay_wages
+    end
+  end
 
   resources :vehicles, concerns: :vehicle_subresources do
     collection do

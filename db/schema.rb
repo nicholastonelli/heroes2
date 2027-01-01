@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_232713) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -28,15 +28,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
 
   create_table "character_class_levels", force: :cascade do |t|
     t.integer "character_class_id", null: false
-    t.integer "character_id", null: false
     t.json "choices", default: [], null: false
     t.datetime "created_at", null: false
     t.integer "level", default: 1, null: false
     t.string "notes"
+    t.integer "owner_id", null: false
+    t.string "owner_type", null: false
     t.datetime "updated_at", null: false
     t.index ["character_class_id"], name: "index_character_class_levels_on_character_class_id"
-    t.index ["character_id", "character_class_id"], name: "index_char_class_levels_on_char_and_class", unique: true
-    t.index ["character_id"], name: "index_character_class_levels_on_character_id"
+    t.index ["owner_type", "owner_id", "character_class_id"], name: "index_char_class_levels_on_owner_and_class", unique: true
+    t.index ["owner_type", "owner_id"], name: "index_character_class_levels_on_owner"
   end
 
   create_table "character_classes", force: :cascade do |t|
@@ -180,24 +181,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
     t.string "attack_bonus", default: "+1"
     t.string "category", default: "Sailors & Deckhands"
     t.integer "character_id"
+    t.integer "charisma", default: 10, null: false
+    t.integer "constitution", default: 10, null: false
     t.datetime "created_at", null: false
     t.integer "current_hp", default: 6, null: false
     t.decimal "daily_wage_gp", precision: 8, scale: 2, default: "0.3"
+    t.integer "dexterity", default: 10, null: false
     t.integer "fort_save", default: 2, null: false
+    t.integer "intelligence", default: 10, null: false
     t.integer "max_hp", default: 6, null: false
     t.string "name", null: false
     t.text "notes"
     t.string "race_class", default: "Human Commoner 1"
+    t.integer "race_id"
     t.integer "ref_save", default: 1, null: false
     t.string "role_name", default: "Able Seaman", null: false
+    t.json "skill_ranks", default: {}, null: false
     t.string "skill_summary"
     t.string "speed", default: "30 ft."
+    t.integer "strength", default: 10, null: false
     t.datetime "updated_at", null: false
     t.integer "vehicle_id"
     t.integer "vehicle_weapon_id"
     t.string "weapon_damage", default: "1d6"
     t.integer "will_save", default: 0, null: false
+    t.integer "wisdom", default: 10, null: false
     t.index ["character_id"], name: "index_npcs_on_character_id"
+    t.index ["race_id"], name: "index_npcs_on_race_id"
     t.index ["vehicle_id"], name: "index_npcs_on_vehicle_id"
     t.index ["vehicle_weapon_id"], name: "index_npcs_on_vehicle_weapon_id"
   end
@@ -215,9 +225,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
     t.json "modifiers", default: [], null: false
     t.string "name", null: false
     t.string "size", default: "Medium", null: false
+    t.string "source_book", default: "Player's Handbook", null: false
     t.datetime "updated_at", null: false
     t.index ["key"], name: "index_races_on_key", unique: true
     t.index ["name"], name: "index_races_on_name", unique: true
+    t.index ["source_book"], name: "index_races_on_source_book"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -327,7 +339,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
   add_foreign_key "character_assets", "characters"
   add_foreign_key "character_assets", "vehicles"
   add_foreign_key "character_class_levels", "character_classes"
-  add_foreign_key "character_class_levels", "characters"
   add_foreign_key "character_feats", "characters"
   add_foreign_key "character_feats", "feats"
   add_foreign_key "character_item_special_abilities", "character_items"
@@ -344,6 +355,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_155053) do
   add_foreign_key "loadout_slots", "slot_types"
   add_foreign_key "loadouts", "characters"
   add_foreign_key "npcs", "characters"
+  add_foreign_key "npcs", "races"
   add_foreign_key "npcs", "vehicle_weapons", on_delete: :nullify
   add_foreign_key "npcs", "vehicles"
   add_foreign_key "sessions", "users"

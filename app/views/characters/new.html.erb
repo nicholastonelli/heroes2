@@ -1,7 +1,362 @@
-<div class="mx-auto md:w-2/3 w-full">
-  <h1 class="font-bold text-4xl">New character</h1>
+<%# app/views/characters/new.html.erb %>
+<% content_for :title, "Create New Character" %>
 
-  <%= render "form", character: @character %>
+<%
+  races_json = @races.each_with_object({}) do |r, hash|
+    hash[r.id] = {
+      id: r.id, name: r.name, key: r.key, size: r.size,
+      creature_type: r.creature_type, base_speed: r.base_speed,
+      size_mod: r.size_mod, favored_class: r.favored_class,
+      modifiers: Array(r.modifiers)
+    }
+  end
 
-  <%= link_to "Back to characters", characters_path, class: "ml-2 rounded-lg py-3 px-5 bg-gray-100 inline-block font-medium" %>
+  grouped_races = @races
+    .sort_by { |r| [r.source_book == "Player's Handbook" ? 0 : 1, r.source_book.to_s, r.name] }
+    .group_by(&:source_book)
+    .transform_values do |list|
+      list.map { |r| [r.level_adjustment.to_i.positive? ? "#{r.name} (+#{r.level_adjustment} LA)" : r.name, r.id] }
+    end
+
+  classes_json = @base_classes.each_with_object({}) do |cc, hash|
+    hash[cc.id] = {
+      id: cc.id, name: cc.name, key: cc.key, hit_die: cc.hit_die,
+      bab_progression: cc.bab_progression, fort_progression: cc.fort_progression,
+      ref_progression: cc.ref_progression, will_progression: cc.will_progression,
+      skill_points_per_level: cc.skill_points_per_level,
+      class_skills: Array(cc.class_skills),
+      features: Array(cc.features)
+    }
+  end
+
+  creator_skills = [
+    ["appraise", "Appraise", "intelligence"], ["balance", "Balance", "dexterity"],
+    ["bluff", "Bluff", "charisma"], ["climb", "Climb", "strength"],
+    ["concentration", "Concentration", "constitution"], ["craft", "Craft", "intelligence"],
+    ["decipher_script", "Decipher Script", "intelligence"], ["diplomacy", "Diplomacy", "charisma"],
+    ["disable_device", "Disable Device", "intelligence"], ["disguise", "Disguise", "charisma"],
+    ["escape_artist", "Escape Artist", "dexterity"], ["forgery", "Forgery", "intelligence"],
+    ["gather_information", "Gather Information", "charisma"], ["handle_animal", "Handle Animal", "charisma"],
+    ["heal", "Heal", "wisdom"], ["hide", "Hide", "dexterity"],
+    ["intimidate", "Intimidate", "charisma"], ["jump", "Jump", "strength"],
+    ["knowledge_arcana", "Knowledge (Arcana)", "intelligence"],
+    ["knowledge_dungeoneering", "Knowledge (Dungeoneering)", "intelligence"],
+    ["knowledge_history", "Knowledge (History)", "intelligence"],
+    ["knowledge_local", "Knowledge (Local)", "intelligence"],
+    ["knowledge_nature", "Knowledge (Nature)", "intelligence"],
+    ["knowledge_religion", "Knowledge (Religion)", "intelligence"],
+    ["knowledge_planes", "Knowledge (The Planes)", "intelligence"],
+    ["listen", "Listen", "wisdom"], ["move_silently", "Move Silently", "dexterity"],
+    ["open_lock", "Open Lock", "dexterity"], ["perform", "Perform", "charisma"],
+    ["profession", "Profession", "wisdom"], ["ride", "Ride", "dexterity"],
+    ["search", "Search", "intelligence"], ["sense_motive", "Sense Motive", "wisdom"],
+    ["sleight_of_hand", "Sleight of Hand", "dexterity"], ["spellcraft", "Spellcraft", "intelligence"],
+    ["spot", "Spot", "wisdom"], ["survival", "Survival", "wisdom"],
+    ["swim", "Swim", "strength"], ["tumble", "Tumble", "dexterity"],
+    ["use_magic_device", "Use Magic Device", "charisma"], ["use_rope", "Use Rope", "dexterity"]
+  ]
+%>
+
+<div data-controller="character-creator"
+     data-character-creator-races-value="<%= races_json.to_json %>"
+     data-character-creator-classes-value="<%= classes_json.to_json %>"
+     class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+  <% if flash[:alert].present? %>
+    <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm font-medium text-red-800">
+      <%= flash[:alert] %>
+    </div>
+  <% end %>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="block text-[10px] font-bold uppercase tracking-widest text-amber-600">
+        D&amp;D 3.5e Character Creator
+      </span>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900">Create a New Hero</h1>
+    </div>
+    <%= link_to "← Back to Characters", characters_path, class: "text-xs font-semibold text-gray-600 hover:text-gray-900 underline" %>
+  </div>
+
+  <%# Step Navigation Tabs %>
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+    <% [
+      [1, "1. Race & Name"],
+      [2, "2. Class (Lv 1)"],
+      [3, "3. Ability Scores"],
+      [4, "4. Skills & Feats"],
+      [5, "5. Gold & Finish"]
+    ].each do |step_num, step_label| %>
+      <button type="button"
+              data-character-creator-target="stepTab"
+              data-step="<%= step_num %>"
+              data-action="click->character-creator#goToStep"
+              class="rounded-md border border-gray-300 px-3 py-2 text-xs font-bold uppercase tracking-wider text-left transition-colors cursor-pointer">
+        <%= step_label %>
+      </button>
+    <% end %>
+  </div>
+  <%= form_with model: @character, class: "grid grid-cols-1 lg:grid-cols-3 gap-6 items-start" do |f| %>
+    <%# Left 2 Columns: Wizard Steps %>
+    <div class="lg:col-span-2 border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm">
+      <%# STEP 1: Name & Race %>
+      <div data-character-creator-target="stepPanel" data-step="1" class="p-5 space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
+          Step 1: Character Name &amp; Race
+        </h2>
+
+        <div class="space-y-1">
+          <%= f.label :name, "Character Name", class: "block text-xs font-bold uppercase tracking-wider text-gray-700" %>
+          <%= f.text_field :name,
+                           required: true,
+                           placeholder: "e.g., Kaelen Vance",
+                           data: { character_creator_target: "nameInput", action: "input->character-creator#recalculate" },
+                           class: "w-full rounded border-gray-300 text-sm py-2 px-3 bg-white text-gray-900" %>
+        </div>
+
+        <div class="space-y-1">
+          <%= f.label :race_id, "Select Race", class: "block text-xs font-bold uppercase tracking-wider text-gray-700" %>
+          <%= f.select :race_id,
+                       grouped_options_for_select(grouped_races, @character.race_id),
+                       { prompt: "-- Choose a Race --" },
+                       required: true,
+                       data: { character_creator_target: "raceSelect", action: "change->character-creator#recalculate" },
+                       class: "w-full rounded border-gray-300 text-sm py-2 px-3 bg-white text-gray-900 font-semibold" %>
+        </div>
+      </div>
+
+      <%# STEP 2: Starting Class %>
+      <div data-character-creator-target="stepPanel" data-step="2" class="hidden p-5 space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
+          Step 2: Starting Class (Level 1)
+        </h2>
+
+        <div class="space-y-1">
+          <label for="starting_class_id" class="block text-xs font-bold uppercase tracking-wider text-gray-700">
+            Select 1st-Level Base Class
+          </label>
+          <%= select_tag :starting_class_id,
+                         options_from_collection_for_select(@base_classes, :id, :name),
+                         prompt: "-- Choose a Starting Class --",
+                         required: true,
+                         data: { character_creator_target: "classSelect", action: "change->character-creator#recalculate" },
+                         class: "w-full rounded border-gray-300 text-sm py-2 px-3 bg-white text-gray-900 font-semibold" %>
+        </div>
+      </div>
+
+      <%# STEP 3: Ability Scores (Point Buy or 4d6 Drop Lowest) %>
+      <div data-character-creator-target="stepPanel" data-step="3" class="hidden p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2">
+          <h2 class="text-base font-bold uppercase tracking-wider text-gray-900">
+            Step 3: Ability Scores
+          </h2>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select data-character-creator-target="pointBuyBudget"
+                    data-action="change->character-creator#recalculate"
+                    class="rounded border-gray-300 text-xs py-1 px-2 bg-white text-gray-900">
+              <option value="25">25-Pt Buy (Standard)</option>
+              <option value="28" selected>28-Pt Buy (Heroic)</option>
+              <option value="32">32-Pt Buy (High-Powered)</option>
+            </select>
+            <span data-character-creator-target="pointsRemaining" class="font-mono text-xs font-bold text-emerald-700"></span>
+            <button type="button"
+                    data-action="click->character-creator#rollAbilities"
+                    class="rounded bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-500 cursor-pointer">
+              🎲 Roll 4d6
+            </button>
+            <button type="button"
+                    data-action="click->character-creator#resetPointBuy"
+                    class="rounded bg-gray-200 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-300 cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <% [
+            [:strength, "Strength (Str)"], [:dexterity, "Dexterity (Dex)"],
+            [:constitution, "Constitution (Con)"], [:intelligence, "Intelligence (Int)"],
+            [:wisdom, "Wisdom (Wis)"], [:charisma, "Charisma (Cha)"]
+          ].each do |attr, label| %>
+            <div class="rounded border border-gray-300 bg-gray-50 p-3 space-y-1.5">
+              <label class="block text-xs font-bold text-gray-700"><%= label %></label>
+              <%= f.number_field attr,
+                                 min: 3, max: 20,
+                                 data: {
+                                   character_creator_target: "abilityInput",
+                                   stat: attr.to_s,
+                                   action: "input->character-creator#recalculate"
+                                 },
+                                 class: "w-full rounded border-gray-300 text-sm font-mono font-bold py-1 px-2 bg-white text-gray-900" %>
+              <div class="flex items-center justify-between text-xs text-gray-600 pt-0.5">
+                <span>Final: <strong data-character-creator-target="abilityFinal" data-stat="<%= attr %>" class="font-mono text-gray-900">10</strong></span>
+                <span>Mod: <strong data-character-creator-target="abilityMod" data-stat="<%= attr %>" class="font-mono text-indigo-700">+0</strong></span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+      <%# STEP 4: Skills & Starting Feats %>
+      <div data-character-creator-target="stepPanel" data-step="4" class="hidden p-5 space-y-5">
+        <div class="space-y-3">
+          <h2 class="text-base font-bold uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
+            Step 4A: Starting Feats
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <%= select_tag "starting_feats[][feat_id]",
+                           grouped_options_for_select(@feats.group_by(&:category).transform_values { |list| list.map { |ft| [ft.name, ft.id] } }),
+                           prompt: "1st-Level Feat...",
+                           class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
+            <%= text_field_tag "starting_feats[][notes]", nil,
+                               placeholder: "Notes (e.g., Weapon Focus: Longsword)",
+                               class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
+          </div>
+
+          <div data-character-creator-target="humanBonusFeatSlot" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-dashed border-gray-300">
+            <%= select_tag "starting_feats[][feat_id]",
+                           grouped_options_for_select(@feats.group_by(&:category).transform_values { |list| list.map { |ft| [ft.name, ft.id] } }),
+                           prompt: "Human Bonus Feat...",
+                           class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-amber-50 text-gray-900" %>
+            <%= text_field_tag "starting_feats[][notes]", nil,
+                               placeholder: "Human bonus feat notes...",
+                               class: "rounded border-gray-300 text-xs py-1.5 px-2 bg-white text-gray-900" %>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2">
+            <h2 class="text-base font-bold uppercase tracking-wider text-gray-900">
+              Step 4B: Level 1 Skill Ranks
+            </h2>
+            <span data-character-creator-target="skillPointsRemaining" class="font-mono text-xs font-bold text-emerald-700"></span>
+          </div>
+          <p class="text-[11px] text-gray-500">
+            Green rows are <strong>Class Skills</strong> (1 pt/rank, max 4). Other skills are <strong>Cross-Class</strong> (2 pts/rank, max 2).
+          </p>
+
+          <div class="max-h-72 overflow-y-auto border border-gray-200 rounded divide-y divide-gray-200">
+            <% creator_skills.each do |skill_key, skill_label, ability_stat| %>
+              <div data-character-creator-target="skillRow"
+                   data-skill-key="<%= skill_key %>"
+                   data-skill-label="<%= skill_label %>"
+                   data-ability="<%= ability_stat %>"
+                   class="px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-gray-900"><%= skill_label %></span>
+                  <span data-class-skill-badge class="hidden rounded bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                    Class
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input type="number"
+                         name="character[skill_ranks][<%= skill_key %>]"
+                         value="0"
+                         min="0"
+                         max="4"
+                         data-action="input->character-creator#recalculate"
+                         class="w-14 rounded border-gray-300 text-xs font-mono py-0.5 px-1.5 bg-white text-gray-900">
+                  <span data-skill-total class="w-10 text-right font-mono font-bold text-gray-800">+0</span>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <%# STEP 5: Starting Gold & Final Review %>
+      <div data-character-creator-target="stepPanel" data-step="5" class="hidden p-5 space-y-4">
+        <h2 class="text-base font-bold uppercase tracking-wider text-gray-900 border-b border-gray-200 pb-2">
+          Step 5: Starting Wealth &amp; Finalize
+        </h2>
+
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="space-y-1">
+            <%= f.label :gold, "Starting Gold (gp)", class: "block text-xs font-bold uppercase tracking-wider text-gray-700" %>
+            <%= f.number_field :gold,
+                               step: "0.01", min: 0,
+                               data: { character_creator_target: "goldInput" },
+                               class: "w-36 rounded border-gray-300 text-sm font-mono font-bold py-1.5 px-3 bg-white text-gray-900" %>
+          </div>
+          <button type="button"
+                  data-action="click->character-creator#rollStartingGold"
+                  class="rounded bg-amber-600 px-3 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-amber-500 cursor-pointer">
+            🎲 Roll Class Starting Gold
+          </button>
+        </div>
+
+        <p class="text-xs text-gray-600">
+          Review your live stat block on the right. Once created, you can buy gear from the Rulebook catalog, equip weapons, and customize loadouts on your character sheet.
+        </p>
+      </div>
+
+      <%# Bottom Wizard Navigation Footer %>
+      <div class="px-5 py-3.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
+        <button type="button"
+                data-character-creator-target="prevBtn"
+                data-action="click->character-creator#prevStep"
+                class="hidden rounded bg-gray-200 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gray-800 hover:bg-gray-300 cursor-pointer">
+          ← Previous
+        </button>
+
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button"
+                  data-character-creator-target="nextBtn"
+                  data-action="click->character-creator#nextStep"
+                  class="rounded bg-gray-900 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-gray-800 cursor-pointer">
+            Next Step →
+          </button>
+
+          <%= f.submit "Create Character",
+                       data: { character_creator_target: "submitBtn" },
+                       class: "hidden rounded bg-emerald-600 px-5 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-emerald-500 cursor-pointer" %>
+        </div>
+      </div>
+    </div>
+
+    <%# Right Column: Sticky Live Character Card Preview %>
+    <div class="lg:col-span-1 border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm sticky top-6">
+      <div class="bg-gray-900 text-white px-4 py-3">
+        <span class="block text-[10px] font-bold uppercase tracking-widest text-amber-300">Live Stat Block Preview</span>
+        <h2 data-character-creator-target="previewName" class="text-lg font-bold truncate">Unnamed Hero</h2>
+        <p data-character-creator-target="previewRaceClass" class="text-xs text-gray-300">Medium Humanoid &bull; No Class Selected</p>
+      </div>
+
+      <div class="p-4 divide-y divide-gray-200 text-xs">
+        <div class="py-2 flex justify-between">
+          <span class="font-bold text-gray-600">Hit Points:</span>
+          <span data-character-creator-target="previewHp" class="font-mono font-bold text-gray-900">1d8 +0 (8 HP)</span>
+        </div>
+        <div class="py-2 flex justify-between">
+          <span class="font-bold text-gray-600">Armor Class:</span>
+          <span data-character-creator-target="previewAc" class="font-mono text-gray-900">10, touch 10, flat-footed 10</span>
+        </div>
+        <div class="py-2 flex justify-between">
+          <span class="font-bold text-gray-600">Speed:</span>
+          <span data-character-creator-target="previewSpeed" class="font-mono text-gray-900">30 ft.</span>
+        </div>
+        <div class="py-2 flex justify-between">
+          <span class="font-bold text-gray-600">Base Attack Bonus:</span>
+          <span data-character-creator-target="previewBab" class="font-mono text-gray-900">+0</span>
+        </div>
+        <div class="py-2 flex justify-between">
+          <span class="font-bold text-gray-600">Saving Throws:</span>
+          <span data-character-creator-target="previewSaves" class="font-mono text-gray-900">Fort +0, Ref +0, Will +0</span>
+        </div>
+        <div class="py-2 space-y-1">
+          <span class="block font-bold text-gray-600">Abilities:</span>
+          <span data-character-creator-target="previewAbilities" class="block font-mono text-gray-900">Str 10, Dex 10, Con 10, Int 10, Wis 10, Cha 10</span>
+        </div>
+        <div class="py-2 space-y-1">
+          <span class="block font-bold text-gray-600">Racial &amp; Class Features:</span>
+          <span data-character-creator-target="previewTraits" class="block text-gray-800">Select a race and class to preview features</span>
+        </div>
+        <div class="py-2 space-y-1">
+          <span class="block font-bold text-gray-600">Trained Skills:</span>
+          <span data-character-creator-target="previewSkills" class="block text-gray-800">No skill ranks allocated yet</span>
+        </div>
+      </div>
+    </div>
+  <% end %>
 </div>

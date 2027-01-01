@@ -1,9 +1,12 @@
 class CharacterClassLevel < ApplicationRecord
-  belongs_to :character
+  belongs_to :owner, polymorphic: true
   belongs_to :character_class
 
   validates :level, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 20 }
-  validates :character_class_id, uniqueness: { scope: :character_id, message: "is already assigned to this character" }
+  validates :character_class_id, uniqueness: {
+    scope: [ :owner_type, :owner_id ],
+    message: "is already assigned"
+  }
 
   delegate :name, :key, :category, :hit_die, to: :character_class
 

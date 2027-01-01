@@ -446,9 +446,9 @@ end
 
 puts "Character Classes seeded: #{CharacterClass.count}"
 
-# ==========================================
-# ASSIGN STARTING CLASS LEVELS TO PHEARON & AVERY
-# ==========================================
+# =====================================
+# ASSIGN STARTING CLASS LEVELS TO CREW
+# =====================================
 
 if (phearon = Character.find_by(name: "Phearon"))
   phearon_classes = [

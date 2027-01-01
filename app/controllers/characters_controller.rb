@@ -14,7 +14,12 @@ class CharactersController < ApplicationController
 
   # GET /characters/new
   def new
-    @character = Character.new
+    @character    = Character.new(
+      strength: 10, dexterity: 10, constitution: 10,
+      intelligence: 10, wisdom: 10, charisma: 10,
+      level: 1, gold: 100
+    )
+    load_creator_catalogs
   end
 
   # GET /characters/1/edit
@@ -24,16 +29,59 @@ class CharactersController < ApplicationController
   # POST /characters or /characters.json
   def create
     @character = Character.new(character_params)
+    @character.user = Current.user if @character.respond_to?(:user=) && defined?(Current) && Current.user
+    @character.level = 1
 
-    respond_to do |format|
-      if @character.save
-        format.html { redirect_to @character, notice: "Character was successfully created." }
-        format.json { render :show, status: :created, location: @character }
-      else
-        format.html { render :new, status: :unprocessable_entity }
-        format.json { render json: @character.errors, status: :unprocessable_entity }
+    # Parse skill_ranks hash from wizard form
+    raw_ranks = params.dig(:character, :skill_ranks)&.to_unsafe_h || {}
+    @character.skill_ranks = raw_ranks.each_with_object({}) do |(k, v), acc|
+      ranks = v.to_i
+      acc[k.to_s] = ranks if ranks > 0
+    end
+
+    chosen_class = CharacterClass.find_by(id: params[:starting_class_id])
+
+    ActiveRecord::Base.transaction do
+      # Set 1st-level max Hit Die + Con modifier (min 1) if health wasn't manually overridden
+      if chosen_class && @character.health.blank?
+        racial_con = Array(@character.race&.modifiers).select { |m| m["stat"] == "constitution" }.sum { |m| m["value"].to_i }
+        total_con  = @character.constitution.to_i + racial_con
+        con_mod    = (total_con - 10) / 2
+        @character.health = [ chosen_class.hit_die + con_mod, 1 ].max
+      end
+
+      @character.save!
+
+      if chosen_class
+        @character.character_class_levels.create!(
+          character_class: chosen_class,
+          level: 1,
+          notes: "Starting class"
+        )
+      end
+
+      # Ensure every SlotType exists on the new character
+      SlotType.find_each do |st|
+        @character.character_slots.find_or_create_by!(slot_type: st)
+      end
+
+      # Attach selected starting feats
+      Array(params[:starting_feats]).each do |entry|
+        feat_id = entry[:feat_id].presence
+        next unless feat_id
+
+        @character.character_feats.create!(
+          feat_id: feat_id,
+          notes: entry[:notes].presence
+        )
       end
     end
+
+    redirect_to @character, notice: "#{@character.name} has been created!"
+  rescue ActiveRecord::RecordInvalid => e
+    load_creator_catalogs
+    flash.now[:alert] = e.record.errors.full_messages.to_sentence
+    render :new, status: :unprocessable_entity
   end
 
   # PATCH/PUT /characters/1 or /characters/1.json
@@ -78,6 +126,13 @@ class CharactersController < ApplicationController
   end
 
   private
+
+  def load_creator_catalogs
+      @races        = Race.order(:name)
+      @base_classes = CharacterClass.where(category: "Base").order(:name)
+      @feats        = Feat.order(:category, :name)
+  end
+
     # Use callbacks to share common setup or constraints between actions.
     def set_character
       @character = Character.find(params.expect(:id))
