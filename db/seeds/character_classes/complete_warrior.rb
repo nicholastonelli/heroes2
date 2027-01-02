@@ -1,0 +1,911 @@
+# db/seeds/character_classes/complete_warrior.rb
+complete_warrior_classes = [
+  {
+    name: "Hexblade",
+    key: "hexblade",
+    category: "Base",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[
+      bluff concentration craft diplomacy intimidate knowledge_arcana profession ride spellcraft
+    ],
+    prerequisites: nil,
+    description: "Grim martial warrior who inflicts Hexblade's Curses upon foes, adds Charisma to saves against spells (Arcane Resistance), gains Mettle, summons a Dark Companion/Familiar, and casts 1st- to 4th-level arcane spells.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Hexblade's Curse (1/day)", "name" => "Hexblade's Curse (1/day)" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Arcane Resistance (+Cha to saves vs spells)", "name" => "Arcane Resistance" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Mettle", "name" => "Mettle" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Summon Familiar & Arcane Spells (Cha)", "name" => "Summon Familiar & Arcane Spells" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Hexblade's Curse (2/day) & Bonus Feat", "name" => "Hexblade's Curse (2/day) & Bonus Feat" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Greater Hexblade's Curse (-4 penalty)", "name" => "Greater Hexblade's Curse" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Hexblade's Curse (3/day)", "name" => "Hexblade's Curse (3/day)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Bonus Feat", "name" => "Bonus Feat" },
+      { "level" => 12, "stat" => "specAbil", "value" => "Aura of Unluck (1/day, 20% miss chance)", "name" => "Aura of Unluck (1/day)" },
+      { "level" => 13, "stat" => "specAbil", "value" => "Hexblade's Curse (4/day)", "name" => "Hexblade's Curse (4/day)" },
+      { "level" => 15, "stat" => "specAbil", "value" => "Bonus Feat", "name" => "Bonus Feat" },
+      { "level" => 16, "stat" => "specAbil", "value" => "Aura of Unluck (2/day)", "name" => "Aura of Unluck (2/day)" },
+      { "level" => 17, "stat" => "specAbil", "value" => "Hexblade's Curse (5/day)", "name" => "Hexblade's Curse (5/day)" },
+      { "level" => 19, "stat" => "specAbil", "value" => "Dire Hexblade's Curse (-6 penalty)", "name" => "Dire Hexblade's Curse" },
+      { "level" => 20, "stat" => "specAbil", "value" => "Aura of Unluck (3/day) & Bonus Feat", "name" => "Aura of Unluck (3/day) & Bonus Feat" }
+    ]
+  },
+  {
+    name: "Samurai",
+    key: "samurai",
+    category: "Base",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[
+      concentration craft diplomacy intimidate knowledge_history knowledge_nobility ride sense_motive
+    ],
+    prerequisites: nil,
+    description: "Honorable warrior trained in Daisho Proficiency (katana and wakizashi), Two Swords as One, Kiai Smite, Iaijutsu Master, and Frightful Presence.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Daisho Proficiency (Katana & Wakizashi)", "name" => "Daisho Proficiency" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Two Swords as One (Two-Weapon Fighting)", "name" => "Two Swords as One" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Kiai Smite (1/day)", "name" => "Kiai Smite (1/day)" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Iaijutsu Master (Quick Draw with Daisho)", "name" => "Iaijutsu Master" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Staredown (+4 Intimidate)", "name" => "Staredown" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Kiai Smite (2/day)", "name" => "Kiai Smite (2/day)" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Improved Two Swords as One", "name" => "Improved Two Swords as One" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Mass Staredown (30-ft. AoE demoralize)", "name" => "Mass Staredown" },
+      { "level" => 11, "stat" => "specAbil", "value" => "Kiai Smite (3/day)", "name" => "Kiai Smite (3/day)" },
+      { "level" => 14, "stat" => "specAbil", "value" => "Improved Staredown (demoralize as move action)", "name" => "Improved Staredown" },
+      { "level" => 15, "stat" => "specAbil", "value" => "Kiai Smite (4/day)", "name" => "Kiai Smite (4/day)" },
+      { "level" => 16, "stat" => "specAbil", "value" => "Greater Two Swords as One", "name" => "Greater Two Swords as One" },
+      { "level" => 19, "stat" => "specAbil", "value" => "Kiai Smite (5/day)", "name" => "Kiai Smite (5/day)" },
+      { "level" => 20, "stat" => "specAbil", "value" => "Frightful Presence", "name" => "Frightful Presence" }
+    ]
+  },
+  {
+    name: "Swashbuckler",
+    key: "swashbuckler",
+    category: "Base",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 4,
+    class_skills: %w[
+      balance bluff climb craft diplomacy escape_artist jump profession sense_motive swim tumble use_rope
+    ],
+    prerequisites: nil,
+    description: "Dashing agile fencer who receives Weapon Finesse at 1st level, adds Intelligence to damage with finessable weapons (Insightful Strike), and gains Grace and Dodge bonuses.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Weapon Finesse (Bonus Feat)", "name" => "Weapon Finesse" },
+      { "level" => 2,  "stat" => "reflex", "type" => "competence", "value" => 1, "name" => "Grace +1" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Insightful Strike (+Int to finesse weapon damage)", "name" => "Insightful Strike" },
+      { "level" => 5,  "stat" => "armor_class", "type" => "dodge", "value" => 1, "name" => "Dodge Bonus +1" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Acrobatic Charge", "name" => "Acrobatic Charge" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Improved Flanking (+4 flanking attack)", "name" => "Improved Flanking" },
+      { "level" => 10, "stat" => "armor_class", "type" => "dodge", "value" => 1, "name" => "Dodge Bonus +2" },
+      { "level" => 11, "stat" => "reflex", "type" => "competence", "value" => 1, "name" => "Grace +2 & Lucky (1/day reroll)" },
+      { "level" => 13, "stat" => "specAbil", "value" => "Acrobatic Skill Mastery (Balance, Jump, Tumble)", "name" => "Acrobatic Skill Mastery" },
+      { "level" => 14, "stat" => "specAbil", "value" => "Weakening Critical (2 Str damage on crit)", "name" => "Weakening Critical" },
+      { "level" => 15, "stat" => "armor_class", "type" => "dodge", "value" => 1, "name" => "Dodge Bonus +3" },
+      { "level" => 17, "stat" => "specAbil", "value" => "Slippery Mind", "name" => "Slippery Mind" },
+      { "level" => 19, "stat" => "specAbil", "value" => "Wounding Critical (2 Con damage on crit)", "name" => "Wounding Critical" },
+      { "level" => 20, "stat" => "armor_class", "type" => "dodge", "value" => 1, "name" => "Dodge Bonus +4 & Grace +3" }
+    ]
+  },
+  {
+    name: "Bear Warrior",
+    key: "bear_warrior",
+    category: "Prestige",
+    hit_die: 12,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb handle_animal intimidate jump listen spot swim],
+    prerequisites: "BAB +7, Power Attack, Rage or Frenzy ability",
+    description: "Feral berserker who transforms into a black bear, brown bear, or dire bear whenever entering a rage, gaining massive Strength, Constitution, and natural attacks.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Bear Form (Black Bear: +8 Str, +2 Dex, +4 Con)", "name" => "Bear Form (Black Bear)" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Scent", "name" => "Scent" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Bear Form (Brown Bear: +16 Str, +2 Dex, +8 Con)", "name" => "Bear Form (Brown Bear)" },
+      { "level" => 7, "stat" => "specAbil", "value" => "Extra Rage (+1/day)", "name" => "Extra Rage" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Bear Form (Dire Bear: +20 Str, +2 Dex, +8 Con)", "name" => "Bear Form (Dire Bear)" }
+    ]
+  },
+  {
+    name: "Bladesinger",
+    key: "bladesinger",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[balance concentration jump knowledge_arcana perform spellcraft tumble],
+    prerequisites: "Elf or Half-Elf, BAB +5, Balance 2 ranks, Concentration 4 ranks, Perform (dance) 2 ranks, Perform (sing) 2 ranks, Tumble 2 ranks, Combat Casting, Combat Expertise, Dodge, Weapon Focus (longsword or rapier), 1st-level arcane spells",
+    description: "Elven sword-mage (5/10 arcane spellcasting) who blends swordplay and song, adding Intelligence to AC in light armor and quickening spells during full attacks.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Bladesong Style (+Int to AC in light/no armor)", "name" => "Bladesong Style" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Lesser Spellsong (cast defensively without check)", "name" => "Lesser Spellsong" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Song of Celerity (quicken 1st/2nd-level spell 1/day)", "name" => "Song of Celerity" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Greater Spellsong (cast arcane spells in light armor without ASF)", "name" => "Greater Spellsong" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Song of Fury (extra attack at -2 penalty)", "name" => "Song of Fury" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Song of Celerity (quicken up to 4th-level spell 1/day)", "name" => "Greater Song of Celerity" }
+    ]
+  },
+  {
+    name: "Cavalier",
+    key: "cavalier",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[diplomacy handle_animal intimidate knowledge_nobility profession ride],
+    prerequisites: "BAB +8, Handle Animal 4 ranks, Knowledge (nobility) 4 ranks, Ride 6 ranks, Mounted Combat, Ride-By Attack, Spirited Charge, Weapon Focus (lance)",
+    description: "Heavy cavalry champion who delivers devastating mounted charges, boosts mount speed and AC, and strikes with Deadly Charge.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Mounted Weapon Bonus +1 (Lance)", "name" => "Mounted Weapon Bonus +1 (Lance)" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Deadly Charge (1/day, x4 lance / x3 other)", "name" => "Deadly Charge (1/day)" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Ride Bonus +2 & Burst of Speed (+10 ft. mount speed)", "name" => "Ride Bonus +2 & Burst of Speed" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Courtly Knowledge (+2) & Mounted Weapon Bonus +1 (Sword)", "name" => "Courtly Knowledge & Sword Bonus +1" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Deadly Charge (2/day)", "name" => "Deadly Charge (2/day)" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Mounted Weapon Bonus +2 (Lance)", "name" => "Mounted Weapon Bonus +2 (Lance)" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Ride Bonus +4 & Full Mounted Attack", "name" => "Ride Bonus +4 & Full Mounted Attack" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Deadly Charge (3/day)", "name" => "Deadly Charge (3/day)" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Mounted Weapon Bonus +2 (Sword)", "name" => "Mounted Weapon Bonus +2 (Sword)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Unstoppable Charge (x5 lance / x4 other)", "name" => "Unstoppable Charge" }
+    ]
+  },
+    {
+    name: "Darkwood Stalker",
+    key: "darkwood_stalker",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 6,
+    class_skills: %w[
+      balance climb craft handle_animal hide jump knowledge_nature listen
+      move_silently profession ride search spot survival swim use_rope
+    ],
+    prerequisites: "Elf or Half-Elf, BAB +5, Hide 6 ranks, Knowledge (nature) 4 ranks, Move Silently 6 ranks, Survival 4 ranks, Track, Favored Enemy (orcs)",
+    description: "Elven orc-hunter who stalks forest shadows, deals extra precision damage against orcs, and moves silently through dense undergrowth.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Death of the Enemy +1d6 (vs Orcs)", "name" => "Death of the Enemy +1d6" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Sneak Attack +1d6 & Woodland Stride", "name" => "Sneak Attack +1d6 & Woodland Stride" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Trackless Step & Sprint (+10 ft. speed)", "name" => "Trackless Step & Sprint" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Death of the Enemy +2d6 (vs Orcs)", "name" => "Death of the Enemy +2d6" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Sneak Attack +2d6 & Fast Movement +10 ft.", "name" => "Sneak Attack +2d6 & Fast Movement" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Darkvision 60 ft.", "name" => "Darkvision 60 ft." },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Death of the Enemy +3d6 & Leap of the Clouds", "name" => "Death of the Enemy +3d6" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Sneak Attack +3d6 & Hide in Plain Sight (Forest)", "name" => "Sneak Attack +3d6 & Hide in Plain Sight" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Blindsense 30 ft.", "name" => "Blindsense 30 ft." },
+      { "level" => 10, "stat" => "specAbil", "value" => "Death of the Enemy +4d6 & Wildness of Heart", "name" => "Death of the Enemy +4d6" }
+    ]
+  },
+  {
+    name: "Dervish",
+    key: "dervish",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "good",
+    skill_points_per_level: 4,
+    class_skills: %w[balance climb craft escape_artist jump listen perform profession swim tumble],
+    prerequisites: "BAB +5, Combat Expertise, Dodge, Mobility, Weapon Focus (any slashing weapon), Perform (dance) 3 ranks, Tumble 3 ranks",
+    description: "Whirling blade-dancer who enters a deadly dervish dance, treats scimitars as light weapons, and gains AC and movement mastery while unarmored or in light armor.",
+    features: [
+      { "level" => 1,  "stat" => "armor_class", "type" => "untyped", "value" => 1, "name" => "AC Bonus +1" },
+      { "level" => 1,  "stat" => "specAbil", "value" => "Dervish Dance (1/day), Movement Mastery, & Slashing Blades", "name" => "Dervish Dance (1/day), Movement Mastery & Slashing Blades" },
+      { "level" => 2,  "stat" => "speed", "type" => "enhancement", "value" => 5, "name" => "Fast Movement +5 ft." },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Spring Attack (Bonus Feat)", "name" => "Spring Attack" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Dance of Death (Cleave)", "name" => "Dance of Death" },
+      { "level" => 5,  "stat" => "armor_class", "type" => "untyped", "value" => 1, "name" => "AC Bonus +2" },
+      { "level" => 5,  "stat" => "speed", "type" => "enhancement", "value" => 5, "name" => "Fast Movement +10 ft." },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Improved Reaction (+2 Initiative)", "name" => "Improved Reaction" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Elaborate Parry (+4 Fight Defensively)", "name" => "Elaborate Parry" },
+      { "level" => 8,  "stat" => "speed", "type" => "enhancement", "value" => 5, "name" => "Fast Movement +15 ft." },
+      { "level" => 9,  "stat" => "armor_class", "type" => "untyped", "value" => 1, "name" => "AC Bonus +3" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Tireless Dance", "name" => "Tireless Dance" },
+      { "level" => 10, "stat" => "specAbil", "value" => "A Thousand Cuts", "name" => "A Thousand Cuts" }
+    ]
+  },
+  {
+    name: "Drunken Master",
+    key: "drunken_master",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "three_quarters",
+    fort_progression: "good",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 4,
+    class_skills: %w[balance bluff climb craft escape_artist hide jump listen move_silently perform profession sense_motive spot swim tumble],
+    prerequisites: "Any nonlawful alignment, Tumble 8 ranks, Dodge, Great Fortitude, Improved Unarmed Strike, Evasion, Flurry of Blows",
+    description: "Unpredictable brawler who converts alcohol into temporary Strength and Constitution boosts, wields improvised weapons as monk weapons, and breathes fire.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Drink Like a Demon (+2 Str or Con per drink, -2 Int/Wis)", "name" => "Drink Like a Demon" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Stagger (charge without straight line) & Swaying Waist (+2 dodge AC vs one foe)", "name" => "Stagger & Swaying Waist" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Improvised Weapons (1d4 extra damage)", "name" => "Improvised Weapons" },
+      { "level" => 4,  "stat" => "armor_class", "type" => "untyped", "value" => 1, "name" => "AC Bonus +1 & Drunken Rage" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Lurch", "name" => "Lurch" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Drunken Embrace (Improved Grapple)", "name" => "Drunken Embrace" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "For Medicinal Purposes (convert alcohol to Cure Moderate Wounds)", "name" => "For Medicinal Purposes" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Corkscrew Rush", "name" => "Corkscrew Rush" },
+      { "level" => 9,  "stat" => "armor_class", "type" => "untyped", "value" => 1, "name" => "AC Bonus +2 & Breath of Flame (3d12 fire)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Greater Improvised Weapons (1d12 extra damage)", "name" => "Greater Improvised Weapons" }
+    ]
+  },
+
+  {
+    name: "Exotic Weapon Master",
+    key: "exotic_weapon_master",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[craft intimidate profession],
+    prerequisites: "BAB +6, Craft (weaponsmithing) 3 ranks, Exotic Weapon Proficiency, Weapon Focus (chosen exotic weapon)",
+    description: "Specialist in unusual weapons who unlocks three signature Exotic Weapon Stunts (such as Flurry of Strikes, Uncanny Blow, and Trip Attack).",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Exotic Weapon Stunt (1st)", "name" => "Exotic Weapon Stunt (1st)" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Exotic Weapon Stunt (2nd)", "name" => "Exotic Weapon Stunt (2nd)" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Exotic Weapon Stunt (3rd)", "name" => "Exotic Weapon Stunt (3rd)" }
+    ]
+  },
+  {
+    name: "Eye of Gruumsh",
+    key: "eye_of_gruumsh",
+    category: "Prestige",
+    hit_die: 12,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb intimidate jump listen ride spot survival swim],
+    prerequisites: "Orc or Half-Orc, Chaotic Evil, Patron: Gruumsh, BAB +6, Exotic Weapon Proficiency (orc double axe), Weapon Focus (orc double axe), must put out own right eye",
+    description: "Fanatical one-eyed orc warlord with Blindsight, Command the Horde, Swing Blindly (+4 Str, -4 AC during rage), and Sight of Gruumsh.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Blind-Fight (Bonus Feat) & Command the Horde", "name" => "Blind-Fight & Command the Horde" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Swing Blindly (+4 Str, -4 AC while raging)", "name" => "Swing Blindly" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Ritual Scarring (+1 natural armor)", "name" => "Ritual Scarring (+1 Natural Armor)" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Spit Active Bile (blind foe 1d4 rounds)", "name" => "Spit Active Bile" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Blindsight 5 ft.", "name" => "Blindsight 5 ft." },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Ritual Scarring (+2 natural armor)", "name" => "Ritual Scarring (+2 Natural Armor)" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Sight of Gruumsh (foresee own death, +2 morale saves)", "name" => "Sight of Gruumsh" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Blindsight 10 ft.", "name" => "Blindsight 10 ft." },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Ritual Scarring (+3 natural armor)", "name" => "Ritual Scarring (+3 Natural Armor)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Blinding Spittle (2/day)", "name" => "Blinding Spittle" }
+    ]
+  },
+  {
+    name: "Frenzied Berserker",
+    key: "frenzied_berserker",
+    category: "Prestige",
+    hit_die: 12,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb intimidate jump ride swim],
+    prerequisites: "Any nonlawful alignment, BAB +6, Cleave, Destructive Rage, Intimidating Rage, Power Attack",
+    description: "Unstoppable juggernaut who enters a terrifying Frenzy (+6/+10 Str, extra attack), multiplies Power Attack damage (Improved/Supreme Power Attack), and refuses to die while frenzied (Deathless Frenzy).",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Frenzy (1/day, +6 Str, extra attack) & Diehard", "name" => "Frenzy (1/day) & Diehard" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Supreme Cleave", "name" => "Supreme Cleave" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Frenzy (2/day)", "name" => "Frenzy (2/day)" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Deathless Frenzy (ignore lethal damage until frenzy ends)", "name" => "Deathless Frenzy" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Frenzy (3/day) & Improved Power Attack (3-for-1 two-handed)", "name" => "Frenzy (3/day) & Improved Power Attack" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Inspire Frenzy (1/day)", "name" => "Inspire Frenzy (1/day)" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Frenzy (4/day)", "name" => "Frenzy (4/day)" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Greater Frenzy (+10 Str)", "name" => "Greater Frenzy (+10 Str)" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Frenzy (5/day) & Inspire Frenzy (2/day)", "name" => "Frenzy (5/day) & Inspire Frenzy (2/day)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Supreme Power Attack (4-for-1 two-handed) & Tireless Frenzy", "name" => "Supreme Power Attack & Tireless Frenzy" }
+    ]
+  },
+  {
+    name: "Gnome Giant-Slayer",
+    key: "gnome_giant_slayer",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb craft escape_artist hide jump listen move_silently spot tumble],
+    prerequisites: "Gnome, BAB +5, Escape Artist 3 ranks, Hide 3 ranks, Move Silently 3 ranks, Tumble 3 ranks, Dodge, Mobility, Favored Enemy (giants)",
+    description: "Nimble giant-hunter who slips past massive reach attacks, climbs onto huge foes, and strikes vulnerable giant vitals.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Crafty Fighter (+4 dodge AC vs giants) & Favored Enemy (Giants) +2", "name" => "Crafty Fighter & Favored Enemy +2" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Slippery (escape giant grapples)", "name" => "Slippery" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Close Shot (no AoO firing bows at giants)", "name" => "Close Shot" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Improved Mobility (+4 AC vs giant AoOs)", "name" => "Improved Mobility" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Favored Enemy (Giants) +4", "name" => "Favored Enemy +4" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Stealthy Approach", "name" => "Stealthy Approach" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Annoying Strike (impose -2 attack on giant)", "name" => "Annoying Strike" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Opportunist (vs giants)", "name" => "Opportunist" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Favored Enemy (Giants) +6", "name" => "Favored Enemy +6" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Defensive Roll (vs giants)", "name" => "Defensive Roll" }
+    ]
+  },
+  {
+    name: "Halfling Outrider",
+    key: "halfling_outrider",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "good",
+    skill_points_per_level: 4,
+    class_skills: %w[balance climb handle_animal hide jump listen move_silently ride spot survival swim use_rope],
+    prerequisites: "Halfling, BAB +5, Listen 2 ranks, Ride 6 ranks, Spot 2 ranks, Mounted Combat, Mounted Archery",
+    description: "Elite halfling cavalry scout whose levels stack with Paladin/Druid/Ranger for mount and animal companion progression while mastering defensive riding.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Mount Progression Stack & Leap from the Saddle", "name" => "Mount Stack & Leap from the Saddle" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Defensive Riding (+2 AC) & Evasion", "name" => "Defensive Riding +2 & Evasion" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Fast Mount (+10 ft. mount speed)", "name" => "Fast Mount" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Defensive Riding (+4 AC) & Share Saves", "name" => "Defensive Riding +4 & Share Saves" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Stand on Mount & Uncanny Dodge", "name" => "Stand on Mount & Uncanny Dodge" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Defensive Riding (+6 AC) & Deflect Attack", "name" => "Defensive Riding +6 & Deflect Attack" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Ride-By Attack (Bonus Feat)", "name" => "Ride-By Attack" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Defensive Riding (+8 AC) & Share Evasion", "name" => "Defensive Riding +8 & Share Evasion" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Improved Uncanny Dodge", "name" => "Improved Uncanny Dodge" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Defensive Riding (+10 AC) & Death from Above", "name" => "Defensive Riding +10 & Death from Above" }
+    ]
+  },
+  {
+    name: "Hulking Hurler",
+    key: "hulking_hurler",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb craft intimidate jump listen spot swim],
+    prerequisites: "Large size or larger, BAB +5, Point Blank Shot, Power Attack, Throw Anything, Weapon Focus (any thrown weapon)",
+    description: "Colossal siege-thrower capable of hurling boulders, wagons, and improvised heavy loads with devastating momentum damage.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Two-Handed Hurl Trick & Catch Weapon", "name" => "Two-Handed Hurl Trick & Catch Weapon" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Really Throw Anything (throw heavy load objects)", "name" => "Really Throw Anything" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Area Attack & Overburdened Heave", "name" => "Area Attack & Overburdened Heave" }
+    ]
+  },
+  {
+    name: "Hunter of the Dead",
+    key: "hunter_of_the_dead",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[
+      concentration heal hide knowledge_religion listen move_silently search sense_motive spot
+    ],
+    prerequisites: "Any non-evil alignment, BAB +5, Knowledge (religion) 5 ranks, ability to turn undead",
+    description: "Dedicated undead slayer with divine spellcasting, Smite Undead, True Death (prevents slain undead from rising again), and immunity to energy drain.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Detect Undead (at will) & Smite Undead (1/day)", "name" => "Detect Undead & Smite Undead (1/day)" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Spurn Death's Touch (+4 saves vs undead abilities)", "name" => "Spurn Death's Touch" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "True Death (slain undead cannot rise again)", "name" => "True Death" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Smite Undead (2/day)", "name" => "Smite Undead (2/day)" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Extra Turning (Bonus Feat)", "name" => "Extra Turning" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Positive Energy Burst (1/day, 1d6/level)", "name" => "Positive Energy Burst" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Smite Undead (3/day)", "name" => "Smite Undead (3/day)" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Death Ward (1/day)", "name" => "Death Ward" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Sealed Life (immune to energy drain/ability drain)", "name" => "Sealed Life" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Smite Undead (4/day)", "name" => "Smite Undead (4/day)" }
+    ]
+  },
+  {
+    name: "Invisible Blade",
+    key: "invisible_blade",
+    category: "Prestige",
+    hit_die: 6,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 4,
+    class_skills: %w[
+      balance bluff climb escape_artist hide jump listen move_silently sense_motive spot tumble
+    ],
+    prerequisites: "Bluff 8 ranks, Sense Motive 6 ranks, Point Blank Shot, Far Shot, Weapon Finesse, Weapon Focus (dagger, kukri, or punching dagger)",
+    description: "Lightning-fast knife fighter who adds Intelligence to AC while unarmored, inflicts bleeding Sneak Attacks, and feints as a free action.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Dagger Sneak Attack +1d6 & Unfettered Defense (+Int to AC)", "name" => "Dagger Sneak Attack +1d6 & Unfettered Defense" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Bleeding Wound (1 Con damage per sneak attack die)", "name" => "Bleeding Wound" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Dagger Sneak Attack +2d6 & Uncanny Feint (Move Action)", "name" => "Dagger Sneak Attack +2d6 & Uncanny Feint (Move)" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Feint Mastery (take 10 on Bluff to feint)", "name" => "Feint Mastery" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Dagger Sneak Attack +3d6 & Uncanny Feint (Free Action)", "name" => "Dagger Sneak Attack +3d6 & Uncanny Feint (Free)" }
+    ]
+  },
+  {
+    name: "Justiciar",
+    key: "justiciar",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 4,
+    class_skills: %w[
+      diplomacy disguise gather_information heal intimidate jump knowledge_local
+      listen move_silently open_lock ride search sense_motive spot survival use_rope
+    ],
+    prerequisites: "Any lawful alignment, BAB +6, Gather Information 5 ranks, Search 5 ranks, Improved Unarmed Strike, Skill Focus (Gather Information), Track",
+    description: "Lawful bounty hunter who deals full lethal weapon damage as nonlethal, hogs-ties foes in a single round, and tracks fugitives across the realm.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Bring 'Em Back Alive & Nonlethal Strike +1d6", "name" => "Bring 'Em Back Alive & Nonlethal Strike +1d6" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Crippling Strike & Hog-Tie", "name" => "Crippling Strike & Hog-Tie" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Exotic Weapon Proficiency (Manacles) & Street Savvy +2", "name" => "Manacles Proficiency & Street Savvy +2" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Nonlethal Strike +2d6", "name" => "Nonlethal Strike +2d6" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Improved Grapple (Bonus Feat)", "name" => "Improved Grapple" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Street Savvy +4", "name" => "Street Savvy +4" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Nonlethal Strike +3d6", "name" => "Nonlethal Strike +3d6" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Intuition (Commune 1/week)", "name" => "Intuition" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Street Savvy +6", "name" => "Street Savvy +6" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Nonlethal Strike +4d6", "name" => "Nonlethal Strike +4d6" }
+    ]
+  },
+  {
+    name: "Kensai",
+    key: "kensai",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "three_quarters",
+    fort_progression: "poor",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 4,
+    class_skills: %w[
+      balance climb concentration craft diplomacy intimidate jump knowledge_nobility ride sense_motive
+    ],
+    prerequisites: "Any lawful alignment, BAB +5, Concentration 5 ranks, Diplomacy 5 ranks, Ride 5 ranks, Combat Expertise, Weapon Focus (chosen signature weapon)",
+    description: "Sworn sword-saint who imbues a signature weapon with magical enhancements up to +10 equivalent and channels ki for massive temporary Strength bursts.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Signature Weapon (+1)", "name" => "Signature Weapon (+1)" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Power Surge (+8 Str for 1 + half level rounds) & Signature Weapon (+2)", "name" => "Power Surge & Signature Weapon (+2)" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Signature Weapon (+3)", "name" => "Signature Weapon (+3)" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Ki Projection (allies gain Cha bonus to Intimidate/Diplomacy) & Signature Weapon (+4)", "name" => "Ki Projection & Signature Weapon (+4)" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Withstand (Concentration in place of Ref save) & Signature Weapon (+5)", "name" => "Withstand & Signature Weapon (+5)" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Signature Weapon (+6)", "name" => "Signature Weapon (+6)" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Signature Weapon (+7)", "name" => "Signature Weapon (+7)" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Instill (transfer magic weapon properties to ally) & Signature Weapon (+8)", "name" => "Instill & Signature Weapon (+8)" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Signature Weapon (+9)", "name" => "Signature Weapon (+9)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Ki Warlord & Signature Weapon (+10)", "name" => "Ki Warlord & Signature Weapon (+10)" }
+    ]
+  },
+  {
+    name: "Knight of the Chalice",
+    key: "knight_of_the_chalice",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[
+      concentration craft diplomacy handle_animal heal intimidate knowledge_planes
+      knowledge_religion profession ride sense_motive spot
+    ],
+    prerequisites: "Lawful Good, BAB +8, Knowledge (planes) 5 ranks, Knowledge (religion) 10 ranks, ability to cast Protection from Evil as a divine spell",
+    description: "Demon-hunting crusader who gains escalating attack, damage, AC, and save bonuses against evil outsiders along with Censure Demons and Holy Aura.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Fiendslaying +1 (attack/damage/saves vs evil outsiders)", "name" => "Fiendslaying +1" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Demonic Block (anchors evil outsiders from teleporting)", "name" => "Demonic Block" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Consecrated Casting (+2 CL/DC vs evil outsiders)", "name" => "Consecrated Casting" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Fiendslaying +2 & Censure Demons (turn/destroy demons)", "name" => "Fiendslaying +2 & Censure Demons" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Courage of Heaven (aura of +4 saves vs fear/compulsion)", "name" => "Courage of Heaven" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Fiendslaying +3", "name" => "Fiendslaying +3" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Aura of Menace (-2 enemy attack/AC/saves)", "name" => "Aura of Menace" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Fiendslaying +4 & Holy Aura (1/day)", "name" => "Fiendslaying +4 & Holy Aura" }
+    ]
+  },
+  {
+    name: "Knight Protector",
+    key: "knight_protector",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[diplomacy handle_animal intimidate knowledge_nobility ride],
+    prerequisites: "Any lawful alignment, BAB +5, Diplomacy 4 ranks, Knowledge (nobility) 2 ranks, Ride 6 ranks, Cleave, Great Cleave, Mounted Combat, Power Attack, Weapon Focus (longsword or bastard sword)",
+    description: "Chivalric guardian who shields adjacent allies with Shining Beacon, strikes back with Supreme Cleave, and inspires Iron Will across the battlefield.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Shining Beacon (+4 morale Will saves to allies within 10 ft.)", "name" => "Shining Beacon" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Defensive Stance (1/day)", "name" => "Defensive Stance (1/day)" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Iron Will (Bonus Feat)", "name" => "Iron Will" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Supreme Cleave", "name" => "Supreme Cleave" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Defensive Stance (2/day)", "name" => "Defensive Stance (2/day)" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Bestowed Courage (+4 dodge AC to adjacent ally)", "name" => "Bestowed Courage" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "No Mercy (extra AoO vs dropping foes)", "name" => "No Mercy" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Defensive Stance (3/day)", "name" => "Defensive Stance (3/day)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Retributive Attack", "name" => "Retributive Attack" }
+    ]
+  },
+  {
+    name: "Master of the Unseen Hand",
+    key: "master_of_the_unseen_hand",
+    category: "Prestige",
+    hit_die: 4,
+    bab_progression: "half",
+    fort_progression: "poor",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[concentration craft knowledge_arcana knowledge_planes profession spellcraft],
+    prerequisites: "Ability to cast Telekinesis as a spell or spell-like ability",
+    description: "Telekinetic virtuoso who sustains Telekinesis as a swift action, wields floating weapons with full BAB + caster ability mod, and flings foes across the room.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Versatile Telekinesis & Sustained Concentration (Swift Action)", "name" => "Versatile Telekinesis & Sustained Concentration" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Improved Violent Thrust (+1d6/caster level cap) & Telekinetic Wielder", "name" => "Improved Violent Thrust & Telekinetic Wielder" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Telekinetic Flight (60 ft., good) & Fling Skyward", "name" => "Telekinetic Flight & Fling Skyward" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Tactile Telekinesis (grapple/bull rush with CL + Int/Cha)", "name" => "Tactile Telekinesis" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Full Attack Telekinesis & Improved Metamagic (Telekinesis)", "name" => "Full Attack Telekinesis" }
+    ]
+  },
+  {
+    name: "Master Thrower",
+    key: "master_thrower",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 4,
+    class_skills: %w[balance bluff climb craft hide jump listen move_silently sleight_of_hand spot tumble],
+    prerequisites: "BAB +5, Sleight of Hand 4 ranks, Point Blank Shot, Precise Shot, Weapon Focus (any thrown weapon)",
+    description: "Deadly knife and dart juggler who unlocks Thrown Weapon Tricks (such as Palm Throw, Weak Spot touch attacks, and Doubletoss) and gains Evasion and Snatch Arrows.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Quick Draw (Bonus Feat) & Thrown Weapon Trick (1st)", "name" => "Quick Draw & Thrown Weapon Trick (1st)" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Evasion", "name" => "Evasion" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Thrown Weapon Trick (2nd)", "name" => "Thrown Weapon Trick (2nd)" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Snatch Arrows (Bonus Feat)", "name" => "Snatch Arrows" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Critical Throw (19-20/x3 crit) & Thrown Weapon Trick (3rd)", "name" => "Critical Throw & Thrown Weapon Trick (3rd)" }
+    ]
+  },
+  {
+    name: "Mindspy",
+    key: "mindspy",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 4,
+    class_skills: %w[bluff concentration diplomacy gather_information intimidate knowledge_arcana listen sense_motive spot],
+    prerequisites: "BAB +4, Bluff 4 ranks, Sense Motive 4 ranks, Combat Expertise, Iron Will, ability to cast Detect Thoughts as a spell or spell-like ability",
+    description: "Telepathic duelist who maintains Detect Thoughts in combat to read opponents' next moves for insight bonuses to AC and attacks.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Combat Telepathy (+1 insight AC/attacks vs detected thoughts)", "name" => "Combat Telepathy +1" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Instant Thoughts (free action scan) & Spherical Detect Thoughts", "name" => "Instant Thoughts & Spherical Scan" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Combat Telepathy +2 & Multiple Minds (2 targets)", "name" => "Combat Telepathy +2 & Multiple Minds (2)" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Mind Drain (steal readied spell or psionic power)", "name" => "Mind Drain" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Combat Telepathy +4 & Multiple Minds (4 targets)", "name" => "Combat Telepathy +4 & Multiple Minds (4)" }
+    ]
+  },
+  {
+    name: "Nature's Warrior",
+    key: "natures_warrior",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb concentration handle_animal heal jump knowledge_nature listen ride spot survival swim],
+    prerequisites: "Any neutral alignment, BAB +4, Knowledge (nature) 8 ranks, Survival 8 ranks, Track, Wild Shape class feature",
+    description: "Primal wild-shaping warrior (3/5 divine spellcasting) who channels Nature's Armaments (such as Earth's Resilience DR 3/-, Serpent's Coils, and Claws of the Grizzly).",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Wilding (stacks for Wild Shape) & Nature's Armament (1st)", "name" => "Wilding & Nature's Armament (1st)" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Wild Growth (Fast Healing 1 in wild shape)", "name" => "Wild Growth (Fast Healing 1)" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Nature's Armament (2nd)", "name" => "Nature's Armament (2nd)" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Wild Growth (Fast Healing 3)", "name" => "Wild Growth (Fast Healing 3)" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Nature's Armament (3rd)", "name" => "Nature's Armament (3rd)" }
+    ]
+  },
+  {
+    name: "Occult Slayer",
+    key: "occult_slayer",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[bluff craft gather_information knowledge_arcana sense_motive spellcraft],
+    prerequisites: "BAB +5, Knowledge (arcana) 4 ranks, Spellcraft 3 ranks, Improved Initiative, Weapon Focus (any weapon)",
+    description: "Mage-hunting warrior who bonds a weapon to deal extra damage to spellcasters, reflects spells back at casters, and gains permanent Mind Blank.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Magical Defense +1 (saves vs spells/SLAs) & Weapon Bond (+1d6 vs casters)", "name" => "Magical Defense +1 & Weapon Bond" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Mind Over Magic (1/day, Spell Turning)", "name" => "Mind Over Magic (1/day)" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Magical Defense +2, Auravision, & Vicious Strike (double damage vs ready caster)", "name" => "Magical Defense +2 & Vicious Strike" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Mind Over Magic (2/day) & Nondetection Cloak", "name" => "Mind Over Magic (2/day) & Nondetection Cloak" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Magical Defense +3 & Blank Thoughts (permanent Mind Blank)", "name" => "Magical Defense +3 & Blank Thoughts" }
+    ]
+  },
+  {
+    name: "Order of the Bow Initiate",
+    key: "order_of_the_bow_initiate",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "poor",
+    ref_progression: "good",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[climb craft knowledge_religion listen ride spot swim],
+    prerequisites: "BAB +5, Craft (bowmaking) 5 ranks, Knowledge (religion) 2 ranks, Point Blank Shot, Precise Shot, Rapid Shot, Weapon Focus (longbow or shortbow)",
+    description: "Zen archer who fires bows in melee without provoking attacks of opportunity and delivers devastating single-shot Ranged Precision strikes (+1d8 to +5d8).",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Ranged Precision +1d8", "name" => "Ranged Precision +1d8" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Close Combat Shot (no AoO firing bow in melee)", "name" => "Close Combat Shot" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Ranged Precision +2d8", "name" => "Ranged Precision +2d8" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Greater Weapon Focus (Bonus Feat)", "name" => "Greater Weapon Focus" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Ranged Precision +3d8", "name" => "Ranged Precision +3d8" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Sharp Shooting (reduce cover AC bonus by 2)", "name" => "Sharp Shooting" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Ranged Precision +4d8", "name" => "Ranged Precision +4d8" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Extended Precision (60 ft. range for Ranged Precision)", "name" => "Extended Precision" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Ranged Precision +5d8", "name" => "Ranged Precision +5d8" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Greater Weapon Specialization (Bonus Feat)", "name" => "Greater Weapon Specialization" }
+    ]
+  },
+  {
+    name: "Rage Mage",
+    key: "rage_mage",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "three_quarters",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[climb concentration craft intimidate jump knowledge_arcana ride spellcraft swim],
+    prerequisites: "BAB +4, Concentration 5 ranks, Intimidate 5 ranks, Spellcraft 5 ranks, Rage ability, ability to cast 2nd-level arcane spells",
+    description: "Frenzied battle-caster (5/10 arcane spellcasting) who enters a Spell Rage to cast spells while raging and substitute character level for caster level.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Spell Rage (1/day, cast arcane spells while raging)", "name" => "Spell Rage (1/day)" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Overcome Spell Failure (-10% arcane spell failure)", "name" => "Overcome Spell Failure (-10%)" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Angry Spell (+2 spell save DC during Spell Rage)", "name" => "Angry Spell" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Spell Fury (quicken 1 spell during Spell Rage)", "name" => "Spell Fury" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Spell Rage (2/day)", "name" => "Spell Rage (2/day)" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Overcome Spell Failure (-20% arcane spell failure)", "name" => "Overcome Spell Failure (-20%)" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Tireless Rage", "name" => "Tireless Rage" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Warrior's Will (+4 Will saves while raging)", "name" => "Warrior's Will" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Spell Rage (3/day) & Mighty Spell Rage", "name" => "Mighty Spell Rage (3/day)" }
+    ]
+  },
+  {
+    name: "Ravager",
+    key: "ravager",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[gather_information intimidate knowledge_religion ride survival],
+    prerequisites: "Any non-good alignment, BAB +5, Intimidate 5 ranks, Knowledge (religion) 3 ranks, Cleave, Improved Sunder, Power Attack, Patron: Erythnul",
+    description: "Sadistic slaughterer of Erythnul who channels Pain Touch (1d4/2d4 Con damage), Aura of Fear, and Cruelest Cut.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Pain Touch (1/day, 1d4 Con damage on melee hit)", "name" => "Pain Touch (1/day)" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Aura of Fear (1/day, 10-ft. panic)", "name" => "Aura of Fear (1/day)" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Cruelest Cut (1/day, 1d4 Con damage + bleeding)", "name" => "Cruelest Cut (1/day)" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Pain Touch (2/day)", "name" => "Pain Touch (2/day)" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Visage of Terror (1/day, Phantasmal Killer gaze)", "name" => "Visage of Terror (1/day)" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Aura of Fear (2/day)", "name" => "Aura of Fear (2/day)" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Pain Touch (3/day, 2d4 Con damage)", "name" => "Pain Touch (3/day, 2d4 Con)" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Cruelest Cut (2/day)", "name" => "Cruelest Cut (2/day)" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Aura of Fear (3/day)", "name" => "Aura of Fear (3/day)" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Visage of Terror (2/day)", "name" => "Visage of Terror (2/day)" }
+    ]
+  },
+  {
+    name: "Reaping Mauler",
+    key: "reaping_mauler",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "good",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[climb escape_artist intimidate jump perform swim tumble],
+    prerequisites: "BAB +5, Escape Artist 5 ranks, Tumble 5 ranks, Clever Wrestling, Improved Unarmed Strike",
+    description: "Pit-fighting submission wrestler who pins foes with Sleeper Lock chokeholds and snaps necks with Devastating Grapple.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Improved Grapple (Bonus Feat) & Mobility (in light/no armor)", "name" => "Improved Grapple & Mobility" },
+      { "level" => 2, "stat" => "specAbil", "value" => "Adept Wrestling (+1 grapple/Escape Artist) & Counter Grapple", "name" => "Adept Wrestling +1 & Counter Grapple" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Sleeper Lock (pin renders foe unconscious)", "name" => "Sleeper Lock" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Adept Wrestling (+2 grapple/Escape Artist)", "name" => "Adept Wrestling +2" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Devastating Grapple (pin forces Fort save or die)", "name" => "Devastating Grapple" }
+    ]
+  },
+
+  {
+    name: "Ronin",
+    key: "ronin",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[bluff climb diplomacy disguise gather_information hide intimidate jump knowledge_local move_silently ride sense_motive survival],
+    prerequisites: "Any nonlawful alignment, BAB +6, Hide 5 ranks, Intimidate 5 ranks, Move Silently 5 ranks, must be a fallen samurai or disgraced warrior",
+    description: "Masterless wandering swordsman who trades armor for deadly Banzai Charges, Sneak Attack, and Infamy.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Infamy & Sneak Attack +1d6", "name" => "Infamy & Sneak Attack +1d6" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Banzai Charge (shift AC penalty to attack bonus on charge)", "name" => "Banzai Charge" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Sneak Attack +2d6", "name" => "Sneak Attack +2d6" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Bonus Feat", "name" => "Bonus Feat" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Sneak Attack +3d6", "name" => "Sneak Attack +3d6" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Bonus Feat", "name" => "Bonus Feat" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Sneak Attack +4d6", "name" => "Sneak Attack +4d6" }
+    ]
+  },
+  {
+    name: "Spellsword",
+    key: "spellsword",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "good",
+    skill_points_per_level: 2,
+    class_skills: %w[climb concentration jump knowledge_arcana profession spellcraft],
+    prerequisites: "BAB +4, Knowledge (arcana) 6 ranks, proficiency with all simple and martial weapons and all armor, ability to cast 2nd-level arcane spells, must have defeated a foe through force of arms alone",
+    description: "Armored battle-mage (5/10 arcane spellcasting) who reduces arcane spell failure by up to 30% and channels touch spells directly through melee weapon strikes.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Ignore Spell Failure 10%", "name" => "Ignore Spell Failure 10%" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Bonus Feat", "name" => "Bonus Feat" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Ignore Spell Failure 15%", "name" => "Ignore Spell Failure 15%" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Channel Spell (3/day)", "name" => "Channel Spell (3/day)" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Ignore Spell Failure 20%", "name" => "Ignore Spell Failure 20%" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Bonus Feat", "name" => "Bonus Feat" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Ignore Spell Failure 25%", "name" => "Ignore Spell Failure 25%" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Channel Spell (5/day)", "name" => "Channel Spell (5/day)" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Ignore Spell Failure 30%", "name" => "Ignore Spell Failure 30%" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Multiple Channel Spell (2 spells in one strike)", "name" => "Multiple Channel Spell" }
+    ]
+  },
+  {
+    name: "Stonelord",
+    key: "stonelord",
+    category: "Prestige",
+    hit_die: 10,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[appraise climb craft jump knowledge_dungeoneering profession search],
+    prerequisites: "Dwarf, BAB +7, Appraise 4 ranks, Craft (stonemasonry) 10 ranks, Knowledge (dungeoneering) 5 ranks, Endurance, Power Attack, Toughness, Speak Terran",
+    description: "Geomantic dwarven champion who awakens Earth Powers (such as Stone Skin, Earth's Endurance, and Earthquake) and summons earth elementals.",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "Earth Power (1st) & Stonecunning +2", "name" => "Earth Power (1st) & Stonecunning +2" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Summon Earth Elemental (1/day)", "name" => "Summon Earth Elemental" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Earth Power (2nd)", "name" => "Earth Power (2nd)" },
+      { "level" => 4,  "stat" => "specAbil", "value" => "Meld into Stone (1/day)", "name" => "Meld into Stone" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Earth Power (3rd) & Stonecunning +4", "name" => "Earth Power (3rd) & Stonecunning +4" },
+      { "level" => 6,  "stat" => "specAbil", "value" => "Stone Shape (1/day)", "name" => "Stone Shape" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Earth Power (4th)", "name" => "Earth Power (4th)" },
+      { "level" => 8,  "stat" => "specAbil", "value" => "Earthglide (1/day)", "name" => "Earthglide" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Earth Power (5th) & Stonecunning +6", "name" => "Earth Power (5th) & Stonecunning +6" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Earthquake (1/day)", "name" => "Earthquake" }
+    ]
+  },
+
+  {
+    name: "Tattooed Monk",
+    key: "tattooed_monk",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "three_quarters",
+    fort_progression: "good",
+    ref_progression: "good",
+    will_progression: "good",
+    skill_points_per_level: 4,
+    class_skills: %w[
+      balance climb concentration craft diplomacy escape_artist hide jump
+      knowledge_arcana knowledge_religion listen move_silently perform profession
+      sense_motive spot swim tumble
+    ],
+    prerequisites: "Any lawful alignment, BAB +4, Knowledge (religion) 8 ranks, Endurance, Improved Grapple, Improved Unarmed Strike, Flurry of Blows",
+    description: "Mystic ascetic who inscribes magical tattoos onto their skin (such as Bellflower, Chameleon, Crab, White Mask, and Phoenix) and stacks levels for monk unarmed strike, AC, and speed.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Monk Abilities Stack & Magic Tattoo (1st)", "name" => "Magic Tattoo (1st)" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Magic Tattoo (2nd)", "name" => "Magic Tattoo (2nd)" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Magic Tattoo (3rd)", "name" => "Magic Tattoo (3rd)" },
+      { "level" => 7, "stat" => "specAbil", "value" => "Magic Tattoo (4th)", "name" => "Magic Tattoo (4th)" },
+      { "level" => 9, "stat" => "specAbil", "value" => "Magic Tattoo (5th)", "name" => "Magic Tattoo (5th)" }
+    ]
+  },
+  {
+    name: "War Chanter",
+    key: "war_chanter",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 4,
+    class_skills: %w[
+      balance climb concentration craft diplomacy escape_artist intimidate jump
+      knowledge_history perform ride sense_motive swim tumble
+    ],
+    prerequisites: "BAB +6, Perform (any) 6 ranks, Combat Expertise, Weapon Focus (any weapon), Bardic Music class feature",
+    description: "Frontline battle-skald who stacks levels for Bardic Music and unleashes war chants like Inspire Toughness, Inspire Recklessness, and Inspire Legion (granting allies the highest BAB in the party).",
+    features: [
+      { "level" => 1,  "stat" => "specAbil", "value" => "War Chanter Music (Inspire Toughness)", "name" => "Inspire Toughness" },
+      { "level" => 2,  "stat" => "specAbil", "value" => "Toughness (Bonus Feat)", "name" => "Toughness" },
+      { "level" => 3,  "stat" => "specAbil", "value" => "Inspire Recklessness (+attack/-AC)", "name" => "Inspire Recklessness" },
+      { "level" => 5,  "stat" => "specAbil", "value" => "Combine Songs (maintain two songs simultaneously)", "name" => "Combine Songs" },
+      { "level" => 7,  "stat" => "specAbil", "value" => "Inspire Awe (demoralize enemies)", "name" => "Inspire Awe" },
+      { "level" => 9,  "stat" => "specAbil", "value" => "Singing Shout (activate song as swift action)", "name" => "Singing Shout" },
+      { "level" => 10, "stat" => "specAbil", "value" => "Inspire Legion (allies use highest BAB +2 damage)", "name" => "Inspire Legion" }
+    ]
+  },
+  {
+    name: "Warshaper",
+    key: "warshaper",
+    category: "Prestige",
+    hit_die: 8,
+    bab_progression: "full",
+    fort_progression: "good",
+    ref_progression: "poor",
+    will_progression: "poor",
+    skill_points_per_level: 2,
+    class_skills: %w[balance climb concentration disguise escape_artist jump swim],
+    prerequisites: "BAB +4, Shapechanger subtype, Wild Shape, Polymorph spell/SLA, or alternate form ability",
+    description: "Biomorphic warrior who becomes immune to stunning and critical hits, grows new natural weapons at will, gains +4 Strength and +4 Constitution, +5 ft. reach, and Fast Healing 2.",
+    features: [
+      { "level" => 1, "stat" => "specAbil", "value" => "Morphic Immunities (immune to stun/crits) & Morphic Weapons", "name" => "Morphic Immunities & Weapons" },
+      { "level" => 2, "stat" => "strength", "type" => "untyped", "value" => 4, "name" => "Morphic Body (+4 Str, +4 Con)" },
+      { "level" => 2, "stat" => "constitution", "type" => "untyped", "value" => 4, "name" => "Morphic Body (+4 Con)" },
+      { "level" => 3, "stat" => "specAbil", "value" => "Morphic Reach (+5 ft. reach)", "name" => "Morphic Reach (+5 ft.)" },
+      { "level" => 4, "stat" => "specAbil", "value" => "Morphic Healing (Fast Healing 2)", "name" => "Morphic Healing (Fast Healing 2)" },
+      { "level" => 5, "stat" => "specAbil", "value" => "Multimorph (change shape at will during duration)", "name" => "Multimorph" }
+    ]
+  }
+]
+
+CharacterClassSeeder.seed_book("Complete Warrior", complete_warrior_classes)

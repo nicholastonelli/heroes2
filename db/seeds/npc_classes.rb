@@ -22,7 +22,8 @@ npc_classes = [
     features: [
       { "level" => 1, "name" => "Divine Spellcasting (0-1st Level)", "description" => "Prepares and casts divine spells from the adept spell list (Wis-based)." },
       { "level" => 2, "name" => "Summon Familiar", "description" => "Gains a familiar as a sorcerer/wizard of the same level." }
-    ]
+    ],
+    source_book: "Dungeon Master's Guide"
   },
   {
     name: "Aristocrat",
@@ -44,7 +45,8 @@ npc_classes = [
     description: "NPC noble, officer, or leader proficient with all simple and martial weapons, all armor, and shields.",
     features: [
       { "level" => 1, "name" => "Weapon & Armor Proficiency", "description" => "Proficient with all simple and martial weapons, all types of armor (light, medium, heavy), and shields (except tower shields)." }
-    ]
+    ],
+    source_book: "Dungeon Master's Guide"
   },
   {
     name: "Commoner",
@@ -63,7 +65,8 @@ npc_classes = [
     description: "Everyday laborers, serfs, and townsfolk proficient with only one simple weapon and no armor or shields.",
     features: [
       { "level" => 1, "name" => "Weapon Proficiency", "description" => "Proficient with one simple weapon; not proficient with armor or shields." }
-    ]
+    ],
+    source_book: "Dungeon Master's Guide"
   },
   {
     name: "Expert",
@@ -89,7 +92,8 @@ npc_classes = [
     features: [
       { "level" => 1, "name" => "Weapon & Armor Proficiency", "description" => "Proficient with all simple weapons and light armor, but not shields." },
       { "level" => 1, "name" => "Specialized Training", "description" => "Chooses any 10 skills to treat as class skills." }
-    ]
+    ],
+    source_book: "Dungeon Master's Guide"
   },
   {
     name: "Warrior",
@@ -107,7 +111,8 @@ npc_classes = [
     description: "Rank-and-file guards, soldiers, and ship's marines trained in all weapons, armor, and shields.",
     features: [
       { "level" => 1, "name" => "Weapon & Armor Proficiency", "description" => "Proficient with all simple and martial weapons, all armor, and all shields (including tower shields)." }
-    ]
+    ],
+    source_book: "Dungeon Master's Guide"
   }
 ]
 

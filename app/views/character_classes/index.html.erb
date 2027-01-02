@@ -3,11 +3,23 @@
 
 <%
   bab_labels = { "full" => "Full (1/1)", "three_quarters" => "3/4", "half" => "1/2" }
-  sections = [
-    ["Base Classes", @base_classes],
-    ["Prestige Classes", @prestige_classes],
-    ["Other Classes", @other_classes]
-  ].reject { |_, list| list.empty? }
+  category_order = { "Base" => 0, "Prestige" => 1, "NPC" => 2 }
+  category_badges = {
+    "Base"     => "bg-indigo-50 text-indigo-800 border-indigo-200",
+    "Prestige" => "bg-amber-50 text-amber-900 border-amber-300",
+    "NPC"      => "bg-gray-100 text-gray-800 border-gray-300"
+  }
+
+  classes_by_source = @character_classes
+    .sort_by do |cc|
+      [
+        cc.source_book == "Player's Handbook" ? 0 : 1,
+        cc.source_book.to_s,
+        category_order.fetch(cc.category, 3),
+        cc.name
+      ]
+    end
+    .group_by { |cc| cc.source_book.presence || "Other" }
 %>
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -34,59 +46,66 @@
     <% end %>
   </div>
 
-  <% sections.each do |title, class_list| %>
-    <div class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm">
-      <div class="bg-gray-900 text-white px-5 py-3 flex items-center justify-between">
-        <h2 class="text-sm font-bold uppercase tracking-wider"><%= title %> (<%= class_list.size %>)</h2>
-      </div>
+  <div class="space-y-6">
+    <% classes_by_source.each do |source_book, class_list| %>
+      <section class="border-2 border-gray-900 rounded-lg bg-white overflow-hidden shadow-sm">
+        <div class="bg-gray-900 text-white px-4 sm:px-5 py-2.5 flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider"><%= source_book %></h2>
+          <span class="text-[11px] font-mono text-gray-300"><%= pluralize(class_list.size, "class") %></span>
+        </div>
 
-      <div class="divide-y divide-gray-200">
-        <% class_list.each do |cc| %>
-          <%
-            good_saves = []
-            good_saves << "Fort" if cc.fort_progression == "good"
-            good_saves << "Ref"  if cc.ref_progression == "good"
-            good_saves << "Will" if cc.will_progression == "good"
-          %>
-          <div class="p-4 sm:px-5 hover:bg-gray-50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <%= link_to cc.name,
-                            character_class_path(cc),
-                            class: "text-base font-bold text-gray-900 hover:text-indigo-700 underline decoration-dotted decoration-gray-400" %>
-                <span class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-800">
-                  HD d<%= cc.hit_die %>
-                </span>
-                <span class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-800">
-                  BAB <%= bab_labels[cc.bab_progression] %>
-                </span>
-                <span class="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                  Good Saves: <%= good_saves.any? ? good_saves.join(", ") : "None" %>
-                </span>
-                <span class="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
-                  <%= cc.skill_points_per_level %> + Int skills/lvl
-                </span>
+        <div class="divide-y divide-gray-200">
+          <% class_list.each do |cc| %>
+            <%
+              good_saves = []
+              good_saves << "Fort" if cc.fort_progression == "good"
+              good_saves << "Ref"  if cc.ref_progression == "good"
+              good_saves << "Will" if cc.will_progression == "good"
+              badge_style = category_badges.fetch(cc.category, "bg-gray-100 text-gray-800 border-gray-300")
+            %>
+            <div class="p-4 sm:px-5 hover:bg-gray-50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <%= link_to cc.name,
+                              character_class_path(cc),
+                              class: "text-base font-bold text-gray-900 hover:text-indigo-700 underline decoration-dotted decoration-gray-400" %>
+                  <span class="rounded border px-2 py-0.5 text-[11px] font-bold <%= badge_style %>">
+                    <%= cc.category %>
+                  </span>
+                  <span class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-800">
+                    HD d<%= cc.hit_die %>
+                  </span>
+                  <span class="rounded bg-gray-100 border border-gray-300 px-2 py-0.5 font-mono text-[11px] font-semibold text-gray-800">
+                    BAB <%= bab_labels[cc.bab_progression] %>
+                  </span>
+                  <span class="rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    Good Saves: <%= good_saves.any? ? good_saves.join(", ") : "None" %>
+                  </span>
+                  <span class="rounded bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-semibold text-blue-800">
+                    <%= cc.skill_points_per_level %> + Int skills/lvl
+                  </span>
+                </div>
+
+                <% if cc.prerequisites.present? %>
+                  <p class="text-xs text-amber-800">
+                    <span class="font-bold">Prerequisites:</span> <%= cc.prerequisites %>
+                  </p>
+                <% end %>
+
+                <% if cc.description.present? %>
+                  <p class="text-xs text-gray-600 line-clamp-2"><%= cc.description %></p>
+                <% end %>
               </div>
 
-              <% if cc.prerequisites.present? %>
-                <p class="text-xs text-amber-800">
-                  <span class="font-bold">Prerequisites:</span> <%= cc.prerequisites %>
-                </p>
-              <% end %>
-
-              <% if cc.description.present? %>
-                <p class="text-xs text-gray-600 line-clamp-2"><%= cc.description %></p>
-              <% end %>
+              <div class="shrink-0">
+                <%= link_to "View Progression →",
+                            character_class_path(cc),
+                            class: "inline-flex items-center rounded bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-800 transition-colors" %>
+              </div>
             </div>
-
-            <div class="shrink-0">
-              <%= link_to "View Progression →",
-                          character_class_path(cc),
-                          class: "inline-flex items-center rounded bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-800 transition-colors" %>
-            </div>
-          </div>
-        <% end %>
-      </div>
-    </div>
-  <% end %>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
+  </div>
 </div>

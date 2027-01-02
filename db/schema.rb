@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_232713) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_032156) do
   create_table "character_assets", force: :cascade do |t|
     t.string "category", default: "Goods", null: false
     t.integer "character_id", null: false
@@ -54,10 +54,12 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_232713) do
     t.string "prerequisites"
     t.string "ref_progression", default: "poor", null: false
     t.integer "skill_points_per_level", default: 2, null: false
+    t.string "source_book", default: "Player's Handbook", null: false
     t.datetime "updated_at", null: false
     t.string "will_progression", default: "poor", null: false
     t.index ["key"], name: "index_character_classes_on_key", unique: true
     t.index ["name"], name: "index_character_classes_on_name", unique: true
+    t.index ["source_book"], name: "index_character_classes_on_source_book"
   end
 
   create_table "character_feats", force: :cascade do |t|
