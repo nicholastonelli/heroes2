@@ -4,7 +4,8 @@ class CharacterClass < ApplicationRecord
   CATEGORIES        = %w[Base Prestige NPC].freeze
 
   has_many :character_class_levels, dependent: :restrict_with_error
-  has_many :characters, through: :character_class_levels
+  has_many :characters, through: :character_class_levels, source: :owner, source_type: "Character"
+  has_many :npcs, through: :character_class_levels, source: :owner, source_type: "Npc"
 
   validates :name, presence: true, uniqueness: true
   validates :key, presence: true, uniqueness: true

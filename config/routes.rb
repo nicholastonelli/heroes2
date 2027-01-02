@@ -36,16 +36,17 @@ Rails.application.routes.draw do
   end
 
   resources :npcs do
-    member do
-      patch :assign
-      patch :adjust_hp
-      post :add_class_level
-      delete :remove_class_level
-    end
-    collection do
-      post :pay_wages
-    end
+  member do
+    patch :assign
+    patch :adjust_hp
+    post :add_class_level
+    delete :remove_class_level
+    patch :update_skills
   end
+  collection do
+    post :pay_wages
+  end
+end
 
   resources :vehicles, concerns: :vehicle_subresources do
     collection do

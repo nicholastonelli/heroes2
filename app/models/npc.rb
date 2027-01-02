@@ -113,6 +113,8 @@ class Npc < ApplicationRecord
       will_save: total_will,
       attack_bonus: format("%+d", total_bab + str_mod + size_mod)
     }
+    attrs[:skill_summary] = generated_skill_summary if (skill_ranks || {}).values.any? { |v| v.to_f > 0 }
+
 
     if reset_hp && character_class_levels.any?
       # D&D 3.5e NPC average HP per HD: max at 1st HD, average (rounded down/standard) after, + Con mod per HD
@@ -204,6 +206,135 @@ class Npc < ApplicationRecord
     ]
   }.freeze
 
+  SKILLS = [
+    [ "appraise", "Appraise", :intelligence ],
+    [ "balance", "Balance", :dexterity ],
+    [ "bluff", "Bluff", :charisma ],
+    [ "climb", "Climb", :strength ],
+    [ "concentration", "Concentration", :constitution ],
+    [ "craft", "Craft", :intelligence ],
+    [ "decipher_script", "Decipher Script", :intelligence ],
+    [ "diplomacy", "Diplomacy", :charisma ],
+    [ "disable_device", "Disable Device", :intelligence ],
+    [ "disguise", "Disguise", :charisma ],
+    [ "escape_artist", "Escape Artist", :dexterity ],
+    [ "forgery", "Forgery", :intelligence ],
+    [ "gather_information", "Gather Information", :charisma ],
+    [ "handle_animal", "Handle Animal", :charisma ],
+    [ "heal", "Heal", :wisdom ],
+    [ "hide", "Hide", :dexterity ],
+    [ "intimidate", "Intimidate", :charisma ],
+    [ "jump", "Jump", :strength ],
+    [ "knowledge_arcana", "Knowledge (Arcana)", :intelligence ],
+    [ "knowledge_dungeoneering", "Knowledge (Dungeoneering)", :intelligence ],
+    [ "knowledge_history", "Knowledge (History)", :intelligence ],
+    [ "knowledge_local", "Knowledge (Local)", :intelligence ],
+    [ "knowledge_nature", "Knowledge (Nature)", :intelligence ],
+    [ "knowledge_religion", "Knowledge (Religion)", :intelligence ],
+    [ "knowledge_planes", "Knowledge (The Planes)", :intelligence ],
+    [ "listen", "Listen", :wisdom ],
+    [ "move_silently", "Move Silently", :dexterity ],
+    [ "open_lock", "Open Lock", :dexterity ],
+    [ "perform", "Perform", :charisma ],
+    [ "profession", "Profession (Sailor / General)", :wisdom ],
+    [ "profession_siege_engineer", "Profession (Siege Engineer)", :wisdom ],
+    [ "ride", "Ride", :dexterity ],
+    [ "search", "Search", :intelligence ],
+    [ "sense_motive", "Sense Motive", :wisdom ],
+    [ "sleight_of_hand", "Sleight of Hand", :dexterity ],
+    [ "spellcraft", "Spellcraft", :intelligence ],
+    [ "spot", "Spot", :wisdom ],
+    [ "survival", "Survival", :wisdom ],
+    [ "swim", "Swim", :strength ],
+    [ "tumble", "Tumble", :dexterity ],
+    [ "use_magic_device", "Use Magic Device", :charisma ],
+    [ "use_rope", "Use Rope", :dexterity ]
+  ].freeze
+
+  def all_class_skills
+    @all_class_skills ||= character_classes.flat_map { |cc| Array(cc.class_skills) }.uniq
+  end
+
+  def class_skill?(skill_key)
+    key = skill_key.to_s
+    return true if key == "profession_siege_engineer" && all_class_skills.include?("profession")
+
+    all_class_skills.include?(key)
+  end
+
+  def max_skill_ranks(skill_key)
+    lvl = [ total_level, 1 ].max
+    class_skill?(skill_key) ? (lvl + 3) : ((lvl + 3) / 2.0)
+  end
+
+  def skill_rank_for(skill_key)
+    (skill_ranks || {})[skill_key.to_s].to_f
+  end
+
+  def racial_skill_bonus(skill_key)
+    key = skill_key.to_s
+    racial_modifiers
+      .select { |m| m["stat"] == key }
+      .sum { |m| m["value"].to_i }
+  end
+
+  def skill_total(skill_key)
+    entry = SKILLS.find { |k, _, _| k == skill_key.to_s }
+    ability_stat = entry ? entry[2] : :intelligence
+
+    ranks  = skill_rank_for(skill_key)
+    ab_mod = ability_mod(ability_stat)
+    racial = racial_skill_bonus(skill_key)
+    size_b = (skill_key.to_s == "hide") ? (race ? race.hide_size_mod : 0) : 0
+
+    (ranks + ab_mod + racial + size_b).floor
+  end
+
+  # Total D&D 3.5e skill points granted across all class levels (minimum 1 per level)
+  def total_skill_points_budget
+    levels = character_class_levels.includes(:character_class).order(:id).to_a
+    return 0 if levels.empty?
+
+    human_bonus = (race&.key == "human") ? (total_level + 3) : 0
+
+    class_points = levels.each_with_index.sum do |ccl, idx|
+      per_lvl = [ ccl.character_class.skill_points_per_level + int_mod, 1 ].max
+      if idx.zero?
+        (per_lvl * 4) + (per_lvl * (ccl.level - 1))
+      else
+        per_lvl * ccl.level
+      end
+    end
+
+    class_points + human_bonus
+  end
+
+  def spent_skill_points
+    (skill_ranks || {}).sum do |skill_key, ranks_val|
+      r = ranks_val.to_f
+      next 0 if r <= 0
+
+      class_skill?(skill_key) ? r : (r * 2.0)
+    end
+  end
+
+  def remaining_skill_points
+    total_skill_points_budget - spent_skill_points
+  end
+
+  # Syncs formatted skill_summary string from allocated ranks (keeping legacy fallback if none allocated)
+  def generated_skill_summary
+    allocated = (skill_ranks || {}).select { |_, v| v.to_f > 0 }
+    return skill_summary if allocated.empty?
+
+    SKILLS.filter_map do |key, label, _|
+      next unless allocated.key?(key)
+
+      total = skill_total(key)
+      format("%s %+d", label, total)
+    end.join(", ")
+  end
+
   def self.generate_unique_names(pool_key, count, existing_names: [])
     parts = NAME_POOLS[pool_key] || NAME_POOLS.values.first
     used = existing_names.to_set
@@ -227,15 +358,21 @@ class Npc < ApplicationRecord
   end
 
   def reload_modifier_for(skill)
-    summary = skill_summary.to_s
-
     case skill&.to_sym
     when :siege_engineer
-      match = summary.match(/Profession\s*\(\s*siege engineer\s*\)\s*([+-]?\d+)/i)
-      match ? match[1].to_i : 0
+      if skill_rank_for("profession_siege_engineer") > 0 || race.present? || character_class_levels.any?
+        skill_total("profession_siege_engineer")
+      else
+        match = skill_summary.to_s.match(/Profession\s*\(\s*siege engineer\s*\)\s*([+-]?\d+)/i)
+        match ? match[1].to_i : 0
+      end
     when :strength
-      match = summary.match(/\b(?:Strength|Str)\s*([+-]?\d+)/i)
-      match ? match[1].to_i : 0
+      if race.present? || character_class_levels.any? || strength != 10
+        str_mod
+      else
+        match = skill_summary.to_s.match(/\b(?:Strength|Str)\s*([+-]?\d+)/i)
+        match ? match[1].to_i : 0
+      end
     else
       0
     end

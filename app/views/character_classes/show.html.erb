@@ -139,11 +139,16 @@
       <%# Characters With Levels in Class %>
       <% if @character_class.character_class_levels.any? %>
         <div class="px-5 py-3.5 flex flex-wrap items-center gap-2 text-xs bg-gray-50">
-          <span class="font-bold uppercase tracking-wider text-gray-600">Characters:</span>
-          <% @character_class.character_class_levels.includes(:character).each do |ccl| %>
-            <%= link_to "#{ccl.character.name} (Lv #{ccl.level})",
-                        character_path(ccl.character),
-                        class: "rounded bg-blue-50 border border-blue-200 px-2 py-0.5 font-semibold text-blue-700 hover:bg-blue-100 transition-colors" %>
+          <span class="font-bold uppercase tracking-wider text-gray-600">Characters &amp; NPCs:</span>
+          <% @character_class.character_class_levels.includes(:owner).each do |ccl| %>
+            <% next unless ccl.owner.present? %>
+            <%= link_to polymorphic_path(ccl.owner),
+                        class: "inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-2 py-0.5 font-semibold text-blue-700 hover:bg-blue-100 transition-colors" do %>
+              <span><%= ccl.owner.name %> (Lv <%= ccl.level %>)</span>
+              <% if ccl.owner.is_a?(Npc) %>
+                <span class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">[NPC]</span>
+              <% end %>
+            <% end %>
           <% end %>
         </div>
       <% end %>

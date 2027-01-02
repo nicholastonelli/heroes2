@@ -1,5 +1,5 @@
 class NpcsController < ApplicationController
-  before_action :set_npc, only: [ :show, :update, :edit, :destroy, :assign, :adjust_hp, :add_class_level, :remove_class_level ]
+  before_action :set_npc, only: [ :show, :update, :edit, :destroy, :assign, :adjust_hp, :add_class_level, :remove_class_level, :update_skills ]
   before_action :set_character
   before_action :authorize_character_management!, except: [ :index, :show ]
 
@@ -235,6 +235,24 @@ class NpcsController < ApplicationController
       format.turbo_stream { render turbo_stream: refresh_npc_streams }
       format.html { redirect_back fallback_location: @character }
     end
+  end
+
+  def update_skills
+    raw_ranks = params.fetch(:skill_ranks, {}).to_unsafe_h
+    cleaned_ranks = {}
+
+    Npc::SKILLS.each do |key, _, _|
+      val = raw_ranks[key].to_f
+      next if val <= 0
+
+      clamped = [ val, @npc.max_skill_ranks(key) ].min
+      cleaned_ranks[key] = (clamped % 1).zero? ? clamped.to_i : clamped
+    end
+
+    @npc.update!(skill_ranks: cleaned_ranks)
+    @npc.recalculate_stats_from_build!(reset_hp: false)
+
+    redirect_to npc_path(@npc), notice: "Updated skill ranks for #{@npc.name}."
   end
 
   private
